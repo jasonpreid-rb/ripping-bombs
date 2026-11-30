@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { isSampleId } from '../../lib/data';
+import { isSampleId, db } from '../../lib/data';
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, profileSlugFor } from '../../lib/constants';
 import { fmtDate, tier, nowWeek, weekLabel, prevWeek, nextWeek, sameWeek } from '../../lib/constants';
 import { BadgePill } from '../../components/UI';
@@ -55,8 +55,8 @@ function socialUrl(social, raw) {
 }
 
 // ── Header banner ───────────────────────────────────────────────────────────
-// Supabase Storage bucket the header images go in (needs public read). Point
-// this at an existing bucket if you'd rather reuse one.
+// Supabase Storage bucket the header images go in (public read, anon insert
+// only). Point this at an existing bucket if you'd rather reuse one.
 const HEADER_BUCKET = 'venue-headers';
 const HEADER_MAX_W = 1600;
 const HEADER_MAX_FILE_MB = 10;
@@ -334,13 +334,12 @@ function HeaderPanel({ org, headerUrl, onChange }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null); // { ok: boolean, text: string }
   const inputRef = useRef(null);
-  const path = `${org.id}/header.jpg`;
 
+  // Saving goes through /api/clubs/update (service role), like every other
+  // clubs write. The browser only ever uploads the image file itself.
   const saveUrl = async value => {
-    // .select() so a write that matched no row (e.g. blocked by a policy) is an error, not a silent "success".
-    const { data, error } = await supabase.from('clubs').update({ headerUrl: value }).eq('id', org.id).select('id');
-    if (error) throw error;
-    if (!data || data.length === 0) throw new Error('no row updated');
+    const ok = await db.updateOrg(org.id, { headerUrl: value });
+    if (!ok) throw new Error('save failed');
   };
 
   const handleFile = async e => {
@@ -352,11 +351,13 @@ function HeaderPanel({ org, headerUrl, onChange }) {
     setBusy(true); setMsg(null);
     try {
       const blob = await resizeToJpeg(file);
-      const { error: upErr } = await supabase.storage.from(HEADER_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
+      // New filename each time: the bucket only needs insert (no overwrite),
+      // and the long cache is safe because a file's URL never changes.
+      const path = `${org.id}/header-${Date.now()}.jpg`;
+      const { error: upErr } = await supabase.storage.from(HEADER_BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
       if (upErr) throw upErr;
       const { data } = supabase.storage.from(HEADER_BUCKET).getPublicUrl(path);
-      const url = `${data.publicUrl}?v=${Date.now()}`; // same file path each time, so bust the cache
-      await saveUrl(url);
+      await saveUrl(data.publicUrl);
       onChange(url);
       setMsg({ ok: true, text: 'Header saved. It is live on your page.' });
     } catch (err) {
@@ -370,7 +371,6 @@ function HeaderPanel({ org, headerUrl, onChange }) {
     setBusy(true); setMsg(null);
     try {
       await saveUrl(null);
-      supabase.storage.from(HEADER_BUCKET).remove([path]).catch(() => {});
       onChange(null);
       setMsg({ ok: true, text: 'Header removed.' });
     } catch (err) {
