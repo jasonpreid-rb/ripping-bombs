@@ -7,6 +7,7 @@ import { toCompressedB64 } from '../lib/image';
 import { Card, Field, PhotoField, Btn } from '../components/UI';
 import { getEventBySlug, checkEligibility, joinEvent, getEventStatus } from '../lib/events';
 import { clearPendingDrive, getPendingDrive, YARDS_PER_METER } from '../lib/pendingDrive';
+import { db } from '../lib/data';
 
 // Mirrors nameToSlug() in pages/profile/[slug].jsx — keep in sync
 function nameToSlug(name) {
@@ -52,6 +53,11 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [rankResult, setRankResult] = useState(null);
   const [redirectIn, setRedirectIn] = useState(4);
+  // Optional video link added from the success screen (see submitVideo below)
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoState, setVideoState] = useState('idle'); // idle | saving | saved | error
+  const [videoMsg, setVideoMsg] = useState('');
   const [pendingDest, setPendingDest] = useState(null); // where to go once the profile question is answered
   const [venueLocked, setVenueLocked] = useState(false);
   const [eventData, setEventData] = useState(null); // { event, venue }
@@ -187,10 +193,17 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   useEffect(() => {
     if (!rankResult?.dest) return;
     if (loggedOrg?.accountType === 'simulator' && loggedOrg.profileConsent === undefined) return;
+    // Someone adding a video link needs more than 4 seconds: stop the countdown.
+    if (videoOpen) return;
     setRedirectIn(4);
     const tick = setInterval(() => setRedirectIn(s => (s > 1 ? s - 1 : s)), 1000);
     const go = setTimeout(() => { setRankResult(null); router.push(rankResult.dest.path); }, 4000);
     return () => { clearInterval(tick); clearTimeout(go); };
+  }, [rankResult, videoOpen]);
+
+  // Reset the video box whenever the success screen closes.
+  useEffect(() => {
+    if (!rankResult) { setVideoOpen(false); setVideoUrl(''); setVideoState('idle'); setVideoMsg(''); }
   }, [rankResult]);
 
   if (!loggedOrg) {
@@ -342,6 +355,20 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
                 try { fetch('/api/revalidate-leaderboard', { method: 'POST' }).catch(() => {}); } catch {}
                 setRankResult({ ...result, dest: destinationFor(result, form) });
               }
+  };
+
+  const submitVideo = async () => {
+    if (!rankResult?.editToken) return;
+    setVideoState('saving');
+    setVideoMsg('');
+    const r = await db.addVideo(rankResult.id, rankResult.editToken, videoUrl);
+    if (r.ok) {
+      setVideoState('saved');
+      try { fetch('/api/revalidate-leaderboard', { method: 'POST' }).catch(() => {}); } catch {}
+    } else {
+      setVideoState('error');
+      setVideoMsg(r.error || 'Could not save the link — please try again.');
+    }
   };
 
   if (eventError) {
@@ -721,12 +748,55 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
                 </div>
               </>
             )}
+            {rankResult.editToken && (
+              <div style={{ margin:'4px 0 16px', textAlign:'left' }}>
+                {videoState === 'saved' ? (
+                  <div style={{ fontFamily:SANS, fontSize:12, color:ORG, textAlign:'center', lineHeight:1.6 }}>
+                    ▶ Video added. Your drive now shows the Video badge.
+                  </div>
+                ) : !videoOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setVideoOpen(true)}
+                    style={{ width:'100%', background:'transparent', border:`1px dashed ${BDR}`, color:MUT, fontFamily:SANS, fontSize:12, padding:'10px 12px', cursor:'pointer' }}
+                  >
+                    🎥 Have a video of this drive? Add the link for a Video badge
+                  </button>
+                ) : (
+                  <div>
+                    <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6, marginBottom:8 }}>
+                      Post it publicly (Instagram, TikTok, YouTube, X or Facebook) and tag <span style={{ color:TXT, fontWeight:600 }}>@rippingbombs</span>, then paste the link:
+                    </div>
+                    <input
+                      type="url"
+                      inputMode="url"
+                      autoFocus
+                      value={videoUrl}
+                      onChange={e => { setVideoUrl(e.target.value); if (videoState === 'error') setVideoState('idle'); }}
+                      placeholder="https://…"
+                      style={{ width:'100%', boxSizing:'border-box', background:'transparent', border:`1px solid ${BDR}`, color:TXT, fontFamily:SANS, fontSize:14, padding:'10px 12px', marginBottom:8 }}
+                    />
+                    {videoState === 'error' && (
+                      <div style={{ fontFamily:SANS, fontSize:12, color:'#ff6b6b', marginBottom:8 }}>{videoMsg}</div>
+                    )}
+                    <button
+                      type="button"
+                      onClick={submitVideo}
+                      disabled={videoState === 'saving' || !videoUrl.trim()}
+                      style={{ width:'100%', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontSize:12, fontWeight:700, letterSpacing:.5, textTransform:'uppercase', padding:'10px 12px', cursor:(videoState === 'saving' || !videoUrl.trim()) ? 'default' : 'pointer', opacity:(videoState === 'saving' || !videoUrl.trim()) ? .5 : 1 }}
+                    >
+                      {videoState === 'saving' ? 'Saving…' : 'Save video link'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {(() => {
               const needsProfilePrompt = isSimulator && loggedOrg.profileConsent === undefined;
               const dest = rankResult.dest;
               return (
                 <>
-                  {dest && !needsProfilePrompt && (
+                  {dest && !needsProfilePrompt && !videoOpen && (
                     <div style={{ fontFamily:SANS, fontSize:12, color:DIM, marginBottom:16 }}>
                       Taking you to the {dest.label} in {redirectIn}…
                     </div>

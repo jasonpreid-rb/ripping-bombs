@@ -31,6 +31,25 @@ function PlayerName({ e, org, size = 14 }) {
   );
 }
 
+// Evidence badge shown next to a distance. 'video' = the player shared a public
+// video; 'verified' = Ripping Bombs checked that video. Links out to the video.
+function VideoBadge({ e }) {
+  if (!e.video_url || !e.verification || e.verification === 'standard') return null;
+  const verified = e.verification === 'verified';
+  return (
+    <a
+      href={e.video_url}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      onClick={ev => ev.stopPropagation()}
+      title={verified ? 'Verified: Ripping Bombs checked the video of this drive' : 'The player shared a video of this drive'}
+      style={{display:'inline-block',marginLeft:8,padding:'2px 7px',border:`1px solid ${verified?ORG:BDR}`,color:verified?ORG:MUT,fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:.5,textTransform:'uppercase',textDecoration:'none',whiteSpace:'nowrap',lineHeight:1.4}}
+    >
+      {verified ? '✓ Verified' : '▶ Video'}
+    </a>
+  );
+}
+
 function ShareButton({ e, onShare, hit = 30 }) {
   return (
     <button
@@ -87,6 +106,7 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
       </div>
       <div style={{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-end',gap:0}}>
         <div><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
+        <VideoBadge e={e} />
         <ShareButton e={e} onShare={onShare} hit={40} />
       </div>
     </div>
@@ -220,7 +240,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                     </div>
                   </div>
                 </td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span></td>
+                <td style={{padding:'12px 14px'}}><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
@@ -620,7 +640,7 @@ export async function getStaticProps() {
     // do the fuller server-side-paginated-filters rework instead.
     const { data: entries } = await supabase
       .from('entries')
-      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament')
+      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification')
       .order('dist', { ascending: false })
       .limit(1000);
 

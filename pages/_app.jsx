@@ -13,7 +13,7 @@ import AdminPanel from '../components/AdminPanel';
 import LaunchModal from '../components/LaunchModal';
 import CookieConsent from '../components/CookieConsent';
 import GoogleAnalytics from '../components/GoogleAnalytics';
-import { initData, db } from '../lib/data';
+import { initData, db, makeEditToken, rememberEditToken } from '../lib/data';
 import { supabase } from '../lib/supabaseClient';
 import { ORGS_KEY, ENT_KEY, SANS, ORG, MUT, BG2, BDR, TXT, DIM, DISP } from '../lib/constants';
 import { todayStr } from '../lib/constants';
@@ -302,11 +302,23 @@ export default function App({ Component, pageProps }) {
     const ok = await db.insertEntry(e);
     if (!ok) { toast('Submission failed — please try again'); return false; }
 
+    // Per-drive edit token: lets this player add a video link to the drive
+    // later (see /api/entries/add-video). Best-effort — if it can't be saved
+    // the drive is still submitted, it just can't be edited afterwards.
+    let editToken = null;
+    try {
+      const t = makeEditToken();
+      if (await db.saveEditToken(e.id, t)) {
+        rememberEditToken(e.id, t);
+        editToken = t;
+      }
+    } catch {}
+
     if (!isSimulator && e.player_email) {
       sendPlayerSubmissionNotice(e, loggedOrg);
     }
 
-    const updatedEntries = [...entries, e];
+    const updatedEntries = [...entries, { ...e, video_url: null, verification: 'standard' }];
     setEntries(updatedEntries);
 
     // Rank in the leaderboard view this drive belongs to (Men, Women High Handicap,
@@ -320,7 +332,7 @@ export default function App({ Component, pageProps }) {
 
     setForm({ player:'', dist:'', club:'', hcp:'', age:'', photo:'', date:todayStr(), tournament:'', gender:'male', venueId:'', facility:'', playerEmail:'', eventId:'' });
     toast('Drive submitted to the World Registry!');
-    return { ok: true, rank, total, gender: e.gender, id: e.id, view };
+    return { ok: true, rank, total, gender: e.gender, id: e.id, view, editToken };
   }
 
   function startImpersonation(org) {
