@@ -494,7 +494,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
   // (restyled for legibility), otherwise in the normal title block.
   const identity = (
           <div style={{ display: 'flex', alignItems: onHero ? 'flex-end' : 'flex-start', gap: onHero ? 14 : 12, flexWrap: 'wrap', marginBottom: onHero ? 0 : 8 }}>
-            {logoSrc && <img src={logoSrc} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, objectFit: 'cover', border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
+            {logoSrc && <img src={logoSrc} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
             <div>
               <h1 style={{ fontFamily: DISP, fontSize: 'clamp(26px,5vw,40px)', color: TXT, letterSpacing: 1, lineHeight: 1.1, margin: '0 0 6px', textShadow: onHero ? '0 2px 12px rgba(0,0,0,0.7)' : 'none' }}>
                 {org.courseName}
