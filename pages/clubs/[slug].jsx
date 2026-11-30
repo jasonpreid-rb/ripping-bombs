@@ -252,7 +252,7 @@ function generateClubShareImage(org, best, ul) {
 
     const flagCode = (org.country || '').toLowerCase().trim();
     const flagSrc = flagCode ? `https://flagcdn.com/80x60/${flagCode}.png` : null;
-    Promise.all([loadImg(flagSrc), loadImg(org.logo || null)]).then(([flagImg, logoImg]) => draw(flagImg, logoImg));
+    Promise.all([loadImg(flagSrc), loadImg(org.logo || org.avatarUrl || null)]).then(([flagImg, logoImg]) => draw(flagImg, logoImg));
   });
 }
 
@@ -487,12 +487,14 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
   ].filter(sc => sc.url);
   const safeHeader = safeImageUrl(headerUrl);
   const onHero = !!safeHeader;
+  // The dashboard saves a venue's logo as `avatarUrl`; older accounts use `logo`.
+  const logoSrc = org.logo || org.avatarUrl || null;
 
   // Logo, venue name and city. Sits on the header image when there is one
   // (restyled for legibility), otherwise in the normal title block.
   const identity = (
           <div style={{ display: 'flex', alignItems: onHero ? 'flex-end' : 'flex-start', gap: onHero ? 14 : 12, flexWrap: 'wrap', marginBottom: onHero ? 0 : 8 }}>
-            {org.logo && <img src={org.logo} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, objectFit: 'cover', border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
+            {logoSrc && <img src={logoSrc} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, objectFit: 'cover', border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
             <div>
               <h1 style={{ fontFamily: DISP, fontSize: 'clamp(26px,5vw,40px)', color: TXT, letterSpacing: 1, lineHeight: 1.1, margin: '0 0 6px', textShadow: onHero ? '0 2px 12px rgba(0,0,0,0.7)' : 'none' }}>
                 {org.courseName}
