@@ -486,6 +486,30 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
     ...SOCIALS.map(sc => ({ ...sc, url: socialUrl(sc, org[sc.key]) })),
   ].filter(sc => sc.url);
   const safeHeader = safeImageUrl(headerUrl);
+  const onHero = !!safeHeader;
+
+  // Logo, venue name and city. Sits on the header image when there is one
+  // (restyled for legibility), otherwise in the normal title block.
+  const identity = (
+          <div style={{ display: 'flex', alignItems: onHero ? 'flex-end' : 'flex-start', gap: onHero ? 14 : 12, flexWrap: 'wrap', marginBottom: onHero ? 0 : 8 }}>
+            {org.logo && <img src={org.logo} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, objectFit: 'cover', border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
+            <div>
+              <h1 style={{ fontFamily: DISP, fontSize: 'clamp(26px,5vw,40px)', color: TXT, letterSpacing: 1, lineHeight: 1.1, margin: '0 0 6px', textShadow: onHero ? '0 2px 12px rgba(0,0,0,0.7)' : 'none' }}>
+                {org.courseName}
+                {/* Flag sized in em so it tracks the heading's clamp() size: bottom sits on the
+                    text baseline, top lines up with the capital letters (0.7em ≈ cap height). */}
+                {/^[a-z]{2}$/i.test((org.country || '').trim()) && (
+                  <img
+                    src={`https://flagcdn.com/w160/${org.country.trim().toLowerCase()}.png`}
+                    alt={org.country.trim().toUpperCase()}
+                    style={{ height: '0.7em', width: 'auto', marginLeft: '0.3em', verticalAlign: 'baseline', boxShadow: '0 0 0 1px rgba(255,255,255,0.15)' }}
+                  />
+                )}
+              </h1>
+              <div style={{ fontFamily: SANS, fontSize: 13, color: onHero ? 'rgba(255,255,255,0.88)' : MUT, textShadow: onHero ? '0 1px 8px rgba(0,0,0,0.7)' : 'none' }}>{org.location}</div>
+            </div>
+          </div>
+  );
   const metaDesc = `Longest drive leaderboard for ${org.courseName}, ${org.location}. ${clubEntries.length} drives recorded on Ripping Bombs.`;
   const simOrgMap = Object.fromEntries((simOrgs || []).map(o => [o.id, o]));
 
@@ -546,30 +570,18 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
         {isOwner && <HeaderPanel org={org} headerUrl={headerUrl} onChange={setHeaderUrl} />}
 
         {safeHeader && (
-          <div style={{ marginTop: 16, width: '100%', aspectRatio: '4 / 1', minHeight: 120, maxHeight: 300, background: BG2, border: `1px solid ${BDR}`, overflow: 'hidden' }}>
-            <img src={safeHeader} alt={`${org.courseName} header`} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+          <div style={{ position: 'relative', marginTop: 16, width: '100%', aspectRatio: '4 / 1', minHeight: 170, maxHeight: 260, background: BG2, border: `1px solid ${BDR}`, overflow: 'hidden' }}>
+            <img src={safeHeader} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            {/* Multiplied dark gradient: keeps the name readable even on a pale photo */}
+            <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 38%, rgba(0,0,0,0.12) 100%)', mixBlendMode: 'multiply' }} />
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '16px 20px' }}>
+              {identity}
+            </div>
           </div>
         )}
 
-        <div style={{ marginTop: 20, marginBottom: 24 }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
-            {org.logo && <img src={org.logo} alt={org.courseName} style={{ width: 56, height: 56, objectFit: 'cover', border: `1px solid ${BDR}` }} />}
-            <div>
-              <h1 style={{ fontFamily: DISP, fontSize: 'clamp(26px,5vw,40px)', color: TXT, letterSpacing: 1, lineHeight: 1.1, margin: '0 0 6px' }}>
-                {org.courseName}
-                {/* Flag sized in em so it tracks the heading's clamp() size: bottom sits on the
-                    text baseline, top lines up with the capital letters (0.7em ≈ cap height). */}
-                {/^[a-z]{2}$/i.test((org.country || '').trim()) && (
-                  <img
-                    src={`https://flagcdn.com/w160/${org.country.trim().toLowerCase()}.png`}
-                    alt={org.country.trim().toUpperCase()}
-                    style={{ height: '0.7em', width: 'auto', marginLeft: '0.3em', verticalAlign: 'baseline', boxShadow: '0 0 0 1px rgba(255,255,255,0.15)' }}
-                  />
-                )}
-              </h1>
-              <div style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>{org.location}</div>
-            </div>
-          </div>
+        <div style={{ marginTop: onHero ? 14 : 20, marginBottom: 24 }}>
+          {!onHero && identity}
           {socialLinks.length > 0 && (
             <div style={{ marginTop: 18 }}>
               <style dangerouslySetInnerHTML={{ __html: `
