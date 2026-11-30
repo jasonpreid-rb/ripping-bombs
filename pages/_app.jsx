@@ -191,7 +191,7 @@ export default function App({ Component, pageProps }) {
       accountType: reg.type,
       simulator: reg.simulator || '',
       gender: reg.gender || '',
-      dob: reg.dob || '',
+      dob: reg.dob || null,
     };
 
     let ok = false;
