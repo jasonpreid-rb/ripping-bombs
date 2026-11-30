@@ -54,6 +54,56 @@ function socialUrl(social, raw) {
   return handle ? social.base + handle : null;
 }
 
+// ── Header banner ───────────────────────────────────────────────────────────
+// Supabase Storage bucket the header images go in (needs public read). Point
+// this at an existing bucket if you'd rather reuse one.
+const HEADER_BUCKET = 'venue-headers';
+const HEADER_MAX_W = 1600;
+const HEADER_MAX_FILE_MB = 10;
+
+// Only ever render an https image URL, same hardening as the social links.
+function safeImageUrl(raw) {
+  const v = (raw || '').trim();
+  if (!v) return null;
+  try {
+    const u = new URL(v);
+    return u.protocol === 'https:' ? u.toString() : null;
+  } catch (e) { return null; }
+}
+
+// Downscale to HEADER_MAX_W wide and re-encode as JPEG: a 6 MB phone photo
+// becomes a few hundred KB, and whatever was picked is proven to be an image.
+function resizeToJpeg(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, HEADER_MAX_W / img.naturalWidth);
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0e0e0e'; ctx.fillRect(0, 0, w, h); // transparent PNGs flatten onto the page colour
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(objectUrl);
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('encode failed'))), 'image/jpeg', 0.85);
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('not a readable image')); };
+    img.src = objectUrl;
+  });
+}
+
+// True when the signed-in club account (localStorage `rb_club`) is this page's org.
+function isSignedInOwner(orgId) {
+  try {
+    const raw = window.localStorage.getItem('rb_club');
+    if (!raw) return false;
+    const c = JSON.parse(raw);
+    return !!c && String(c.id) === String(orgId);
+  } catch (e) { return false; }
+}
+
 // Line-art icons (stroke only, inherit colour) — deliberately unlike the filled
 // brand-colour glyphs used by the share buttons, so "visit us" and "share this
 // page" don't read as the same thing.
@@ -277,6 +327,87 @@ function ShareBar({ org, best, canonicalUrl, ul }) {
   );
 }
 
+// Shown only to the signed-in owner of this page. Uploads a header image to
+// Storage, saves its URL on the club row, and tells the page so the banner
+// updates without a reload.
+function HeaderPanel({ org, headerUrl, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { ok: boolean, text: string }
+  const inputRef = useRef(null);
+  const path = `${org.id}/header.jpg`;
+
+  const saveUrl = async value => {
+    // .select() so a write that matched no row (e.g. blocked by a policy) is an error, not a silent "success".
+    const { data, error } = await supabase.from('clubs').update({ headerUrl: value }).eq('id', org.id).select('id');
+    if (error) throw error;
+    if (!data || data.length === 0) throw new Error('no row updated');
+  };
+
+  const handleFile = async e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { setMsg({ ok: false, text: 'Use a JPG, PNG or WebP image.' }); return; }
+    if (file.size > HEADER_MAX_FILE_MB * 1024 * 1024) { setMsg({ ok: false, text: `That file is over ${HEADER_MAX_FILE_MB} MB. Choose a smaller image.` }); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const blob = await resizeToJpeg(file);
+      const { error: upErr } = await supabase.storage.from(HEADER_BUCKET).upload(path, blob, { contentType: 'image/jpeg', upsert: true, cacheControl: '3600' });
+      if (upErr) throw upErr;
+      const { data } = supabase.storage.from(HEADER_BUCKET).getPublicUrl(path);
+      const url = `${data.publicUrl}?v=${Date.now()}`; // same file path each time, so bust the cache
+      await saveUrl(url);
+      onChange(url);
+      setMsg({ ok: true, text: 'Header saved. It is live on your page.' });
+    } catch (err) {
+      setMsg({ ok: false, text: "The header didn't save. Check your connection and try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRemove = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      await saveUrl(null);
+      supabase.storage.from(HEADER_BUCKET).remove([path]).catch(() => {});
+      onChange(null);
+      setMsg({ ok: true, text: 'Header removed.' });
+    } catch (err) {
+      setMsg({ ok: false, text: "The header wasn't removed. Check your connection and try again." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const btn = { fontFamily: SANS, fontSize: 12, fontWeight: 700, padding: '9px 16px', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 };
+
+  return (
+    <div style={{ marginTop: 16, padding: '14px 16px', background: BG2, border: '1px dashed rgba(255,0,144,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+      <div style={{ minWidth: 220, flex: '1 1 260px' }}>
+        <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 3 }}>Page header</div>
+        <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, lineHeight: 1.5 }}>
+          Add a banner so this page looks like yours. Wide images work best, around 1600 × 400 px. Only you can see this panel.
+        </div>
+        {msg && (
+          <div role="status" style={{ fontFamily: SANS, fontSize: 12, marginTop: 8, color: msg.ok ? TXT : ORG }}>{msg.text}</div>
+        )}
+      </div>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} style={{ display: 'none' }} />
+        <button type="button" disabled={busy} onClick={() => inputRef.current && inputRef.current.click()} style={{ ...btn, background: ORG, border: `1px solid ${ORG}`, color: '#111' }}>
+          {busy ? 'Saving…' : headerUrl ? 'Replace header' : 'Upload header'}
+        </button>
+        {headerUrl && (
+          <button type="button" disabled={busy} onClick={handleRemove} style={{ ...btn, background: 'transparent', border: `1px solid ${BDR}`, color: MUT }}>
+            Remove
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
   const router = useRouter();
   // ?highlight=<entry id> arrives from a fresh submission: mark that row and scroll to it.
@@ -292,6 +423,13 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
   const [fAge, setFAge] = useState('');
   const [fClub, setFClub] = useState('');
   const [sortBy, setSortBy] = useState('dist');
+
+  // Header banner. localStorage is only readable in the browser, so the owner
+  // check runs in an effect (keeps server and first client render identical).
+  const [headerUrl, setHeaderUrl] = useState(org.headerUrl || null);
+  const [isOwner, setIsOwner] = useState(false);
+  useEffect(() => { setHeaderUrl(org.headerUrl || null); }, [org.id, org.headerUrl]);
+  useEffect(() => { setIsOwner(isSignedInOwner(org.id)); }, [org.id]);
 
   // Reset filters when view changes
   useEffect(() => {}, [allTime, week]);
@@ -347,6 +485,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
     { key: 'website', label: 'Website', url: websiteUrl(org.website) },
     ...SOCIALS.map(sc => ({ ...sc, url: socialUrl(sc, org[sc.key]) })),
   ].filter(sc => sc.url);
+  const safeHeader = safeImageUrl(headerUrl);
   const metaDesc = `Longest drive leaderboard for ${org.courseName}, ${org.location}. ${clubEntries.length} drives recorded on Ripping Bombs.`;
   const simOrgMap = Object.fromEntries((simOrgs || []).map(o => [o.id, o]));
 
@@ -393,6 +532,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
         <meta property="og:description" content={metaDesc} />
         <meta property="og:url" content={canonicalUrl} />
         <meta property="og:site_name" content="Ripping Bombs" />
+        {safeHeader && <meta property="og:image" content={safeHeader} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       </Head>
@@ -402,6 +542,14 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
         <Link href="/clubs" style={{ fontFamily: SANS, fontSize: 12, color: DIM, textDecoration: 'none', letterSpacing: 1, textTransform: 'uppercase' }}>
           &larr; All Clubs
         </Link>
+
+        {isOwner && <HeaderPanel org={org} headerUrl={headerUrl} onChange={setHeaderUrl} />}
+
+        {safeHeader && (
+          <div style={{ marginTop: 16, width: '100%', aspectRatio: '4 / 1', minHeight: 120, maxHeight: 300, background: BG2, border: `1px solid ${BDR}`, overflow: 'hidden' }}>
+            <img src={safeHeader} alt={`${org.courseName} header`} style={{ display: 'block', width: '100%', height: '100%', objectFit: 'cover' }} />
+          </div>
+        )}
 
         <div style={{ marginTop: 20, marginBottom: 24 }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 8 }}>
