@@ -63,6 +63,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   const [eventData, setEventData] = useState(null); // { event, venue }
   const [eventError, setEventError] = useState('');
   const [formError, setFormError] = useState('');
+  const [venueOpen, setVenueOpen] = useState(false); // simulator accounts: venue fields are tucked away until wanted
   const [hcpConfirm, setHcpConfirm] = useState(null); // { from, to } while the confirm prompt is open
 
   // Distance entry. form.dist is ALWAYS whole yards (that's what doSubmit saves
@@ -76,6 +77,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   useEffect(() => { if (!form.dist) setDistText(null); }, [form.dist]);
   const hcpConfirmedRef = useRef(false);
   const prefilledRef = useRef(false);
+  const prefilledClubRef = useRef(false);
   const router = useRouter();
   // Arrived from the /track GPS tracker (see the prefill effect below).
   const fromGps = router.isReady && router.query.src === 'gps';
@@ -95,6 +97,21 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
     prefilledRef.current = true;
     setForm(f => (f.hcp === '' || f.hcp === null || f.hcp === undefined) ? { ...f, hcp: String(lastHcp) } : f);
   }, [lastHcp]);
+
+  // Same idea for the club: most players use the same driver every time.
+  const lastClub = (() => {
+    if (!loggedOrg || loggedOrg.accountType !== 'simulator') return '';
+    const mine = entries
+      .filter(e => e.orgId === loggedOrg.id && e.club)
+      .sort((a, b) => (new Date(b.date) - new Date(a.date)) || (Number(b.id) - Number(a.id)));
+    return mine.length ? String(mine[0].club) : '';
+  })();
+
+  useEffect(() => {
+    if (prefilledClubRef.current || !lastClub) return;
+    prefilledClubRef.current = true;
+    setForm(f => (f.club ? f : { ...f, club: lastClub }));
+  }, [lastClub]);
 
   // Event flow: a "Join & Submit" link from /e/[slug] arrives as
   // /submit?event=<slug>. Load the event, lock the venue to the one
@@ -406,6 +423,14 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
     );
   }
 
+  const showVenue = venueOpen || !!form.venueId || !!(form.facility && form.facility.trim());
+
+  // Rendered after Distance for simulator accounts (so the two numbers sit side
+  // by side) and in its usual place for club accounts.
+  const hcpField = (
+    <Field label="Handicap" type="number" value={form.hcp} onChange={e=>setForm({...form,hcp:e.target.value})} placeholder="5" min="-10" max="54" required/>
+  );
+
   return (
     <>
       <Head>
@@ -421,7 +446,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
         <div style={{ fontFamily:DISP, fontSize:28, color:TXT, letterSpacing:1, marginBottom:4 }}>Submit a Drive</div>
         <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:22 }}>
           {isSimulator
-            ? `${loggedOrg.fullName} · Simulator Drive`
+            ? `${loggedOrg.fullName}${loggedOrg.dob ? ` · ${calcAge(loggedOrg.dob, localToday())} yrs` : ''} · Today, ${new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short' })}`
             : `${loggedOrg.courseName} · ${loggedOrg.location}`}
         </div>
 
@@ -461,14 +486,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
         {/* GPS tracker banner — distance and venue name came from /track */}
         {fromGps && (
           <div style={{ background:'rgba(255,0,144,0.06)', border:'1px solid rgba(255,0,144,0.2)', padding:'12px 16px', marginBottom:20, fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
-            📍 <span style={{ fontWeight:700, color:TXT }}>GPS-tracked drive</span> — The distance and venue name were filled in from the tracker. Check them. The drive is logged with today's date. A result card from the tracker is attached as your evidence when available, and you can replace it with your own photo.
-          </div>
-        )}
-
-        {/* Simulator info banner */}
-        {isSimulator && !fromGps && (
-          <div style={{ background:'rgba(255,0,144,0.06)', border:'1px solid rgba(255,0,144,0.2)', padding:'12px 16px', marginBottom:20, fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
-            🖥️ <span style={{ fontWeight:700, color:TXT }}>Simulator Drive</span> — A screenshot of your simulator readout is required as evidence. Your drive will appear on the global leaderboard with the simulator badge.
+            📍 <span style={{ fontWeight:700, color:TXT }}>GPS-tracked drive</span> — distance and venue were filled in from the tracker. Check them. Your result card is attached as evidence, or add your own photo.
           </div>
         )}
 
@@ -496,14 +514,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
 
             {/* Event name — locked to "Simulator" for simulator accounts.
                 Hidden when the venue came from a QR code (no event involved); tournament is still saved as 'Simulator'. */}
-            {isSimulator ? (
-              (venueLocked && form.venueId && !eventData) ? null : (
-              <div style={{ gridColumn:'1/-1' }}>
-                <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Event</label>
-                <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', fontFamily:SANS, fontSize:14, color:DIM }}>{eventData ? eventData.event.name : 'Simulator'}</div>
-              </div>
-              )
-            ) : (
+            {isSimulator ? null : (
               <div style={{ gridColumn:'1/-1' }}>
                 <Field label="Tournament / Event Name (optional)" value={form.tournament} onChange={e=>setForm({...form,tournament:e.target.value})} placeholder="e.g. Club Championship 2026 — leave blank for a casual round"/>
               </div>
@@ -511,7 +522,14 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
 
             {/* Venue name — only for simulator accounts, and only for venues not registered on RB.
                 Club/venue accounts don't need this: they ARE the venue, so it'd just duplicate their own org. */}
-            {isSimulator && !(venueLocked && form.venueId) && (
+            {isSimulator && !(venueLocked && form.venueId) && !showVenue && (
+              <div style={{ gridColumn:'1/-1' }}>
+                <button type="button" onClick={()=>setVenueOpen(true)} style={{ background:'none', border:'none', padding:0, cursor:'pointer', color:ORG, fontFamily:SANS, fontWeight:600, fontSize:12 }}>
+                  + Add a venue (optional)
+                </button>
+              </div>
+            )}
+            {isSimulator && !(venueLocked && form.venueId) && showVenue && (
               <div style={{ gridColumn:'1/-1' }}>
                 <Field label="Venue Name (optional)" value={form.facility||''} onChange={e=>setForm({...form,facility:e.target.value})} placeholder="e.g. TopGolf Manchester, GolfZon World, The Range Dubai"/>
                 <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginTop:5 }}>
@@ -521,7 +539,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
             )}
 
             {/* Venue tag — simulator accounts can tag a club venue */}
-            {isSimulator && (
+            {isSimulator && ((venueLocked && form.venueId) || showVenue) && (
               <div style={{ gridColumn: '1/-1' }}>
                 <label style={{ display: 'block', fontFamily: SANS, fontSize: 11, fontWeight: 600, color: MUT, marginBottom: 5, textTransform: 'uppercase', letterSpacing: .8 }}>
                   Simulator Venue <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
@@ -577,12 +595,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
             )}
 
             {/* Player name & email — pre-filled/locked for simulator accounts */}
-            {isSimulator ? (
-              <div style={{ gridColumn:'1/-1' }}>
-                <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Player</label>
-                <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', fontFamily:SANS, fontSize:14, color:DIM }}>{loggedOrg.fullName}</div>
-              </div>
-            ) : (
+            {isSimulator ? null : (
               <>
                 <div style={{ gridColumn:'1/-1' }}>
                   <Field label="Player Name" value={form.player} onChange={e=>setForm({...form,player:e.target.value})} placeholder="Full name" required/>
@@ -631,31 +644,18 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
                 required
                 style={{ width:'100%', background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', color:TXT, fontFamily:SANS, fontSize:16, outline:'none', boxSizing:'border-box' }}/>
             </div>
+            {isSimulator && hcpField}
+            {!isSimulator && (
             <div>
               <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Date of Drive</label>
               <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', fontFamily:SANS, fontSize:14, color:DIM }}>
                 Today ({new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })})
               </div>
             </div>
+            )}
             <div style={{ gridColumn:'1/-1' }}><Field label="Club Brand & Model" value={form.club} onChange={e=>setForm({...form,club:e.target.value})} placeholder="TaylorMade Qi10 LS" required/></div>
-            <Field label="Handicap" type="number" value={form.hcp} onChange={e=>setForm({...form,hcp:e.target.value})} placeholder="5" min="-10" max="54" required/>
-            {isSimulator ? (
-              <div>
-                <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Age</label>
-                {loggedOrg.dob ? (
-                  <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', fontFamily:SANS, fontSize:14, color:DIM }}>
-                    {calcAge(loggedOrg.dob, localToday())} yrs
-                  </div>
-                ) : (
-                  <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, flexWrap:'wrap' }}>
-                    <span style={{ fontFamily:SANS, fontSize:11, color:DIM, lineHeight:1.5 }}>Add your date of birth to auto-fill age</span>
-                    <button type="button" onClick={()=>router.push('/dashboard?edit=1')} style={{ background:'none', border:'none', color:ORG, fontFamily:SANS, fontWeight:700, fontSize:11, textDecoration:'underline', cursor:'pointer', padding:0, whiteSpace:'nowrap' }}>
-                      Add in Profile →
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
+            {!isSimulator && hcpField}
+            {isSimulator ? null : (
               <Field label="Age" type="number" value={form.age} onChange={e=>setForm({...form,age:e.target.value})} placeholder="34" min="10" max="100" required/>
             )}
           </div>
@@ -680,7 +680,6 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
               <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
                 {isSimulator ? (
                   <>
-                    <span style={{ fontWeight:700, color:TXT }}>I Consent</span><br/>
                     I consent to my details and drive data being submitted to the Ripping Bombs global leaderboard.
                   </>
                 ) : (
