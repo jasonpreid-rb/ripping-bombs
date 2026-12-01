@@ -528,6 +528,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
   const [selOrg, setSelOrg] = useState(null);
   const [editing, setEditing] = useState(null);
   const [clubSearch, setClubSearch]   = useState('');
+  const [typeFilter, setTypeFilter]   = useState('all'); // 'all' | 'club' | 'simulator'
   const [driveSearch, setDriveSearch] = useState('');
 
   const pending  = orgs.filter(o => o.status === 'pending');
@@ -577,7 +578,11 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
     toast('All data cleared');
   }
 
+  const venueCount = orgs.filter(o => o.accountType === 'club').length;
+  const individualCount = orgs.filter(o => o.accountType === 'simulator').length;
+
   const filteredOrgs = orgs.filter(o => {
+    if (typeFilter !== 'all' && o.accountType !== typeFilter) return false;
     const q = clubSearch.toLowerCase();
     return !q || o.courseName?.toLowerCase().includes(q) || o.fullName?.toLowerCase().includes(q) || o.location?.toLowerCase().includes(q) || o.email?.toLowerCase().includes(q);
   });
@@ -649,6 +654,12 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, flexWrap:'wrap', gap:10 }}>
               <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1 }}>All Clubs & Accounts ({orgs.length})</div>
               <div style={{ width:280 }}><SearchBox value={clubSearch} onChange={setClubSearch} placeholder="Search name, location, email…"/></div>
+            </div>
+
+            <div style={{ display:'flex', gap:8, marginBottom:14, flexWrap:'wrap' }}>
+              {[['all',`All (${orgs.length})`],['club',`🏌️ Venues (${venueCount})`],['simulator',`🖥️ Individuals (${individualCount})`]].map(([id,label])=>(
+                <button key={id} onClick={()=>setTypeFilter(id)} style={{ background:typeFilter===id?ORG:'transparent', border:typeFilter===id?'none':`1px solid ${BDR}`, color:typeFilter===id?'#111':MUT, fontFamily:SANS, fontWeight:600, fontSize:11, padding:'6px 14px', cursor:'pointer', letterSpacing:.5 }}>{label}</button>
+              ))}
             </div>
 
             {filteredOrgs.length===0&&<div style={{ fontFamily:SANS, fontSize:13, color:DIM, textAlign:'center', padding:'40px 0' }}>No results</div>}

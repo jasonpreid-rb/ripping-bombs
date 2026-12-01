@@ -1880,7 +1880,11 @@ export default function DashboardPage() {
     // so it's fine to read on the anon client (select policy is open),
     // but pw should never be pulled into browser state regardless of
     // whose account it is.
-    const { data: freshClub } = await supabase.from('clubs').select(CLUBS_SAFE_COLUMNS).eq('id', clubData.id).maybeSingle();
+    const { data: fetchedClub, error: freshClubErr } = await supabase.from('clubs').select(CLUBS_SAFE_COLUMNS).eq('id', clubData.id).maybeSingle();
+    // A failed request (network blip, RLS hiccup) is not the same as "account
+    // deleted" — only treat a clean empty result as deleted, otherwise keep
+    // the cached session so the person isn't logged out at random.
+    const freshClub = fetchedClub || (freshClubErr ? clubData : null);
 
     // No row came back for this id — the account no longer exists (e.g.
     // deleted via admin). Previously this fell back to the stale
