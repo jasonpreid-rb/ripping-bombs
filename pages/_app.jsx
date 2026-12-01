@@ -82,6 +82,14 @@ export default function App({ Component, pageProps }) {
   // need to do the same lookup.
   async function hydrateFromSupabaseSession(session) {
     if (!session?.access_token) return;
+    // An admin "view as" session must never be overwritten by the admin's
+    // own Google session — this fires on every page load (INITIAL_SESSION)
+    // and on tab refocus (SIGNED_IN), which silently swapped the viewed
+    // account back to the admin's own.
+    try {
+      const cur = JSON.parse(localStorage.getItem('rb_club') || 'null');
+      if (cur?._impersonating) return;
+    } catch {}
     try {
       const res = await fetch('/api/auth/sync-google', {
         method: 'POST',
@@ -337,6 +345,12 @@ export default function App({ Component, pageProps }) {
 
   function startImpersonation(org) {
     const impersonated = { ...org, _impersonating: true };
+    // Stash the admin's own login (if any) so it can be restored on exit,
+    // instead of being overwritten and lost.
+    try {
+      const cur = localStorage.getItem('rb_club');
+      if (cur && !JSON.parse(cur)?._impersonating) localStorage.setItem('rb_club_prev', cur);
+    } catch {}
     setLoggedOrg(impersonated);
     localStorage.setItem('rb_club', JSON.stringify(impersonated));
     setShowAdmin(false);
@@ -345,8 +359,16 @@ export default function App({ Component, pageProps }) {
   }
 
   function stopImpersonation() {
-    setLoggedOrg(null);
-    localStorage.removeItem('rb_club');
+    let prev = null;
+    try { prev = JSON.parse(localStorage.getItem('rb_club_prev') || 'null'); } catch {}
+    localStorage.removeItem('rb_club_prev');
+    if (prev) {
+      setLoggedOrg(prev);
+      localStorage.setItem('rb_club', JSON.stringify(prev));
+    } else {
+      setLoggedOrg(null);
+      localStorage.removeItem('rb_club');
+    }
     setShowAdmin(true);
   }
 
@@ -412,7 +434,7 @@ export default function App({ Component, pageProps }) {
         <link key="canonical" rel="canonical" href={canonicalUrl} />
         <meta key="viewport" name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      <Layout loggedOrg={loggedOrg} onLogout={()=>{ setLoggedOrg(null); localStorage.removeItem('rb_club'); supabase.auth.signOut(); router.push('/'); }} unit={unit} setUnit={setUnit}
+      <Layout loggedOrg={loggedOrg} onLogout={()=>{ setLoggedOrg(null); localStorage.removeItem('rb_club'); localStorage.removeItem('rb_club_prev'); supabase.auth.signOut(); router.push('/'); }} unit={unit} setUnit={setUnit}
         onAdminClick={()=>setAdminPw({show:true,val:''})} pendingCount={pendingCount} onExitImpersonation={stopImpersonation}>
         <Component {...pageProps} {...sharedProps}/>
       </Layout>
