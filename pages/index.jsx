@@ -176,6 +176,9 @@ function EmptySlot({ weekly }) {
 // Show the weekly category leaders section on the homepage.
 const SHOW_WEEKLY_LEADERS = true;
 
+// Show the "Registered Clubs & Venues" block on the homepage (flip to true to restore).
+const SHOW_REGISTERED_VENUES = false;
+
 // Weekly and all-time rows currently look identical on purpose: same pink
 // category labels and section eyebrows, same card border. This is the one
 // place to change if you ever want them to differ (e.g. give all_time an
@@ -502,16 +505,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           </div>
         </div>
 
-        {/* ALL-TIME LEADERS */}
-        {leaderSection({
-          view: 'all_time',
-          eyebrow: 'Hall of Records',
-          title: 'All-Time Category Leaders',
-          items: allTimeLeaders,
-          bg: '#111',
-          borders: { borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` },
-        })}
-
         {/* WEEKLY LEADERS — set SHOW_WEEKLY_LEADERS to false to hide */}
         {SHOW_WEEKLY_LEADERS && leaderSection({
           view: 'weekly',
@@ -519,18 +512,34 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           title: `${currentWeekLabel} — Category Leaders`,
           items: weeklyLeaders,
           bg: '#0e0e0e',
-          borders: { borderBottom: `1px solid ${BDR}` },
+          borders: { borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` },
+        })}
+
+        {/* ALL-TIME LEADERS */}
+        {leaderSection({
+          view: 'all_time',
+          eyebrow: 'Hall of Records',
+          title: 'All-Time Category Leaders',
+          items: allTimeLeaders,
+          bg: '#111',
+          borders: SHOW_WEEKLY_LEADERS
+            ? { borderBottom: `1px solid ${BDR}` }
+            : { borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` },
         })}
 
         {/* LIVE STATS TICKER */}
         {(() => {
           const totalDrives = approved.length;
           const countries = [...new Set(approvedOrgs.map(o=>o.country).filter(Boolean))].length;
-          const clubs = approvedOrgs.filter(o=>o.accountType==='club').length;
+          // Competitors = distinct players with at least one approved drive, counted
+          // the same way the leaderboard de-duplicates (orgId + player name).
+          const competitors = new Set(
+            approved.map(e => `${e.orgId}|${String(e.player || '').trim().toLowerCase()}`)
+          ).size;
           const stats = [
             { value: totalDrives, label: 'Drives Submitted' },
             { value: countries,   label: 'Countries' },
-            { value: clubs,       label: 'Registered Clubs' },
+            { value: competitors, label: 'Competitors' },
           ];
           return (
             <div style={{background:'#0a0a0a',borderTop:`1px solid ${BDR}`,borderBottom:`1px solid ${BDR}`,padding:'28px 18px'}}>
@@ -546,8 +555,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           );
         })()}
 
-        {/* REGISTERED VENUES */}
-        {(() => {
+        {/* REGISTERED VENUES — set SHOW_REGISTERED_VENUES to true to show */}
+        {SHOW_REGISTERED_VENUES && (() => {
           const clubOrgs = orgs.filter(o => o.accountType === 'club' && o.courseName);
           const entryCountByOrg = {};
           entries.forEach(e => { entryCountByOrg[e.orgId] = (entryCountByOrg[e.orgId] || 0) + 1; });
