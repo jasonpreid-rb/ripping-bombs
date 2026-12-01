@@ -18,6 +18,12 @@ if (!base || !ADMIN) {
   process.exit(1);
 }
 
+if (/your-preview-url|your-admin-token/i.test(base + ADMIN)) {
+  console.log('Replace the example values with your real ones: the actual preview URL and the actual admin token.');
+  process.exit(1);
+}
+
+class Stop extends Error {}
 let failures = 0;
 const check = (label, cond, detail = '') => {
   if (cond) console.log(`  ok    ${label}`);
@@ -35,14 +41,22 @@ async function call(path, { method = 'POST', body, token, query } = {}) {
   const text = await res.text();
   let json;
   try { json = JSON.parse(text); } catch { json = { raw: text.slice(0, 160) }; }
+  if (json && json.protection) {
+    console.log('\nVercel is blocking the request: this preview is protected by Vercel Authentication, so it never reached the API.');
+    console.log('Create a Protection Bypass for Automation secret (Project > Settings > Deployment Protection), then run:');
+    console.log('  set VERCEL_BYPASS=your-secret');
+    failures++;
+    throw new Stop();
+  }
   return { status: res.status, json };
 }
 
 const need = (r, label) => {
   if (r.status !== 200) {
     console.log(`\nStopped at "${label}": HTTP ${r.status} ${JSON.stringify(r.json)}`);
-    if (r.json.raw) console.log('That looks like a web page, not the API. If the preview is password protected, set VERCEL_BYPASS.');
-    process.exit(1);
+    if (r.json.raw) console.log('That looks like a web page, not the API. Check the URL is your real preview URL, and if the preview is password protected, set VERCEL_BYPASS.');
+    failures++;
+    throw new Stop();
   }
   return r.json;
 };
@@ -50,6 +64,7 @@ const need = (r, label) => {
 const attempts = () => [0, 1, 2].map(() => 150 + Math.floor(Math.random() * 150));
 const stamp = Date.now();
 
+try {
 step('1. Auth and setup');
 check('creating a tournament without a token is refused', (await call('create-tournament', { body: { name: 'SMOKE TEST nope' } })).status === 401);
 const t = need(await call('create-tournament', { token: ADMIN, body: { name: `SMOKE TEST Tournament ${stamp}` } }), 'create tournament');
@@ -141,4 +156,10 @@ console.log(`\nTest rows are named "SMOKE TEST ...". Remove them in the Supabase
 delete from knockout_manage_tokens where scope_id in (select id from knockout_events where name like 'SMOKE TEST%') or scope_id in (select id from knockout_tournaments where name like 'SMOKE TEST%');
 delete from knockout_events where name like 'SMOKE TEST%';
 delete from knockout_tournaments where name like 'SMOKE TEST%';`);
-process.exit(failures ? 1 : 0);
+} catch (err) {
+  if (!(err instanceof Stop)) {
+    failures++;
+    console.log(`\nUnexpected error: ${err.message}`);
+  }
+}
+process.exitCode = failures ? 1 : 0;
