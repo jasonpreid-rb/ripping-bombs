@@ -2,6 +2,7 @@
 // Auth: Authorization: Bearer <KNOCKOUT_ADMIN_TOKEN>
 // Body: { name, clubId?, tournamentId?, stage?, locationName?, timezone?, startsAt?,
 //         groupSize?, advancePerGroup?, attemptsPerPlayer?, scoringRule?, lowerWins?,
+//         categories? ([{ name, gender?, min_age?, max_age?, min_hcp?, max_hcp?, max_players? }]) or preset: 'rb',
 //         registrationOpen?, registrationClosesAt?, maxPlayers?, entryFeeNote?, qualifiersToFinal? }
 // Returns the event and its manage token. The token is shown ONCE; only its hash is stored.
 import { getAdmin } from '../../../lib/knockoutAdmin';
@@ -9,6 +10,8 @@ import {
   route, HttpError, requireAdminToken, newManageToken, uniqueSlug, intIn, isoDate, isUuid,
 } from '../../../lib/knockoutServer';
 import { SCORING_RULES } from '../../../lib/knockoutStandings';
+import { normalizeCategories, rbPresets } from '../../../lib/knockoutCategories';
+import { HIGH_HCP_THRESHOLD } from '../../../lib/categories';
 
 const STAGES = ['standalone', 'qualifier', 'final'];
 
@@ -36,6 +39,13 @@ export default route('POST', async (req) => {
   const scoringRule = b.scoringRule ?? 'best';
   if (!SCORING_RULES.includes(scoringRule)) throw new HttpError(400, `scoringRule must be one of: ${SCORING_RULES.join(', ')}`);
 
+  let categoryRows;
+  try {
+    categoryRows = normalizeCategories(b.preset === 'rb' ? rbPresets(HIGH_HCP_THRESHOLD) : b.categories);
+  } catch (e) {
+    throw new HttpError(400, e.message);
+  }
+
   const row = {
     club_id: b.clubId ? String(b.clubId) : null,
     name,
@@ -62,6 +72,15 @@ export default route('POST', async (req) => {
   const { data: event, error } = await admin.from('knockout_events').insert(row).select('id, name, slug, stage, tournament_id').single();
   if (error) throw error;
 
+  const { data: cats, error: catError } = await admin
+    .from('knockout_categories')
+    .insert(categoryRows.map((c) => ({ ...c, event_id: event.id })))
+    .select('id, name, slug');
+  if (catError) {
+    await admin.from('knockout_events').delete().eq('id', event.id);
+    throw catError;
+  }
+
   const { token, hash } = newManageToken();
   const { error: tokenError } = await admin
     .from('knockout_manage_tokens')
@@ -71,5 +90,5 @@ export default route('POST', async (req) => {
     throw tokenError;
   }
 
-  return { event, manageToken: token };
+  return { event, categories: cats, manageToken: token };
 });

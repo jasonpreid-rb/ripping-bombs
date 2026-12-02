@@ -1,27 +1,26 @@
 // POST /api/knockout/save-result
 // Auth: Authorization: Bearer <manage token>
-// Body: { eventId, matchKey?, attemptsA?, attemptsB?, tiebreakOrder? }
-//   matchKey + attemptsA/B : save (or correct) one match result. attempts are arrays of numbers.
-//   tiebreakOrder          : array of player ids in the order the organizer decided, to settle a tie.
-// Recomputes standings, fills the bracket, advances winners and returns what the organizer needs to see.
-import { route, HttpError, requireManager, loadEventState, fromDbMatch, toDbMatch, syncCvEntries } from '../../../lib/knockoutServer';
+// Body: { eventId, categoryId?, matchKey?, attemptsA?, attemptsB?, tiebreakOrder? }
+//   matchKey + attemptsA/B : save (or correct) one match result in that category. attempts are arrays of numbers.
+//   tiebreakOrder          : player ids in the order the organizer decided, to settle a tie.
+// Recomputes that category's standings and bracket, and publishes CV entries when a category completes.
+import { route, HttpError, requireManager, requireCategory, loadEventState, fromDbMatch, toDbMatch, rollupEventStatus, syncCvEntries } from '../../../lib/knockoutServer';
 import { applyResult, refreshEvent } from '../../../lib/knockoutStandings';
 
 export default route('POST', async (req) => {
   const b = req.body || {};
   const { admin, event } = await requireManager(req, b.eventId);
+  const cat = await requireCategory(admin, event.id, b.categoryId);
 
-  if (event.status === 'draft') throw new HttpError(409, 'Generate the draw first');
+  if (cat.status === 'draft') throw new HttpError(409, 'Generate the draw first');
   if (b.matchKey === undefined && b.tiebreakOrder === undefined) throw new HttpError(400, 'Nothing to save');
 
-  const state = await loadEventState(admin, event.id);
+  const state = await loadEventState(admin, event.id, cat.id);
   const matches = state.matches.map(fromDbMatch);
 
-  let tiebreakOrder = Array.isArray(event.tiebreak_order) ? event.tiebreak_order : [];
+  let tiebreakOrder = Array.isArray(cat.tiebreak_order) ? cat.tiebreak_order : [];
   if (b.tiebreakOrder !== undefined) {
-    if (!Array.isArray(b.tiebreakOrder) || !b.tiebreakOrder.every((id) => typeof id === 'string')) {
-      throw new HttpError(400, 'tiebreakOrder must be a list of player ids');
-    }
+    if (!Array.isArray(b.tiebreakOrder) || !b.tiebreakOrder.every((id) => typeof id === 'string')) throw new HttpError(400, 'tiebreakOrder must be a list of player ids');
     const known = new Set(state.players.map((p) => p.id));
     tiebreakOrder = b.tiebreakOrder.filter((id) => known.has(id));
   }
@@ -32,11 +31,7 @@ export default route('POST', async (req) => {
     if (idx === -1) throw new HttpError(404, 'Match not found');
     let fields;
     try {
-      fields = applyResult(matches[idx], b.attemptsA, b.attemptsB, {
-        lowerWins: event.lower_wins,
-        attemptsPerPlayer: event.attempts_per_player,
-        scoringRule: event.scoring_rule,
-      });
+      fields = applyResult(matches[idx], b.attemptsA, b.attemptsB, { lowerWins: event.lower_wins, attemptsPerPlayer: event.attempts_per_player, scoringRule: event.scoring_rule });
     } catch (e) {
       throw new HttpError(400, e.message);
     }
@@ -48,60 +43,36 @@ export default route('POST', async (req) => {
     players: state.players,
     poolMatches: matches.filter((m) => m.stage === 'pool'),
     knockoutMatches: matches.filter((m) => m.stage === 'knockout'),
-    advance: event.advance_per_group,
+    advance: cat.advance_per_group ?? event.advance_per_group,
     lowerWins: event.lower_wins,
     tiebreakOrder,
   });
 
   if (changedPool) {
-    const { error } = await admin
-      .from('knockout_matches')
-      .update({
-        attempts_a: changedPool.attempts_a,
-        attempts_b: changedPool.attempts_b,
-        score_a: changedPool.score_a,
-        score_b: changedPool.score_b,
-        winner: changedPool.winner,
-        status: 'complete',
-      })
+    const { error } = await admin.from('knockout_matches')
+      .update({ attempts_a: changedPool.attempts_a, attempts_b: changedPool.attempts_b, score_a: changedPool.score_a, score_b: changedPool.score_b, winner: changedPool.winner, status: 'complete' })
       .eq('id', changedPool.id);
     if (error) throw error;
   }
-
-  const koRows = result.knockoutMatches.map((m) => toDbMatch(event.id, m));
+  const koRows = result.knockoutMatches.map((m) => toDbMatch(event.id, m, cat.id));
   if (koRows.length) {
-    const { error } = await admin.from('knockout_matches').upsert(koRows, { onConflict: 'event_id,key' });
+    const { error } = await admin.from('knockout_matches').upsert(koRows, { onConflict: 'category_id,key' });
     if (error) throw error;
   }
+  const { error: catError } = await admin.from('knockout_categories').update({ status: result.status, tiebreak_order: tiebreakOrder }).eq('id', cat.id);
+  if (catError) throw catError;
+  const eventStatus = await rollupEventStatus(admin, event);
 
-  const { error: evError } = await admin
-    .from('knockout_events')
-    .update({
-      status: result.status,
-      completed_at: result.status === 'complete' ? event.completed_at ?? new Date().toISOString() : null,
-      tiebreak_order: tiebreakOrder,
-    })
-    .eq('id', event.id);
-  if (evError) throw evError;
-
-  // Publish to (or withdraw from) the main leaderboards automatically. Results are already saved,
-  // so a failure here is reported rather than thrown, and the next save retries it.
+  // Publish to (or withdraw from) the main leaderboards automatically when this category completes or reopens.
   let leaderboard = null;
-  if (result.status === 'complete' || event.status === 'complete') {
+  if (result.status === 'complete' || cat.status === 'complete') {
     try {
-      leaderboard = await syncCvEntries(admin, { ...event, status: result.status, completed_at: result.status === 'complete' ? event.completed_at ?? new Date().toISOString() : null });
+      leaderboard = await syncCvEntries(admin, { ...event, status: eventStatus });
     } catch (err) {
       console.error('CV sync failed:', err);
       leaderboard = { error: 'Results saved, but publishing to the leaderboards failed. Saving any result again will retry.' };
     }
   }
 
-  return {
-    ok: true,
-    leaderboard,
-    status: result.status,
-    champion: result.champion,
-    tieWarnings: result.tieWarnings,
-    invalidated: result.invalidated,
-  };
+  return { ok: true, category: cat.name, leaderboard, status: result.status, eventStatus, champion: result.champion, tieWarnings: result.tieWarnings, invalidated: result.invalidated };
 });

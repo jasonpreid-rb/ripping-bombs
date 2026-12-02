@@ -22,14 +22,15 @@ export default route('GET', async (req) => {
   if (error) throw error;
   if (!event) throw new HttpError(404, 'Event not found');
 
-  const [players, matches, tournament] = await Promise.all([
-    admin.from('knockout_players').select('id, name, handle, group_label, country, photo_url').eq('event_id', event.id),
+  const [players, matches, tournament, categories] = await Promise.all([
+    admin.from('knockout_players').select('id, name, handle, group_label, country, photo_url, category_id').eq('event_id', event.id),
     admin.from('knockout_matches').select('*').eq('event_id', event.id),
     event.tournament_id
       ? admin.from('knockout_tournaments').select('id, name, slug').eq('id', event.tournament_id).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    admin.from('knockout_categories').select('*').eq('event_id', event.id).order('sort_order', { ascending: true }),
   ]);
-  for (const r of [players, matches, tournament]) if (r.error) throw r.error;
+  for (const r of [players, matches, tournament, categories]) if (r.error) throw r.error;
 
-  return { event, tournament: tournament.data, players: players.data || [], matches: matches.data || [] };
+  return { event, tournament: tournament.data, categories: categories.data || [], players: players.data || [], matches: matches.data || [] };
 });
