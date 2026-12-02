@@ -45,16 +45,6 @@ const avg = (arr) => arr.length ? Math.round(arr.reduce((s, v) => s + v, 0) / ar
 const fmt = (n) => n == null ? '—' : `${n} yds`;
 const fmtDate = (str) => str ? new Date(str).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
-// Paid/trial gate for scheduling a custom event — same logic TvDisplayPromo
-// uses to decide subscribed-vs-trial-vs-expired, kept in sync with it.
-const TV_TRIAL_DAYS = 90;
-function isVenuePaid(club) {
-  if (club?.display_subscribed) return true;
-  if (!club?.display_trial_started_at) return false;
-  const daysLeft = TV_TRIAL_DAYS - Math.floor((Date.now() - new Date(club.display_trial_started_at).getTime()) / 86400000);
-  return daysLeft > 0;
-}
-
 function getCategory(entry) {
   const age = Number(entry.age);
   const hcp = Number(entry.hcp);
@@ -325,7 +315,6 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
               <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span>TV Display Sponsor <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — shown on your leaderboard TV screen)</span></span>
-                <span style={{ background: 'rgba(255,0,144,0.12)', color: ORG, border: `1px solid ${ORG}`, borderRadius: 20, padding: '1px 8px', fontSize: '0.62rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'none', whiteSpace: 'nowrap' }}>Free for your first 3 months</span>
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 4 }}>
@@ -763,7 +752,7 @@ function PlayerBreakdown({ entries }) {
 // Recent drives table
 const DRIVES_PAGE_SIZE = 20;
 
-function DriveHistory({ entries, lastDriveDate, limitToFree, isClub }) {
+function DriveHistory({ entries, lastDriveDate, isClub }) {
   const [page, setPage] = useState(0);
   const daysSince = lastDriveDate ? Math.floor((Date.now() - new Date(lastDriveDate)) / 86400000) : null;
   const nudge = daysSince === null
@@ -771,13 +760,9 @@ function DriveHistory({ entries, lastDriveDate, limitToFree, isClub }) {
     : daysSince > 14
     ? (isClub ? `It's been ${daysSince} days since your last submission. Time to log another one?` : `It's been ${daysSince} days since your last submission. Time to rip another one?`)
     : null;
-  const FREE_LIMIT = 3;
-  const isLimited = limitToFree && entries.length > FREE_LIMIT;
 
-  // Club/venue accounts (and any non-free-limited view) paginate instead of
-  // truncating, since the free-account cap above already handles the
-  // limited case and these lists can otherwise get massive.
-  const usePagination = !isLimited && entries.length > DRIVES_PAGE_SIZE;
+  // Long lists paginate since they can otherwise get massive.
+  const usePagination = entries.length > DRIVES_PAGE_SIZE;
   const pageCount = usePagination ? Math.ceil(entries.length / DRIVES_PAGE_SIZE) : 1;
   const currentPage = Math.min(page, pageCount - 1);
 
@@ -785,12 +770,9 @@ function DriveHistory({ entries, lastDriveDate, limitToFree, isClub }) {
     setPage(0);
   }, [entries.length]);
 
-  const visibleEntries = isLimited
-    ? entries.slice(0, FREE_LIMIT)
-    : usePagination
+  const visibleEntries = usePagination
     ? entries.slice(currentPage * DRIVES_PAGE_SIZE, currentPage * DRIVES_PAGE_SIZE + DRIVES_PAGE_SIZE)
     : entries;
-  const hiddenCount = entries.length - (isLimited ? visibleEntries.length : entries.length);
   return (
     <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: 10, overflow: 'hidden' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1rem 1.25rem', borderBottom: `1px solid ${BDR}`, flexWrap: 'wrap', gap: '0.5rem' }}>
@@ -841,14 +823,6 @@ function DriveHistory({ entries, lastDriveDate, limitToFree, isClub }) {
               })}
             </tbody>
           </table>
-          {isLimited && (
-            <div style={{ padding: '1rem 1.25rem', borderTop: `1px solid ${BDR}`, background: 'rgba(255,0,144,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-              <div style={{ fontSize: '0.8rem', color: TXT }}>
-                <strong style={{ color: ORG }}>{hiddenCount} more drive{hiddenCount === 1 ? '' : 's'}</strong> hidden — free accounts show your best {FREE_LIMIT}.
-              </div>
-              <span style={{ fontSize: '0.76rem', color: MUT }}>Upgrade to Premium to see your full history →</span>
-            </div>
-          )}
           {usePagination && (
             <div style={{ padding: '0.85rem 1.25rem', borderTop: `1px solid ${BDR}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
               <span style={{ fontSize: '0.78rem', color: MUT }}>
@@ -1125,7 +1099,7 @@ function WeeklyCategoryScroll({ categories, weekStart, weekEnd }) {
   );
 }
 
-function TvDisplayPromo({ club, onManageClick, onStartTrial }) {
+function TvDisplayPromo({ club, onManageClick }) {
   const [copied, setCopied] = useState(false);
   const hasSponsor = !!(club?.sponsorName || club?.sponsorLogoUrl);
   const displayUrl = club?.customSlug ? `rippingbombs.com/venue-display/${club.customSlug}` : null;
@@ -1153,13 +1127,6 @@ function TvDisplayPromo({ club, onManageClick, onStartTrial }) {
     }
   };
 
-  const TRIAL_DAYS = 90;
-  const trialStartedAt = club?.display_trial_started_at ? new Date(club.display_trial_started_at) : null;
-  const subscribed = !!club?.display_subscribed;
-  const daysLeft = trialStartedAt ? TRIAL_DAYS - Math.floor((Date.now() - trialStartedAt.getTime()) / 86400000) : null;
-  const trialExpired = !!(trialStartedAt && !subscribed && daysLeft <= 0);
-  const displayActive = subscribed || (!!trialStartedAt && !trialExpired);
-
   return (
     <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${ORG}`, borderRadius: 10, padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 320px' }}>
@@ -1167,11 +1134,8 @@ function TvDisplayPromo({ club, onManageClick, onStartTrial }) {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 3 }}>
             <span style={{ fontSize: '0.95rem', fontWeight: 800 }}>TV Display &amp; Sponsors</span>
-            <span style={{ background: 'rgba(255,0,144,0.15)', color: ORG, border: `1px solid ${ORG}`, borderRadius: 20, padding: '1px 9px', fontSize: '0.65rem', fontWeight: 700, letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-              {subscribed ? 'Active' : trialExpired ? 'Trial ended' : trialStartedAt ? `Trial active · ${daysLeft}d left` : 'Free for your first 3 months'}
-            </span>
           </div>
-          {displayActive && displayUrl ? (
+          {displayUrl ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
               <code style={{ fontSize: '0.8rem', color: TXT, background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: 5 }}>{displayUrl}</code>
               <button
@@ -1181,17 +1145,9 @@ function TvDisplayPromo({ club, onManageClick, onStartTrial }) {
                 {copied ? 'Copied!' : 'Copy'}
               </button>
             </div>
-          ) : displayActive ? (
-            <p style={{ margin: 0, fontSize: '0.82rem', color: MUT, lineHeight: 1.5, maxWidth: 480 }}>
-              Show a live, always-on leaderboard on any TV at your venue. Set a custom URL below to get your link.
-            </p>
-          ) : trialExpired ? (
-            <p style={{ margin: 0, fontSize: '0.82rem', color: MUT, lineHeight: 1.5, maxWidth: 480 }}>
-              Your free trial has ended. Contact <a href="mailto:team@rippingbombs.com" style={{ color: ORG }}>team@rippingbombs.com</a> to keep your screen live.
-            </p>
           ) : (
             <p style={{ margin: 0, fontSize: '0.82rem', color: MUT, lineHeight: 1.5, maxWidth: 480 }}>
-              Show a live, always-on leaderboard on any TV at your venue — free for your first 3 months.
+              Show a live, always-on leaderboard on any TV at your venue. Set a custom URL below to get your link.
             </p>
           )}
         </div>
@@ -1203,19 +1159,9 @@ function TvDisplayPromo({ club, onManageClick, onStartTrial }) {
         <a href="/for-venues" target="_blank" rel="noreferrer" style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.55rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', whiteSpace: 'nowrap' }}>
           See it in action
         </a>
-        {displayActive ? (
-          <button onClick={onManageClick} style={{ background: ORG, color: '#000', fontWeight: 700, border: 'none', padding: '0.55rem 1.1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
-            {hasSponsor ? 'Manage Sponsor' : 'Set Up Sponsor'}
-          </button>
-        ) : trialExpired ? (
-          <a href="mailto:team@rippingbombs.com?subject=Continue%20TV%20Display" style={{ background: ORG, color: '#000', fontWeight: 700, border: 'none', padding: '0.55rem 1.1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem', whiteSpace: 'nowrap', textDecoration: 'none' }}>
-            Contact Us
-          </a>
-        ) : (
-          <button onClick={onStartTrial} style={{ background: ORG, color: '#000', fontWeight: 700, border: 'none', padding: '0.55rem 1.1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
-            Start My Free Trial
-          </button>
-        )}
+        <button onClick={onManageClick} style={{ background: ORG, color: '#000', fontWeight: 700, border: 'none', padding: '0.55rem 1.1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+          {hasSponsor ? 'Manage Sponsor' : 'Set Up Sponsor'}
+        </button>
       </div>
     </div>
   );
@@ -1385,113 +1331,6 @@ function ShareProfileCard({ club, rank, percentile }) {
             <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
           </svg>
         </a>
-      </div>
-    </div>
-  );
-}
-
-function TierComparison() {
-  const cell = { padding: '0.9rem 1rem', fontSize: '0.82rem', lineHeight: 1.5 };
-  const check = (color) => <span style={{ color, fontWeight: 800, marginRight: 8 }}>✓</span>;
-  return (
-    <div style={{ border: `1px solid ${BDR}`, borderRadius: 10, overflow: 'hidden' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', borderBottom: `1px solid ${BDR}` }}>
-        <div style={{ ...cell, background: BG2, borderRight: `1px solid ${BDR}` }}>
-          <div style={{ fontSize: '0.68rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Free Venue Account</div>
-        </div>
-        <div style={{ ...cell, background: 'rgba(255,0,144,0.06)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.68rem', color: ORG, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>TV Display &amp; Sponsors</span>
-            <span style={{ background: 'rgba(255,0,144,0.15)', color: ORG, border: `1px solid ${ORG}`, borderRadius: 20, padding: '1px 8px', fontSize: '0.6rem', fontWeight: 700, whiteSpace: 'nowrap' }}>3 months free</span>
-          </div>
-        </div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-        <div style={{ ...cell, borderRight: `1px solid ${BDR}` }}>
-          {check(MUT)}Venue listed on Ripping Bombs, selectable by players
-        </div>
-        <div style={cell}>
-          {check(ORG)}Everything in Free, plus:
-        </div>
-        <div style={{ ...cell, borderRight: `1px solid ${BDR}`, borderTop: `1px solid ${BDR}` }}>
-          {check(MUT)}Appears on the global leaderboard
-        </div>
-        <div style={{ ...cell, borderTop: `1px solid ${BDR}` }}>
-          {check(ORG)}Live leaderboard on your venue's TV, always up to date
-        </div>
-        <div style={{ ...cell, borderRight: `1px solid ${BDR}`, borderTop: `1px solid ${BDR}` }}>
-          {check(MUT)}Public venue leaderboard page — categories, ages, divisions
-        </div>
-        <div style={{ ...cell, borderTop: `1px solid ${BDR}` }}>
-          {check(ORG)}Add a sponsor's logo to your screen — charge them to help cover the cost
-        </div>
-        <div style={{ ...cell, borderRight: `1px solid ${BDR}`, borderTop: `1px solid ${BDR}` }}>
-          {check(MUT)}Free exposure — your venue listed alongside others worldwide
-        </div>
-        <div style={{ ...cell, borderTop: `1px solid ${BDR}` }}>
-          {check(ORG)}Set up your own custom long drive competitions &amp; events
-        </div>
-        <div style={{ ...cell, borderRight: `1px solid ${BDR}`, borderTop: `1px solid ${BDR}`, color: MUT }}>
-          {check(MUT)}Free, always
-        </div>
-        <div style={{ ...cell, borderTop: `1px solid ${BDR}`, color: MUT }}>
-          {check(ORG)}Free for 3 months, then <strong style={{ color: TXT }}>$49/mo</strong>
-        </div>
-      </div>
-      <div style={{ background: 'rgba(255,0,144,0.07)', borderTop: `1px solid ${BDR}`, padding: '0.85rem 1.1rem', display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-        <span style={{ fontSize: '1rem', lineHeight: 1.2 }}>💡</span>
-        <div style={{ fontSize: '0.78rem', lineHeight: 1.5, color: TXT }}>
-          <strong style={{ color: ORG }}>Let a sponsor cover it —</strong> local businesses typically pay $75–150/mo for a logo spot on a venue TV.
-          Sell it once and the $49/mo subscription pays for itself, with margin left over.
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function IndividualPremiumPromo({ isPremium }) {
-  const cell = { padding: '0.9rem 1rem', fontSize: '0.82rem', lineHeight: 1.5 };
-  const check = (color) => <span style={{ color, fontWeight: 800, marginRight: 8 }}>✓</span>;
-  if (isPremium) {
-    return (
-      <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${ORG}`, borderRadius: 10, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: 12 }}>
-        <span style={{ fontSize: '1.3rem' }}>⭐</span>
-        <div style={{ fontSize: '0.85rem' }}>
-          <strong style={{ color: ORG }}>You're a Premium member.</strong> Thanks for backing Ripping Bombs — your drive cards, full history, and rival alerts are unlocked.
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div style={{ border: `1px solid ${BDR}`, borderRadius: 10, overflow: 'hidden' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '1.1rem 1.25rem', background: `linear-gradient(135deg, ${BG2}, ${BG3})`, borderBottom: `1px solid ${BDR}` }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: '1.4rem' }}>⭐</span>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>Ripping Bombs Premium</div>
-            <div style={{ fontSize: '0.78rem', color: MUT, marginTop: 2 }}>Turn every big drive into bragging rights.</div>
-          </div>
-        </div>
-        <div style={{ textAlign: 'right' }}>
-          <div style={{ fontWeight: 800, fontSize: '1.05rem', color: ORG }}>$5/mo <span style={{ fontWeight: 500, color: MUT, fontSize: '0.75rem' }}>or $50/yr</span></div>
-          <button style={{ marginTop: 6, background: ORG, color: '#000', fontWeight: 700, border: 'none', padding: '0.45rem 1rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.78rem' }}>
-            Upgrade — Coming Soon
-          </button>
-        </div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
-        {[
-          'Auto-Generated Drive Cards — a shareable image every time you set a new PR',
-          'Rival Tracking & Overtaken Alerts — follow players, know the moment they pass you',
-          'Weekly Recap Email — your trend, rank movement, and who\'s chasing you',
-          'Full Drive History & Progress Chart — every drive you\'ve submitted, over time',
-          'Official Drive Certificate — downloadable, shareable',
-          'Premium badge on your public profile',
-        ].map((item, i) => (
-          <div key={item} style={{ ...cell, borderTop: `1px solid ${BDR}`, borderRight: i % 2 === 0 ? `1px solid ${BDR}` : 'none' }}>
-            {check(ORG)}{item}
-          </div>
-        ))}
       </div>
     </div>
   );
@@ -1899,7 +1738,7 @@ export default function DashboardPage() {
     }
     setClub(freshClub);
 
-    // Custom events — club accounts only, part of the TV Display & Sponsors tier
+    // Custom events — club accounts only
     if ((freshClub || clubData)?.accountType === 'club') {
       try {
         const ev = await getVenueEvents(clubData.id);
@@ -2316,16 +2155,6 @@ export default function DashboardPage() {
     loadData(updated);
   };
 
-  const handleStartTrial = async () => {
-    const startedAt = new Date().toISOString();
-    // Routed through db.updateOrg — see handleProfileSave note above.
-    const ok = await db.updateOrg(club.id, { display_trial_started_at: startedAt });
-    if (!ok) { window.alert('Something went wrong starting your trial. Please try again.'); return; }
-    const updated = { ...club, display_trial_started_at: startedAt };
-    setClub(updated);
-    localStorage.setItem('rb_club', JSON.stringify(updated));
-  };
-
   const handleClubDistancesSave = async (clubDistances) => {
     // Routed through db.updateOrg — see handleProfileSave note above.
     // Returns an error string on failure (same contract as handleProfileSave).
@@ -2385,13 +2214,12 @@ export default function DashboardPage() {
       {/* Mobile-only tightening: the flag now sits inline next to the name at
           all sizes (see below), so this just removes the redundant nav-style
           "View Leaderboard" link (the dashboard already shows a leaderboard
-          section further down) and hides the Premium promo card, keeping the
-          mobile dashboard closer to a simplified, app-like single column. */}
+          section further down), keeping the mobile dashboard closer to a
+          simplified, app-like single column. */}
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 680px) {
           .db-header { gap: 0.6rem !important; padding-top: 0 !important; }
           .db-leaderboard-link { display: none !important; }
-          .db-premium-promo { display: none !important; }
         }
       ` }} />
 
@@ -2540,7 +2368,6 @@ export default function DashboardPage() {
               : entries
           }
           lastDriveDate={lastDriveDate}
-          limitToFree={club?.accountType === 'simulator' && !club?.isPremium}
           isClub={club?.accountType === 'club'}
         />
 
@@ -2549,12 +2376,9 @@ export default function DashboardPage() {
           <ClubDistancesCard club={club} onSave={handleClubDistancesSave} />
         )}
 
-        {/* Custom Events & Competitions — club accounts only. Scheduling a new
-            event is gated to paid/trial TV Display & Sponsors; the section
-            itself (viewing/sharing existing events) stays open to all club
-            accounts so nothing already created disappears if a trial lapses. */}
+        {/* Custom Events & Competitions — club accounts only. */}
         {club?.accountType === 'club' && (
-          <VenueEventsSection venueId={club.id} initialEvents={venueEvents} isPaid={isVenuePaid(club)} onUpgradeClick={handleStartTrial} />
+          <VenueEventsSection venueId={club.id} initialEvents={venueEvents} isPaid={true} />
         )}
 
         {/* Embeddable leaderboard badge — club accounts only. A real backlink
@@ -2564,19 +2388,9 @@ export default function DashboardPage() {
           <VenueBadgeCard club={club} />
         )}
 
-        {/* TV Display & Sponsors promo — club accounts only */}
+        {/* TV Display & Sponsors — club accounts only */}
         {club?.accountType === 'club' && (
-          <>
-            <TvDisplayPromo club={club} onManageClick={() => setShowModal(true)} onStartTrial={handleStartTrial} />
-            <TierComparison />
-          </>
-        )}
-
-        {/* Ripping Bombs Premium promo — individual/simulator accounts only */}
-        {club?.accountType === 'simulator' && (
-          <div className="db-premium-promo">
-            <IndividualPremiumPromo isPremium={!!club?.isPremium} />
-          </div>
+          <TvDisplayPromo club={club} onManageClick={() => setShowModal(true)} />
         )}
 
         {/* Danger Zone */}

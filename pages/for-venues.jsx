@@ -112,42 +112,21 @@ export default function ForVenues() {
           </div>
         </section>
 
-        <section className="tiers">
-          <div className="tiers-head">
-            <div className="eyebrow">TWO WAYS TO PLAY</div>
-            <h2>Free to join. Upgrade when you want the screen.</h2>
+        <section className="perks">
+          <div className="perks-head">
+            <div className="eyebrow">WHAT YOUR VENUE GETS</div>
+            <h2>Everything you need to put your bays on the board.</h2>
           </div>
-          <div className="tiers-grid">
-            <div className="tier-card">
-              <div className="tier-name">Free Venue Account</div>
-              <div className="tier-price">$0</div>
-              <ul>
-                <li>Your venue listed on Ripping Bombs, selectable by every player</li>
-                <li>Appears on the global longest-drive leaderboard</li>
-                <li>A public leaderboard page for your venue — categories, ages, divisions</li>
-                <li>An embeddable leaderboard widget you can drop straight onto your own website</li>
-              </ul>
-              <div className="tier-foot">Free, always.</div>
-            </div>
-            <div className="tier-card featured">
-              <div className="tier-badge">3 months free</div>
-              <div className="tier-name">TV Display &amp; Sponsors</div>
-              <div className="tier-price">
-                <span className="price-num">$49</span><span className="price-unit">/mo after trial</span>
-              </div>
-              <ul>
-                <li>The live leaderboard running on a TV in your venue, always up to date</li>
-                <li>A sponsor's logo on that screen</li>
-              </ul>
-              <div className="sponsor-math">
-                <div className="sponsor-math-label">Let a sponsor cover it</div>
-                <div className="sponsor-math-body">
-                  Local businesses typically pay <strong>$75–150/mo</strong> for a logo spot like this.
-                  Sell it once, and the subscription is covered — with margin left over for you.
-                </div>
-              </div>
-              <div className="tier-foot">Free for your first 3 months, then $49/mo.</div>
-            </div>
+          <div className="perks-card">
+            <ul>
+              <li>Your venue listed on Ripping Bombs, selectable by every player</li>
+              <li>Appears on the global longest-drive leaderboard</li>
+              <li>A public leaderboard page for your venue — categories, ages, divisions</li>
+              <li>An embeddable leaderboard widget you can drop straight onto your own website</li>
+              <li>The live leaderboard running on a TV in your venue, always up to date</li>
+              <li>A sponsor's logo on that screen</li>
+              <li>Your own branded long drive competitions and events</li>
+            </ul>
           </div>
         </section>
 
@@ -338,137 +317,47 @@ export default function ForVenues() {
           white-space: nowrap;
         }
 
-        .tiers {
-          max-width: 900px;
+        .perks {
+          max-width: 640px;
           margin: 0 auto 80px;
         }
-        .tiers-head {
+        .perks-head {
           text-align: center;
           margin-bottom: 36px;
         }
-        .tiers-head h2 {
+        .perks-head h2 {
           font-family: ${DISP || "'Bebas Neue', sans-serif"};
           font-size: 32px;
           letter-spacing: 0.5px;
           margin: 0;
         }
-        .tiers-grid {
-          display: grid;
-          grid-template-columns: repeat(2, 1fr);
-          gap: 24px;
-        }
-        .tier-card {
-          position: relative;
-          background: ${BG3 || '#121218'};
-          border: 1px solid ${BDR || '#25252f'};
+        .perks-card {
+          background: linear-gradient(160deg, ${BG3 || '#121218'}, rgba(255,0,144,0.06));
+          border: 1px solid ${ORG || '#ff0090'};
           border-radius: 12px;
           padding: 28px 26px;
-          display: flex;
-          flex-direction: column;
         }
-        .tier-card.featured {
-          border-color: ${ORG || '#ff0090'};
-          background: linear-gradient(160deg, ${BG3 || '#121218'}, rgba(255,0,144,0.06));
-        }
-        .tier-badge {
-          position: absolute;
-          top: -12px;
-          right: 22px;
-          background: ${ORG || '#ff0090'};
-          color: #08080c;
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 0.4px;
-          padding: 4px 12px;
-          border-radius: 20px;
-        }
-        .tier-name {
-          font-weight: 700;
-          font-size: 16px;
-          margin-bottom: 6px;
-        }
-        .tier-price {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
-          font-size: 26px;
-          letter-spacing: 0.3px;
-          color: ${MUT || '#8a8a96'};
-          margin-bottom: 18px;
-        }
-        .tier-card.featured .tier-price {
-          color: ${ORG || '#ff0090'};
-          font-family: ${SANS || "'Inter', sans-serif"};
-          font-size: 14px;
-          font-weight: 700;
-        }
-        .price-num {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
-          font-size: 30px;
-          letter-spacing: 0.3px;
-          margin-right: 6px;
-        }
-        .price-unit {
-          font-size: 13px;
-          font-weight: 600;
-          color: ${MUT || '#8a8a96'};
-        }
-        .sponsor-math {
-          background: rgba(255,0,144,0.08);
-          border: 1px solid rgba(255,0,144,0.35);
-          border-radius: 8px;
-          padding: 12px 14px;
-          margin: 4px 0 16px;
-        }
-        .sponsor-math-label {
-          font-size: 11px;
-          font-weight: 800;
-          letter-spacing: 0.4px;
-          text-transform: uppercase;
-          color: ${ORG || '#ff0090'};
-          margin-bottom: 6px;
-        }
-        .sponsor-math-body {
-          font-size: 13px;
-          line-height: 1.55;
-          color: ${TXT || '#f5f5f7'};
-        }
-        .sponsor-math-body strong {
-          color: ${ORG || '#ff0090'};
-        }
-        .tier-card ul {
+        .perks-card ul {
           list-style: none;
-          margin: 0 0 20px;
+          margin: 0;
           padding: 0;
           display: flex;
           flex-direction: column;
           gap: 12px;
-          flex: 1;
         }
-        .tier-card li {
+        .perks-card li {
           font-size: 14px;
           line-height: 1.5;
           color: ${TXT || '#f5f5f7'};
           padding-left: 22px;
           position: relative;
         }
-        .tier-card li::before {
+        .perks-card li::before {
           content: '✓';
           position: absolute;
           left: 0;
-          color: ${MUT || '#8a8a96'};
-          font-weight: 800;
-        }
-        .tier-card.featured li::before {
           color: ${ORG || '#ff0090'};
-        }
-        .tier-foot {
-          font-size: 12.5px;
-          color: ${MUT || '#8a8a96'};
-          border-top: 1px solid ${BDR || '#25252f'};
-          padding-top: 14px;
-        }
-
-        @media (max-width: 640px) {
-          .tiers-grid { grid-template-columns: 1fr; }
+          font-weight: 800;
         }
 
         .cta-block {
