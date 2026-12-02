@@ -81,7 +81,7 @@ const emails = [];
 for (let i = 0; i < 6; i++) {
   const email = `smoke-${stamp}-${i}@example.com`;
   emails.push(email);
-  const r = await call('register', { body: { eventId: eid, name: `Smoke Player ${i}`, handle: `smoke_${stamp}_${i}`, email, privacyAccepted: true } });
+  const r = await call('register', { body: { eventId: eid, name: `Smoke Player ${i}`, handle: `smoke_${stamp}_${i}`, email, gender: i % 2 ? 'female' : 'male', age: 25 + i, hcp: String(i + 2), country: 'CA', privacyAccepted: true } });
   check(`registered player ${i}`, r.status === 200, JSON.stringify(r.json));
 }
 check('duplicate handle is refused', (await call('register', { body: { eventId: eid, name: 'Dup', handle: `smoke_${stamp}_1`, privacyAccepted: true } })).status === 400);

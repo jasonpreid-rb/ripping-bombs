@@ -1,10 +1,12 @@
 // components/KnockoutEventView.jsx
 // Presentational view for a knockout event: sign-up, players, pool tables and the bracket.
 // No data fetching here; pages/k/[slug].jsx loads the data and passes it in.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
 import { Card, Btn } from './UI';
 import { computeStandings } from '../lib/knockoutStandings';
+import { finishingOrder } from '../lib/knockoutTournament';
+import { COUNTRIES, TOP, flag } from '../lib/countries';
 
 // ---------- small helpers ----------
 
@@ -58,7 +60,7 @@ const errStyle = { fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 
 // ---------- sign-up ----------
 
 function SignupForm({ event }) {
-  const [f, setF] = useState({ name: '', handle: '', email: '', website: '', privacy: false });
+  const [f, setF] = useState({ name: '', gender: '', age: '', hcp: '', country: '', handle: '', email: '', website: '', privacy: false });
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
@@ -73,7 +75,7 @@ function SignupForm({ event }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId: event.id, name: f.name, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
+          eventId: event.id, name: f.name, gender: f.gender, age: f.age, hcp: f.hcp, country: f.country, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -119,6 +121,35 @@ function SignupForm({ event }) {
           {errors.contact && <div style={errStyle}>{errors.contact}</div>}
         </div>
 
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div>
+            <label style={labelStyle}>Gender</label>
+            <select style={inputStyle(errors.gender)} value={f.gender} onChange={set('gender')}>
+              <option value="">Select…</option><option value="male">Male</option><option value="female">Female</option>
+            </select>
+            {errors.gender && <div style={errStyle}>{errors.gender}</div>}
+          </div>
+          <div>
+            <label style={labelStyle}>Age</label>
+            <input style={inputStyle(errors.age)} type="number" inputMode="numeric" min="5" max="100" value={f.age} onChange={set('age')} />
+            {errors.age && <div style={errStyle}>{errors.age}</div>}
+          </div>
+          <div>
+            <label style={labelStyle}>Handicap (+ for plus)</label>
+            <input style={inputStyle(errors.hcp)} inputMode="decimal" placeholder="e.g. 5 or +2" value={f.hcp} onChange={set('hcp')} />
+            {errors.hcp && <div style={errStyle}>{errors.hcp}</div>}
+          </div>
+          <div>
+            <label style={labelStyle}>Country you represent</label>
+            <select style={inputStyle(errors.country)} value={f.country} onChange={set('country')}>
+              <option value="">Select…</option>
+              {TOP.map((c) => <option key={c} value={c}>{flag(c)} {COUNTRIES.find((x) => x[0] === c)?.[1]}</option>)}
+              {COUNTRIES.filter((x) => !TOP.includes(x[0])).map(([c, n]) => <option key={c} value={c}>{flag(c)} {n}</option>)}
+            </select>
+            {errors.country && <div style={errStyle}>{errors.country}</div>}
+          </div>
+        </div>
+
         {/* Honeypot: hidden from people, bots fill it in */}
         <input
           tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={f.website} onChange={set('website')}
@@ -156,6 +187,7 @@ function PlayersTab({ players, hasDraw }) {
             {p.name}
             {p.handle && <span style={{ color: DIM, marginLeft: 8, fontSize: 13 }}>@{p.handle}</span>}
           </span>
+          {p.country && <span style={{ fontFamily: SANS, fontSize: 12, color: MUT }}>{flag(p.country)} {p.country}</span>}
           {hasDraw && p.group_label && <span style={{ fontFamily: SANS, fontSize: 11, color: DIM, textTransform: 'uppercase', letterSpacing: 0.5 }}>Group {p.group_label}</span>}
         </div>
       ))}
@@ -242,6 +274,78 @@ function PoolsTab({ players, matches, event, nameOf, changed }) {
   );
 }
 
+// ---------- people, scores, highlights ----------
+
+const initials = (n = '') => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+
+function Avatar({ name, on }) {
+  return (
+    <span style={{ width: 28, height: 28, borderRadius: '50%', flex: '0 0 auto', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontSize: 10, fontWeight: 700, color: on ? '#fff' : MUT, background: on ? ORG : BDR }}>
+      {initials(name) || '?'}
+    </span>
+  );
+}
+
+function Chips({ attempts, score, win }) {
+  if (!Array.isArray(attempts) || attempts.length < 2) return null;
+  return (
+    <div style={{ display: 'flex', gap: 3, marginTop: 3 }}>
+      {attempts.map((x, i) => {
+        const top = Number(x) === Number(score);
+        return <span key={i} style={{ fontFamily: SANS, fontSize: 9, padding: '1px 5px', borderRadius: 4, background: top && win ? ORG : BDR, color: top && win ? '#fff' : DIM }}>{fmt(x)}</span>;
+      })}
+    </div>
+  );
+}
+
+function stats(matches, nameOf) {
+  const done = matches.filter((m) => m.status === 'complete');
+  const drives = done.flatMap((m) => [[m.attempts_a, m.player_a], [m.attempts_b, m.player_b]])
+    .flatMap(([a, p]) => (a || []).map((x) => ({ x: Number(x), p })));
+  const longest = [...drives].sort((a, b) => b.x - a.x)[0];
+  const close = [...done].filter((m) => m.score_a != null).sort((a, b) => Math.abs(a.score_a - a.score_b) - Math.abs(b.score_a - b.score_b))[0];
+  const ko = done.filter((m) => m.stage === 'knockout').sort((a, b) => b.round - a.round || b.slot - a.slot);
+  const last = ko[0] || [...done].sort((a, b) => String(b.key).localeCompare(String(a.key)))[0];
+  const pending = matches.filter((m) => m.status === 'pending' && m.player_a && m.player_b);
+  const next = (pending.filter((m) => m.stage === 'knockout').sort((a, b) => a.round - b.round || a.slot - b.slot).concat(pending.filter((m) => m.stage === 'pool'))).slice(0, 2);
+  return { drives, longest, close, last, next, played: done.length, nameOf };
+}
+
+// ---------- podium ----------
+
+function Podium({ order, nameOf, drives, route }) {
+  const top = order.slice(0, 3).map((o) => ({ place: o.place, p: nameOf.get(o.playerId) })).filter((x) => x.p);
+  const slot = [top[1], top[0], top[2]].filter(Boolean);
+  const H = { 1: 128, 2: 96, 3: 72 };
+  const tone = { 1: ORG, 2: '#c4c4c4', 3: '#cd7f32' };
+  const delay = { 3: '0.1s', 2: '0.45s', 1: '0.9s' };
+  const best = (id) => [...drives.filter((d) => d.p === id)].sort((a, b) => b.x - a.x)[0];
+  return (
+    <div style={{ margin: '24px 0' }}>
+      <div style={{ fontFamily: SANS, fontSize: 11, color: ORG, textTransform: 'uppercase', letterSpacing: 2, fontWeight: 700, textAlign: 'center', marginBottom: 14 }}>Final standings</div>
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'center', gap: 8, maxWidth: 560, margin: '0 auto' }}>
+        {slot.map(({ place, p }) => {
+          const b = best(p.id);
+          const first = place === 1;
+          return (
+            <div key={p.id} style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+              <span style={{ width: first ? 64 : 52, height: first ? 64 : 52, borderRadius: '50%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: DISP, fontSize: first ? 24 : 19, color: TXT, background: BG3, border: `2px solid ${tone[place]}`, boxShadow: first ? '0 0 22px rgba(255,0,144,0.4)' : 'none' }}>{initials(p.name)}</span>
+              <div style={{ fontFamily: DISP, fontSize: first ? 20 : 16, color: TXT, marginTop: 8, letterSpacing: 0.5, overflowWrap: 'anywhere' }}>{p.name}</div>
+              {p.handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM }}>@{p.handle}</div>}
+              {b && <div style={{ fontFamily: SANS, fontSize: 11, color: MUT, margin: '4px 0 8px' }}>Best <b style={{ color: tone[place] }}>{fmt(b.x)}</b></div>}
+              <div className="rb-rise" style={{ height: H[place], animationDelay: delay[place], background: `linear-gradient(180deg, ${tone[place]}33, ${tone[place]}0d)`, border: `1px solid ${tone[place]}`, borderBottom: 0, borderRadius: '10px 10px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 8 }}>
+                <span style={{ fontFamily: DISP, fontSize: first ? 46 : 36, lineHeight: 1, color: tone[place] }}>{place}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ borderTop: `2px solid ${BDR}`, maxWidth: 560, margin: '0 auto' }} />
+      {route.length > 0 && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, textAlign: 'center', marginTop: 10 }}>Champion won through {route.join(' → ')}. Third place goes to the better pool record of the beaten semi-finalists.</div>}
+    </div>
+  );
+}
+
 // ---------- bracket ----------
 
 function slotLabel(src, byKey) {
@@ -254,28 +358,26 @@ function slotLabel(src, byKey) {
   return from ? `Winner of ${from.round_name || `round ${from.round}`} ${from.slot}` : 'To be decided';
 }
 
-function MatchCard({ m, nameOf, byKey, flash }) {
+function MatchCard({ m, nameOf, byKey, flash, champ }) {
   const complete = m.status === 'complete';
-  const side = (id, src, score, attempts) => {
+  const onPath = champ && complete && m.winner === champ;
+  const side = (id, src, score, att) => {
     const p = id ? nameOf.get(id) : null;
-    const isWinner = Boolean(m.winner) && id === m.winner;
-    const showAttempts = complete && Array.isArray(attempts) && attempts.length > 1;
+    const win = Boolean(m.winner) && id === m.winner;
     return (
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 10px', borderLeft: `3px solid ${isWinner ? ORG : 'transparent'}` }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: isWinner ? 700 : 400, color: p ? (isWinner ? TXT : MUT) : DIM, fontStyle: p ? 'normal' : 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {p ? p.name : slotLabel(src, byKey)}
-          </div>
-          {showAttempts && <div style={{ fontFamily: SANS, fontSize: 10, color: DIM }}>{attempts.map(fmt).join(' · ')}</div>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px', background: win ? 'rgba(255,0,144,0.10)' : 'transparent' }}>
+        <Avatar name={p?.name} on={win} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: win ? 700 : 400, color: p ? (win ? TXT : MUT) : DIM, fontStyle: p ? 'normal' : 'italic', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p ? p.name : slotLabel(src, byKey)}</div>
+          {p?.handle && <div style={{ fontFamily: SANS, fontSize: 10, color: DIM }}>@{p.handle}</div>}
+          {complete && <Chips attempts={att} score={score} win={win} />}
         </div>
-        {complete && <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: isWinner ? ORG : MUT }}>{fmt(score)}</span>}
+        {complete && <span style={{ fontFamily: DISP, fontSize: 24, lineHeight: 1, color: win ? ORG : MUT }}>{fmt(score)}</span>}
       </div>
     );
   };
-
   return (
-    <div className={flash ? 'rb-pulse' : undefined}
-      style={{ background: BG3, border: `1px solid ${BDR}`, borderRadius: 8, overflow: 'hidden', transition: 'border-color .4s' }}>
+    <div className={flash ? 'rb-pulse' : undefined} style={{ background: BG3, border: `1px solid ${onPath ? ORG : BDR}`, boxShadow: onPath ? '0 0 14px rgba(255,0,144,0.25)' : 'none', borderRadius: 10, overflow: 'hidden' }}>
       {side(m.player_a, m.source_a, m.score_a, m.attempts_a)}
       <div style={{ borderTop: `1px solid ${BDR}` }} />
       {side(m.player_b, m.source_b, m.score_b, m.attempts_b)}
@@ -283,46 +385,44 @@ function MatchCard({ m, nameOf, byKey, flash }) {
   );
 }
 
-function BracketTab({ matches, nameOf, changed, narrow }) {
+function BracketTab({ matches, nameOf, changed, narrow, champ }) {
   const ko = matches.filter((m) => m.stage === 'knockout');
   const rounds = [...new Set(ko.map((m) => m.round))].sort((a, b) => a - b);
   const inRound = (r) => ko.filter((m) => m.round === r).sort((a, b) => a.slot - b.slot);
   const byKey = new Map(ko.map((m) => [m.key, m]));
-  const [sel, setSel] = useState(() => rounds.find((r) => inRound(r).some((m) => m.status === 'pending')) ?? rounds[rounds.length - 1]);
+  const box = useRef(null);
+  const current = rounds.find((r) => inRound(r).some((m) => m.status === 'pending'));
+  // on a phone, open the bracket scrolled to the round being played
+  useEffect(() => {
+    if (!narrow || !box.current || !current) return;
+    const col = box.current.querySelector(`[data-round="${current}"]`);
+    if (col) box.current.scrollLeft = Math.max(0, col.offsetLeft - 12);
+  }, [narrow, current]);
 
   if (!rounds.length) return null;
   const nameFor = (r) => inRound(r)[0]?.round_name || `Round ${r}`;
 
-  if (narrow) {
-    const active = rounds.includes(sel) ? sel : rounds[0];
-    return (
-      <>
-        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 12 }}>
-          {rounds.map((r) => (
-            <button key={r} onClick={() => setSel(r)}
-              style={{ flex: '0 0 auto', background: active === r ? ORG : 'none', color: active === r ? '#fff' : MUT, border: `1px solid ${active === r ? ORG : BDR}`, borderRadius: 20, padding: '6px 14px', cursor: 'pointer', fontFamily: SANS, fontSize: 12, fontWeight: 700 }}>
-              {nameFor(r)}
-            </button>
-          ))}
-        </div>
-        <div style={{ display: 'grid', gap: 10 }}>
-          {inRound(active).map((m) => <MatchCard key={m.key} m={m} nameOf={nameOf} byKey={byKey} flash={changed[m.key]} />)}
-        </div>
-      </>
-    );
-  }
-
+  const settled = (ms) => ms.every((m) => m.status === 'complete' || m.status === 'bye');
   return (
-    <div style={{ display: 'flex', gap: 18, overflowX: 'auto', paddingBottom: 10, alignItems: 'stretch' }}>
-      {rounds.map((r) => (
-        <div key={r} style={{ flex: '0 0 220px', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: DIM, textTransform: 'uppercase', letterSpacing: 0.7, textAlign: 'center', marginBottom: 10 }}>{nameFor(r)}</div>
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 12 }}>
-            {inRound(r).map((m) => <MatchCard key={m.key} m={m} nameOf={nameOf} byKey={byKey} flash={changed[m.key]} />)}
+    <>
+    {narrow && rounds.length > 1 && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, textAlign: 'center', marginBottom: 8 }}>Swipe sideways to follow the bracket →</div>}
+    <div ref={box} style={{ display: 'flex', gap: 32, overflowX: 'auto', scrollSnapType: 'x proximity', WebkitOverflowScrolling: 'touch', padding: '4px 34px 12px 2px', alignItems: 'stretch', minHeight: 120 }}>
+      {rounds.map((r, i) => {
+        const ms = inRound(r);
+        const cards = ms.map((m) => <MatchCard key={m.key} m={m} nameOf={nameOf} byKey={byKey} flash={changed[m.key]} champ={champ} />);
+        const last = i === rounds.length - 1;
+        const body = last ? cards : Array.from({ length: Math.ceil(cards.length / 2) }, (_, k) => (
+          <div key={k} className={`rb-pair${settled(ms.slice(k * 2, k * 2 + 2)) ? ' rb-lit' : ''}`}>{cards.slice(k * 2, k * 2 + 2)}</div>
+        ));
+        return (
+          <div key={r} data-round={r} style={{ flex: narrow ? '0 0 214px' : '0 0 236px', scrollSnapAlign: 'start', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: DIM, textTransform: 'uppercase', letterSpacing: 0.7, textAlign: 'center', marginBottom: 10 }}>{nameFor(r)}</div>
+            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: last ? 'center' : 'stretch' }}>{body}</div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
+    </>
   );
 }
 
@@ -346,6 +446,18 @@ export default function KnockoutEventView({ data, narrow = false, changed = {}, 
 
   const finalMatch = [...matches.filter((m) => m.stage === 'knockout')].sort((a, b) => b.round - a.round)[0];
   const champion = event.status === 'complete' && finalMatch?.winner ? nameOf.get(finalMatch.winner) : null;
+  const st = stats(matches, nameOf);
+  const nm = (id) => nameOf.get(id)?.name || 'Player';
+  const mine = champion ? st.drives.filter((d) => d.p === champion.id) : [];
+  const bestDrive = [...mine].sort((a, b) => b.x - a.x)[0];
+  let podium = [];
+  if (champion) {
+    const lw = event.lower_wins; const tb = event.tiebreak_order || [];
+    const labels = [...new Set(players.map((p) => p.group_label).filter(Boolean))];
+    const standings = Object.fromEntries(labels.map((l) => [l, computeStandings(players.filter((p) => p.group_label === l).map((p) => p.id), matches.filter((m) => m.stage === 'pool' && m.group_label === l), { lowerWins: lw, tiebreakOrder: tb })]));
+    podium = finishingOrder({ players, knockoutMatches: matches.filter((m) => m.stage === 'knockout').map((m) => ({ ...m, roundName: m.round_name })), standings, lowerWins: lw, tiebreakOrder: tb }).order;
+  }
+  const route = champion ? matches.filter((m) => m.stage === 'knockout' && m.status === 'complete' && m.winner === champion.id).sort((a, b) => a.round - b.round).map((m) => m.round_name) : [];
   const live = event.status === 'pools' || event.status === 'knockout';
   const startText = when(event.starts_at, event.timezone);
 
@@ -354,6 +466,16 @@ export default function KnockoutEventView({ data, narrow = false, changed = {}, 
       <style jsx global>{`
         @keyframes rbPulse { 0% { box-shadow: 0 0 0 3px rgba(255,0,144,0.9); } 100% { box-shadow: 0 0 0 0 rgba(255,0,144,0); } }
         .rb-pulse { animation: rbPulse 2.5s ease-out; }
+        @keyframes rbLive { 50% { opacity: 0.25; } }
+        .rb-live { animation: rbLive 1.4s ease-in-out infinite; }
+        @keyframes rbShine { 0% { box-shadow: 0 0 0 rgba(255,0,144,0); } 40% { box-shadow: 0 0 36px rgba(255,0,144,0.45); } 100% { box-shadow: 0 0 14px rgba(255,0,144,0.15); } }
+        @keyframes rbRise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+        .rb-rise { transform-origin: bottom; animation: rbRise 0.7s cubic-bezier(.2,.8,.2,1) both; }
+        .rb-shine { animation: rbShine 2.4s ease-out 1; box-shadow: 0 0 14px rgba(255,0,144,0.15); }
+        .rb-pair { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 14px; padding: 7px 0; }
+        .rb-pair::after { content: ''; position: absolute; right: -16px; top: 25%; bottom: 25%; width: 16px; border: 2px solid #3a3a3a; border-left: none; border-radius: 0 8px 8px 0; }
+        .rb-pair::before { content: ''; position: absolute; right: -32px; top: 50%; width: 16px; border-top: 2px solid #3a3a3a; }
+        .rb-lit::after, .rb-lit::before { border-color: #ff0090; }
       `}</style>
 
       {tournament && (
@@ -363,15 +485,21 @@ export default function KnockoutEventView({ data, narrow = false, changed = {}, 
       <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, textAlign: 'center' }}>{event.location_name || ''}</div>
       {startText && <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, textAlign: 'center', marginTop: 6 }}>{startText}</div>}
       <div style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: live || regOpen ? ORG : MUT, textAlign: 'center', marginTop: 8, textTransform: 'uppercase', letterSpacing: 0.6 }}>
-        {live && <span style={{ marginRight: 6 }}>●</span>}{statusLabel(event, regOpen)}
+        {live && <span className="rb-live" style={{ marginRight: 6 }}>●</span>}{statusLabel(event, regOpen)}
       </div>
       <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, textAlign: 'center', marginTop: 4 }}>{ruleText(event)}</div>
 
-      {champion && (
-        <div style={{ margin: '22px 0', border: `1px solid ${ORG}`, borderRadius: 10, padding: '16px', textAlign: 'center', background: 'rgba(255,0,144,0.08)' }}>
-          <div style={{ fontFamily: SANS, fontSize: 11, color: ORG, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700 }}>Champion</div>
-          <div style={{ fontFamily: DISP, fontSize: 28, color: TXT, marginTop: 4, fontWeight: 400 }}>{champion.name}</div>
-          {champion.handle && <div style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>@{champion.handle}</div>}
+      {champion && <Podium order={podium} nameOf={nameOf} drives={st.drives} route={route} />}
+
+      {live && (st.next.length > 0 || st.last) && (
+        <div style={{ margin: '18px auto', maxWidth: 640, display: 'grid', gap: 8 }}>
+          {st.last && <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, textAlign: 'center' }}>Latest: <b style={{ color: TXT }}>{nm(st.last.winner || st.last.player_a)}</b> {st.last.winner ? 'beat' : 'drew with'} {nm(st.last.winner === st.last.player_a ? st.last.player_b : st.last.winner ? st.last.player_a : st.last.player_b)} <b style={{ color: ORG }}>{fmt(st.last.score_a)} – {fmt(st.last.score_b)}</b></div>}
+          {st.next.length > 0 && (
+            <div style={{ background: BG3, border: `1px solid ${BDR}`, borderRadius: 10, padding: '10px 14px' }}>
+              <div style={{ fontFamily: SANS, fontSize: 10, color: ORG, textTransform: 'uppercase', letterSpacing: 1, fontWeight: 700, marginBottom: 6 }}>Up next</div>
+              {st.next.map((m) => <div key={m.key} style={{ fontFamily: SANS, fontSize: 14, color: TXT, padding: '3px 0' }}>{nm(m.player_a)} <span style={{ color: DIM }}>vs</span> {nm(m.player_b)} <span style={{ color: DIM, fontSize: 11 }}>· {m.round_name || `Group ${m.group_label}`}</span></div>)}
+            </div>
+          )}
         </div>
       )}
 
@@ -393,7 +521,7 @@ export default function KnockoutEventView({ data, narrow = false, changed = {}, 
 
       {activeTab === 'players' && <div style={{ maxWidth: 640 }}><PlayersTab players={players} hasDraw={hasDraw} /></div>}
       {activeTab === 'pools' && <div style={{ maxWidth: 640 }}><PoolsTab players={players} matches={matches} event={event} nameOf={nameOf} changed={changed} /></div>}
-      {activeTab === 'bracket' && <BracketTab matches={matches} nameOf={nameOf} changed={changed} narrow={narrow} />}
+      {activeTab === 'bracket' && <BracketTab matches={matches} nameOf={nameOf} changed={changed} narrow={narrow} champ={champion?.id} />}
     </div>
   );
 }

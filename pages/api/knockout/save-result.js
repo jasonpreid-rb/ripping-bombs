@@ -4,7 +4,7 @@
 //   matchKey + attemptsA/B : save (or correct) one match result. attempts are arrays of numbers.
 //   tiebreakOrder          : array of player ids in the order the organizer decided, to settle a tie.
 // Recomputes standings, fills the bracket, advances winners and returns what the organizer needs to see.
-import { route, HttpError, requireManager, loadEventState, fromDbMatch, toDbMatch } from '../../../lib/knockoutServer';
+import { route, HttpError, requireManager, loadEventState, fromDbMatch, toDbMatch, syncCvEntries } from '../../../lib/knockoutServer';
 import { applyResult, refreshEvent } from '../../../lib/knockoutStandings';
 
 export default route('POST', async (req) => {
@@ -84,8 +84,21 @@ export default route('POST', async (req) => {
     .eq('id', event.id);
   if (evError) throw evError;
 
+  // Publish to (or withdraw from) the main leaderboards automatically. Results are already saved,
+  // so a failure here is reported rather than thrown, and the next save retries it.
+  let leaderboard = null;
+  if (result.status === 'complete' || event.status === 'complete') {
+    try {
+      leaderboard = await syncCvEntries(admin, { ...event, status: result.status, completed_at: result.status === 'complete' ? event.completed_at ?? new Date().toISOString() : null });
+    } catch (err) {
+      console.error('CV sync failed:', err);
+      leaderboard = { error: 'Results saved, but publishing to the leaderboards failed. Saving any result again will retry.' };
+    }
+  }
+
   return {
     ok: true,
+    leaderboard,
     status: result.status,
     champion: result.champion,
     tieWarnings: result.tieWarnings,

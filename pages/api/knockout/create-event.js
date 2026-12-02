@@ -46,6 +46,7 @@ export default route('POST', async (req) => {
     attempts_per_player: intIn(b.attemptsPerPlayer, 1, 10, 'attemptsPerPlayer', 1),
     scoring_rule: scoringRule,
     lower_wins: Boolean(b.lowerWins),
+    distance_unit: b.distanceUnit === 'm' ? 'm' : 'yd',
     registration_open: Boolean(b.registrationOpen),
     registration_closes_at: isoDate(b.registrationClosesAt, 'registrationClosesAt'),
     max_players: intIn(b.maxPlayers, 3, 128, 'maxPlayers', null),

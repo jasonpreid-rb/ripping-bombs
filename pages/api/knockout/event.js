@@ -23,7 +23,7 @@ export default route('GET', async (req) => {
   if (!event) throw new HttpError(404, 'Event not found');
 
   const [players, matches, tournament] = await Promise.all([
-    admin.from('knockout_players').select('id, name, handle, group_label').eq('event_id', event.id),
+    admin.from('knockout_players').select('id, name, handle, group_label, country, photo_url').eq('event_id', event.id),
     admin.from('knockout_matches').select('*').eq('event_id', event.id),
     event.tournament_id
       ? admin.from('knockout_tournaments').select('id, name, slug').eq('id', event.tournament_id).maybeSingle()
