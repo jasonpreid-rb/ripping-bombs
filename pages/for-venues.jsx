@@ -104,11 +104,93 @@ export default function ForVenues() {
               <div className="proof-title">Run your own events</div>
               <div className="proof-body">
                 Create a branded competition to fill your quiet bay hours.{' '}
-                <Link href="/golf-longest-drive-competition" className="proof-link">
+                <Link href="/knockout-setup-guide" className="proof-link">
                   See how it works →
                 </Link>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="events">
+          <div className="events-head">
+            <div className="eyebrow">KNOCKOUT COMPETITIONS</div>
+            <h2>Fill your quiet bay hours with a real event.</h2>
+            <p>
+              Run a head-to-head longest drive knockout at your venue. You set it up in minutes,
+              players sign themselves up, and every result lands on the Ripping Bombs
+              leaderboards marked Competition Verified.
+            </p>
+          </div>
+
+          <div className="events-grid">
+            <div className="ev-card">
+              <div className="ev-screen">
+                <div className="mk-lbl">Sign-up link</div>
+                <div className="mk-field"><span>rippingbombs.com/k/your-event</span><b>Copy</b></div>
+                <div className="mk-share">
+                  <span>✉ Email</span><span>Socials</span><span>🖨 Print QR</span>
+                </div>
+                <div className="mk-qr-row">
+                  <div className="mk-qr" />
+                  <div className="mk-note">Print the QR code and put it up at the venue.</div>
+                </div>
+              </div>
+              <div className="ev-cap">
+                <div className="ev-num">01</div>
+                <div className="ev-title">Players sign themselves up</div>
+                <div className="ev-body">Share the link by email or socials, or print the QR code at the venue. You approve each entry and tick Paid.</div>
+              </div>
+            </div>
+
+            <div className="ev-card">
+              <div className="ev-screen">
+                <div className="mk-tree">
+                  <div className="mk-col">
+                    <div className="mk-lbl">Semi-finals</div>
+                    <div className="mk-match"><div className="mk-r win"><span>Priya Nair</span><b>305</b></div><div className="mk-r"><span>Ava Mitchell</span><b>288</b></div></div>
+                    <div className="mk-match"><div className="mk-r win"><span>Chloe Martin</span><b>296</b></div><div className="mk-r"><span>Ruby Stewart</span><b>270</b></div></div>
+                  </div>
+                  <div className="mk-col mk-final">
+                    <div className="mk-lbl">Final</div>
+                    <div className="mk-match"><div className="mk-r win"><span>Priya Nair</span><b>311</b></div><div className="mk-r"><span>Chloe Martin</span><b>299</b></div></div>
+                  </div>
+                </div>
+                <div className="mk-champ"><span>🏆 Champion: <b>Priya Nair</b></span></div>
+              </div>
+              <div className="ev-cap">
+                <div className="ev-num">02</div>
+                <div className="ev-title">The draw and bracket build themselves</div>
+                <div className="ev-body">One tap per category makes the pools and the knockout bracket, with byes handled for uneven fields. Winners advance as you enter scores.</div>
+              </div>
+            </div>
+
+            <div className="ev-card">
+              <div className="ev-screen">
+                <div className="mk-lbl">Women · this week</div>
+                <div className="mk-row"><span>#1 Priya Nair <i className="mk-cv">CV</i></span><b>301 yds</b></div>
+                <div className="mk-row"><span>#2 Chloe Martin <i className="mk-cv">CV</i></span><b>272 yds</b></div>
+                <div className="mk-row"><span>#3 Jade Morin <i className="mk-cv">CV</i></span><b>268 yds</b></div>
+                <div className="mk-toast">✓ Published automatically when the category finished.</div>
+              </div>
+              <div className="ev-cap">
+                <div className="ev-num">03</div>
+                <div className="ev-title">Results go straight to the leaderboards</div>
+                <div className="ev-body">Every player's longest drive is added to the weekly and all-time boards, marked CV: Competition Verified. Your venue gets the credit.</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="events-facts">
+            <div className="fact"><b>Separate categories</b><span>Open, Women, Youth, Seniors, Over 40s or your own, each with age, gender and handicap limits.</span></div>
+            <div className="fact"><b>Followers watch live</b><span>Anyone with the link can follow the bracket on their phone. No app, no login.</span></div>
+            <div className="fact"><b>You stay in control</b><span>Approve entries, add walk-ups by hand and settle any tie yourself.</span></div>
+          </div>
+
+          <div className="events-cta">
+            <Link href="/knockout-setup-guide" className="btn primary">
+              See how to run a knockout
+            </Link>
           </div>
         </section>
 
@@ -125,7 +207,7 @@ export default function ForVenues() {
               <li>An embeddable leaderboard widget you can drop straight onto your own website</li>
               <li>The live leaderboard running on a TV in your venue, always up to date</li>
               <li>A sponsor's logo on that screen</li>
-              <li>Your own branded long drive competitions and events</li>
+              <li>Your own branded long drive competitions and knockout events, with results published to the leaderboards</li>
             </ul>
           </div>
         </section>
@@ -317,6 +399,167 @@ export default function ForVenues() {
           white-space: nowrap;
         }
 
+        .events {
+          max-width: 1080px;
+          margin: 0 auto 80px;
+        }
+        .events-head {
+          text-align: center;
+          max-width: 640px;
+          margin: 0 auto 36px;
+        }
+        .events-head h2 {
+          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-size: 32px;
+          letter-spacing: 0.5px;
+          margin: 0 0 12px;
+        }
+        .events-head p {
+          font-size: 15px;
+          line-height: 1.6;
+          color: ${MUT || '#8a8a96'};
+          margin: 0;
+        }
+        .events-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 24px;
+          margin-bottom: 28px;
+        }
+        .ev-card {
+          background: ${BG3 || '#121218'};
+          border: 1px solid ${BDR || '#25252f'};
+          border-radius: 12px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        .ev-screen {
+          background: #0c0c10;
+          border-bottom: 1px solid ${BDR || '#25252f'};
+          padding: 16px;
+          min-height: 210px;
+          font-size: 12px;
+          color: #f2f2f2;
+        }
+        .ev-cap { padding: 20px 22px 24px; }
+        .ev-num {
+          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-size: 22px;
+          color: ${ORG || '#ff0090'};
+          margin-bottom: 8px;
+        }
+        .ev-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+        .ev-body {
+          font-size: 13.5px;
+          line-height: 1.55;
+          color: ${MUT || '#8a8a96'};
+        }
+        .mk-lbl {
+          font-size: 10px;
+          color: #8a8a8a;
+          margin: 0 0 6px;
+        }
+        .mk-field {
+          display: flex;
+          justify-content: space-between;
+          gap: 8px;
+          background: #1d1d1d;
+          border: 1px solid #333;
+          border-radius: 7px;
+          padding: 8px 10px;
+        }
+        .mk-field b { color: ${ORG || '#ff0090'}; }
+        .mk-share { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 6px; }
+        .mk-share span {
+          border: 1px solid ${ORG || '#ff0090'};
+          color: ${ORG || '#ff0090'};
+          border-radius: 20px;
+          padding: 4px 10px;
+        }
+        .mk-qr-row { display: flex; gap: 12px; align-items: center; }
+        .mk-qr {
+          flex: none;
+          width: 64px;
+          height: 64px;
+          background: repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0 / 12.8px 12.8px;
+          border: 5px solid #fff;
+          border-radius: 4px;
+        }
+        .mk-note { color: #aaa; }
+        .mk-tree { display: flex; gap: 22px; }
+        .mk-col { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+        .mk-final { justify-content: center; }
+        .mk-match {
+          background: #1b1b1b;
+          border: 1px solid #2e2e2e;
+          border-radius: 7px;
+          overflow: hidden;
+        }
+        .mk-r {
+          display: flex;
+          justify-content: space-between;
+          gap: 6px;
+          padding: 5px 8px;
+          color: #999;
+          white-space: nowrap;
+        }
+        .mk-r + .mk-r { border-top: 1px solid #2e2e2e; }
+        .mk-r.win { background: rgba(255,0,144,0.14); color: #fff; }
+        .mk-champ {
+          margin-top: 14px;
+          background: #1b1b1b;
+          border: 1px solid #2e2e2e;
+          border-radius: 8px;
+          padding: 8px 10px;
+        }
+        .mk-champ b { color: ${ORG || '#ff0090'}; }
+        .mk-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          background: #1b1b1b;
+          border: 1px solid #2e2e2e;
+          border-radius: 8px;
+          padding: 8px 10px;
+          margin-bottom: 7px;
+        }
+        .mk-cv {
+          background: ${ORG || '#ff0090'};
+          color: #fff;
+          border-radius: 4px;
+          font-size: 9px;
+          font-style: normal;
+          font-weight: 700;
+          padding: 1px 5px;
+          margin-left: 6px;
+          letter-spacing: 0.5px;
+        }
+        .mk-toast {
+          margin-top: 10px;
+          background: #0f2a1a;
+          border: 1px solid #1f6b3b;
+          color: #4ade80;
+          border-radius: 8px;
+          padding: 8px 10px;
+          font-weight: 600;
+        }
+        .events-facts {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 24px;
+          margin-bottom: 32px;
+        }
+        .fact { display: flex; flex-direction: column; gap: 4px; }
+        .fact b { font-size: 14px; }
+        .fact span {
+          font-size: 13.5px;
+          line-height: 1.55;
+          color: ${MUT || '#8a8a96'};
+        }
+        .events-cta { text-align: center; }
+
         .perks {
           max-width: 640px;
           margin: 0 auto 80px;
@@ -403,9 +646,13 @@ export default function ForVenues() {
           border-color: ${BDR || '#25252f'};
         }
 
+        @media (max-width: 900px) {
+          .events-grid { grid-template-columns: 1fr; max-width: 460px; margin-left: auto; margin-right: auto; }
+        }
         @media (max-width: 640px) {
           h1 { font-size: 36px; }
           .proof { grid-template-columns: 1fr; }
+          .events-grid, .events-facts { grid-template-columns: 1fr; }
         }
       `}</style>
     </>
