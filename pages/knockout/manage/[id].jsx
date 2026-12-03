@@ -85,7 +85,7 @@ export default function ManageEvent() {
     const hcp = walk.hcp === '' ? 18 : num(walk.hcp);
     const cat = walk.categoryId || data.categories.find((c) => c.status === 'draft')?.id;
     const out = await act('registration-action', { action: 'add', categoryId: cat, name: walk.name, handle: walk.handle, email: walk.email, gender: walk.gender, age: num(walk.age), hcp, country: walk.country }, 'Player added');
-    if (out) setWalk({ ...walk, name: '', handle: '', email: '', age: '', hcp: '' });
+    if (out) { setWalk({ ...walk, name: '', handle: '', email: '', age: '', hcp: '' }); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   }
 
   const shell = (inner) => <><Head><title>Manage event | Ripping Bombs</title><meta name="robots" content="noindex" /></Head><div style={{ maxWidth: 760, margin: '0 auto', padding: '28px 18px 80px' }}>{inner}</div></>;
@@ -124,12 +124,18 @@ export default function ManageEvent() {
               <div style={lbl}>Players{locked && ' (roster locked after the draw)'}</div>
               {!regs.length && <div style={{ ...txt, color: DIM }}>No sign-ups yet.</div>}
               {regs.map((r) => (
-                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: `1px solid ${BDR}` }}>
+                <div key={r.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 0', borderBottom: `1px solid ${BDR}` }}>
                   <span style={{ fontFamily: SANS, fontSize: 14, color: TXT }}>{r.name}<span style={{ ...txt, fontSize: 11, marginLeft: 8 }}>{r.handle ? `@${String(r.handle).replace(/^@/, '')}` : r.email}</span></span>
-                  <span style={{ whiteSpace: 'nowrap' }}>
-                    {!locked && r.status === 'pending' && <><button style={pill(true, true)} disabled={busy} onClick={() => reg('approve', r)}>Approve</button><button style={pill(false)} disabled={busy} onClick={() => reg('reject', r)}>Reject</button></>}
-                    {(locked || r.status === 'approved') && <span style={{ ...txt, marginLeft: 6 }}>Confirmed</span>}
-                    <button style={pill(r.paid)} disabled={busy} aria-pressed={r.paid} onClick={() => reg(r.paid ? 'unpaid' : 'paid', r)}>{r.paid ? '✓ Paid' : 'Mark paid'}</button>
+                  <span style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                    {locked ? <span style={{ ...txt, marginLeft: 6 }}>Confirmed</span> : (
+                      <span role="group" aria-label={`Status for ${r.name}`} style={{ display: 'inline-flex', border: `1px solid ${BDR}`, borderRadius: 20, overflow: 'hidden' }}>
+                        {[['pending', 'Pending'], ['approved', 'Approved']].map(([st, t]) => (
+                          <button key={st} aria-pressed={r.status === st} disabled={busy || r.status === st} onClick={() => reg(st === 'approved' ? 'approve' : 'pending', r)} style={{ fontFamily: SANS, fontSize: 12, padding: '5px 13px', border: 'none', cursor: r.status === st ? 'default' : 'pointer', background: r.status === st ? ORG : 'none', color: r.status === st ? '#fff' : MUT, transition: 'background-color .2s ease, color .2s ease' }}>{t}</button>
+                        ))}
+                      </span>
+                    )}
+                    {!locked && <button style={{ ...pill(false), marginLeft: 0 }} disabled={busy} onClick={() => reg('reject', r)}>Reject</button>}
+                    <button style={{ ...pill(r.paid), marginLeft: 0 }} disabled={busy} aria-pressed={r.paid} onClick={() => reg(r.paid ? 'unpaid' : 'paid', r)}>{r.paid ? '✓ Paid' : 'Mark paid'}</button>
                   </span>
                 </div>
               ))}
@@ -158,7 +164,7 @@ export default function ManageEvent() {
             <form onSubmit={addWalk} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 8, marginTop: 10 }}>
               <input style={input} placeholder="Name" value={walk.name} onChange={(e) => setWalk({ ...walk, name: e.target.value })} required />
               <input style={input} placeholder="Social handle" value={walk.handle} onChange={(e) => setWalk({ ...walk, handle: e.target.value })} />
-              <input style={input} type="email" placeholder="Email" value={walk.email} onChange={(e) => setWalk({ ...walk, email: e.target.value })} />
+              <input style={input} type="email" placeholder="Email (required)" required value={walk.email} onChange={(e) => setWalk({ ...walk, email: e.target.value })} />
               <select style={input} value={walk.gender} onChange={(e) => setWalk({ ...walk, gender: e.target.value })}><option value="male">Male</option><option value="female">Female</option></select>
               <input style={input} type="number" placeholder="Age" value={walk.age} onChange={(e) => setWalk({ ...walk, age: e.target.value })} />
               <input style={input} type="number" step="any" placeholder="Handicap (18 if blank)" value={walk.hcp} onChange={(e) => setWalk({ ...walk, hcp: e.target.value })} />
@@ -166,7 +172,7 @@ export default function ManageEvent() {
               <select style={input} value={walk.categoryId || draftCats[0].id} onChange={(e) => setWalk({ ...walk, categoryId: e.target.value })}>{draftCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               <button style={{ ...pill(true, true), marginLeft: 0, padding: '9px 14px', fontSize: 14 }} disabled={busy}>Add player</button>
             </form>
-            <div style={{ ...txt, fontSize: 12, marginTop: 8 }}>Give a social handle or an email. Walk-ups are confirmed straight away.</div>
+            <div style={{ ...txt, fontSize: 12, marginTop: 8 }}>Email is required. Walk-ups are confirmed straight away.</div>
           </Card>
         </div>
       )}

@@ -1,6 +1,7 @@
 // POST /api/knockout/registration-action
 // Auth: Authorization: Bearer <manage token>
-// Body: { eventId, action: 'approve' | 'reject' | 'paid' | 'unpaid', registrationId }
+// Body: { eventId, action: 'approve' | 'pending' | 'reject' | 'paid' | 'unpaid', registrationId }
+//   ('pending' puts an approved player back to pending, e.g. after a mistake)
 //    or { eventId, action: 'move', registrationId, categoryId }   (organizer override of eligibility)
 //    or { eventId, action: 'add', categoryId?, name, handle?, email?, gender, age, hcp, country }
 // approve / reject / move / add only work while the category's draw has not been made. paid / unpaid any time.
@@ -46,7 +47,7 @@ export default route('POST', async (req) => {
     if (handle && !HANDLE_RE.test(handle)) throw new HttpError(400, 'That handle has characters we cannot accept');
     const email = String(b.email || '').trim().toLowerCase() || null;
     if (email && !EMAIL_RE.test(email)) throw new HttpError(400, 'Enter a valid email address');
-    if (!handle && !email) throw new HttpError(400, 'Enter a social handle or an email address');
+    if (!email) throw new HttpError(400, 'Enter the player\'s email address');
     const details = validatePlayerDetails({ ...b, hcp: b.hcp === undefined || b.hcp === null || b.hcp === '' ? 18 : b.hcp });
     if (Object.keys(details.errors).length) throw new HttpError(400, 'Please check the player details', details.errors);
     if (cat.max_players && (await countIn(admin, cat.id, 'active')) >= cat.max_players) throw new HttpError(400, 'This category is full');
@@ -84,6 +85,17 @@ export default route('POST', async (req) => {
     return { ok: true };
   }
 
+  if (action === 'pending') {
+    if (reg.status === 'pending') return { ok: true };
+    if (reg.player_id) {
+      const { error } = await admin.from('knockout_players').delete().eq('id', reg.player_id);
+      if (error) throw error;
+    }
+    const { error } = await admin.from('knockout_registrations').update({ status: 'pending', player_id: null }).eq('id', reg.id);
+    if (error) throw error;
+    return { ok: true };
+  }
+
   if (action === 'reject') {
     if (reg.player_id) {
       const { error } = await admin.from('knockout_players').delete().eq('id', reg.player_id);
@@ -109,5 +121,5 @@ export default route('POST', async (req) => {
     return { ok: true };
   }
 
-  throw new HttpError(400, 'action must be approve, reject, move, paid, unpaid or add');
+  throw new HttpError(400, 'action must be approve, pending, reject, move, paid, unpaid or add');
 });

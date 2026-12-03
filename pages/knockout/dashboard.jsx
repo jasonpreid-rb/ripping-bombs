@@ -103,7 +103,7 @@ console.log('[Knockout auth check]', {
         registrationOpen: true, attemptsPerPlayer: Number(f.attempts), scoringRule: f.rule, distanceUnit: f.unit,
         categories,
       } });
-      setCreated(out.event); await load(token); setShowCreate(false);
+      setCreated(out.event); await load(token); setShowCreate(false); window.scrollTo({ top: 0, behavior: 'smooth' });
       setF((p) => ({ ...p, name: '', details: '' }));
     } catch (e) { if (e.status === 401) signOut(); setMsg(e.message); }
     setBusy(false);

@@ -68,6 +68,9 @@ function SignupForm({ event, categories = [] }) {
   const [done, setDone] = useState(false);
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
+  const doneRef = useRef(null);
+  useEffect(() => { if (done) doneRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [done]);
+
   const openCats = categories.filter((c) => c.status === 'draft');
   const me = { gender: f.gender, age: Number(f.age), hcp: parseHandicap(f.hcp) };
   const known = ['male', 'female'].includes(me.gender) && Number.isInteger(me.age) && me.age > 0 && me.hcp !== null;
@@ -97,12 +100,14 @@ function SignupForm({ event, categories = [] }) {
 
   if (done) {
     return (
+      <div ref={doneRef}>
       <Card>
         <div style={{ fontFamily: DISP, fontSize: 18, color: TXT, marginBottom: 6, fontWeight: 400 }}>You&apos;re on the list</div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, lineHeight: 1.6 }}>
           The organizer will confirm your entry. Once confirmed, your name appears under Players.
         </div>
       </Card>
+      </div>
     );
   }
 
