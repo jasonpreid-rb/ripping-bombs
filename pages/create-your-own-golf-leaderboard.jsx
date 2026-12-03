@@ -269,7 +269,7 @@ function ScreenRegister({ live }) {
           I run a venue
         </div>
       </div>
-      <p style={{ ...mockText, margin: '4px 0 0' }}>Free forever · No card required</p>
+      <p style={{ ...mockText, margin: '4px 0 0' }}>Free to join · No card required</p>
       <div style={mockLabel}>Venue Name</div>
       <div style={mockField}>
         <span className={live ? 'clb-type' : undefined}>Friday Night League</span>

@@ -422,7 +422,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 6, lineHeight: 1.5 }}>
           {redirectTo
             ? "One quick step and you'll be right back to submitting your drive."
-            : `Free forever · No card required · Approved instantly · About ${isSimulator ? '30 seconds' : 'a minute'}`}
+            : `Free to join · No card required · Approved instantly · About ${isSimulator ? '30 seconds' : 'a minute'}`}
         </div>
         <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 20 }}>
           Already have an account?{' '}
