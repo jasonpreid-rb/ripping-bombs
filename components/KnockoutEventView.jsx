@@ -7,6 +7,8 @@ import { Card, Btn } from './UI';
 import { computeStandings } from '../lib/knockoutStandings';
 import { finishingOrder } from '../lib/knockoutTournament';
 import { COUNTRIES, TOP, flag } from '../lib/countries';
+import { isEligible } from '../lib/knockoutCategories';
+import { parseHandicap } from '../lib/knockoutRegistration';
 
 // ---------- small helpers ----------
 
@@ -59,12 +61,17 @@ const errStyle = { fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 
 
 // ---------- sign-up ----------
 
-function SignupForm({ event }) {
-  const [f, setF] = useState({ name: '', gender: '', age: '', hcp: '', country: '', handle: '', email: '', website: '', privacy: false });
+function SignupForm({ event, categories = [] }) {
+  const [f, setF] = useState({ name: '', categoryId: '', gender: '', age: '', hcp: '', country: '', handle: '', email: '', website: '', privacy: false });
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+
+  const openCats = categories.filter((c) => c.status === 'draft');
+  const me = { gender: f.gender, age: Number(f.age), hcp: parseHandicap(f.hcp) };
+  const known = ['male', 'female'].includes(me.gender) && Number.isInteger(me.age) && me.age > 0 && me.hcp !== null;
+  const fits = (c) => !known || isEligible(c, me);
 
   async function submit() {
     if (busy) return;
@@ -75,7 +82,7 @@ function SignupForm({ event }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId: event.id, name: f.name, gender: f.gender, age: f.age, hcp: f.hcp, country: f.country, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
+          eventId: event.id, categoryId: f.categoryId || (openCats.length === 1 ? openCats[0].id : ''), name: f.name, gender: f.gender, age: f.age, hcp: f.hcp, country: f.country, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -149,6 +156,17 @@ function SignupForm({ event }) {
             {errors.country && <div style={errStyle}>{errors.country}</div>}
           </div>
         </div>
+
+        {openCats.length > 1 && (
+          <div>
+            <label style={labelStyle}>Category (fill in your details above first)</label>
+            <select style={inputStyle(errors.category)} value={f.categoryId} onChange={set('categoryId')}>
+              <option value="">Select…</option>
+              {openCats.map((c) => <option key={c.id} value={c.id} disabled={!fits(c)}>{c.name}{fits(c) ? '' : ' (not eligible)'}</option>)}
+            </select>
+          </div>
+        )}
+        {errors.category && <div style={errStyle}>{errors.category}</div>}
 
         {/* Honeypot: hidden from people, bots fill it in */}
         <input
@@ -243,7 +261,7 @@ function GroupBlock({ label, players, matches, event, nameOf, changed }) {
           const b = nameOf.get(m.player_b)?.name || '—';
           const done = m.status === 'complete';
           return (
-            <div key={m.key} className={changed[m.key] ? 'rb-pulse' : undefined}
+            <div key={m.key} className={changed[`${m.category_id}|${m.key}`] ? 'rb-pulse' : undefined}
               style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', gap: 8, alignItems: 'center', background: BG3, border: `1px solid ${BDR}`, borderRadius: 8, padding: '8px 10px', fontFamily: SANS, fontSize: 13 }}>
               <span style={{ textAlign: 'right', color: done && m.winner === m.player_a ? TXT : MUT, fontWeight: done && m.winner === m.player_a ? 700 : 400 }}>{a}</span>
               <span style={{ color: done ? TXT : DIM, fontWeight: 700, minWidth: 74, textAlign: 'center' }}>
@@ -409,7 +427,7 @@ function BracketTab({ matches, nameOf, changed, narrow, champ }) {
     <div ref={box} style={{ display: 'flex', gap: 32, overflowX: 'auto', scrollSnapType: 'x proximity', WebkitOverflowScrolling: 'touch', padding: '4px 34px 12px 2px', alignItems: 'stretch', minHeight: 120 }}>
       {rounds.map((r, i) => {
         const ms = inRound(r);
-        const cards = ms.map((m) => <MatchCard key={m.key} m={m} nameOf={nameOf} byKey={byKey} flash={changed[m.key]} champ={champ} />);
+        const cards = ms.map((m) => <MatchCard key={m.key} m={m} nameOf={nameOf} byKey={byKey} flash={changed[`${m.category_id}|${m.key}`]} champ={champ} />);
         const last = i === rounds.length - 1;
         const body = last ? cards : Array.from({ length: Math.ceil(cards.length / 2) }, (_, k) => (
           <div key={k} className={`rb-pair${settled(ms.slice(k * 2, k * 2 + 2)) ? ' rb-lit' : ''}`}>{cards.slice(k * 2, k * 2 + 2)}</div>
@@ -429,12 +447,20 @@ function BracketTab({ matches, nameOf, changed, narrow, champ }) {
 // ---------- the page body ----------
 
 export default function KnockoutEventView({ data, narrow = false, changed = {}, initialTab }) {
-  const { event, tournament, players, matches } = data;
+  const { event: rawEvent, tournament, categories = [] } = data;
+  const multi = categories.length > 1;
+  const [catId, setCatId] = useState((categories.find((c) => c.status === 'pools' || c.status === 'knockout') || categories[0])?.id);
+  const cat = categories.find((c) => c.id === catId) || categories[0];
+  // each category behaves like its own event: its status, tie-breaks and advancing places
+  const event = cat ? { ...rawEvent, status: cat.status, tiebreak_order: cat.tiebreak_order, advance_per_group: cat.advance_per_group ?? rawEvent.advance_per_group } : rawEvent;
+  const players = cat ? data.players.filter((p) => p.category_id === cat.id) : data.players;
+  const matches = cat ? data.matches.filter((m) => m.category_id === cat.id) : data.matches;
+  const tabFor = (st) => (st === 'knockout' || st === 'complete' ? 'bracket' : st === 'pools' ? 'pools' : 'players');
   const nameOf = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
   const hasDraw = matches.length > 0;
 
   const closes = event.registration_closes_at ? new Date(event.registration_closes_at) : null;
-  const regOpen = event.status === 'draft' && event.registration_open && !(closes && Date.now() > closes.getTime());
+  const regOpen = rawEvent.registration_open && !(closes && Date.now() > closes.getTime()) && (categories.length ? categories.some((c) => c.status === 'draft') : rawEvent.status === 'draft');
 
   const tabs = [{ id: 'players', label: `Players (${players.length})` }];
   if (hasDraw) tabs.push({ id: 'pools', label: 'Pools' }, { id: 'bracket', label: 'Bracket' });
@@ -503,10 +529,25 @@ export default function KnockoutEventView({ data, narrow = false, changed = {}, 
         </div>
       )}
 
-      {regOpen && <div style={{ maxWidth: 640, margin: '22px auto' }}><SignupForm event={event} /></div>}
+      {regOpen && <div style={{ maxWidth: 640, margin: '22px auto' }}><SignupForm event={event} categories={categories} /></div>}
       {!regOpen && event.status === 'draft' && (
         <div style={{ maxWidth: 640, margin: '22px auto', border: `1px solid ${BDR}`, borderRadius: 8, padding: 14, textAlign: 'center', fontFamily: SANS, fontSize: 13, color: DIM }}>
           Registration is closed. The draw will appear here once it has been made.
+        </div>
+      )}
+
+      {multi && (
+        <div style={{ display: 'flex', gap: 6, overflowX: 'auto', margin: '18px 0 0', paddingBottom: 4 }}>
+          {categories.map((c) => {
+            const on = c.id === cat?.id;
+            const n = data.players.filter((p) => p.category_id === c.id).length;
+            return (
+              <button key={c.id} onClick={() => { setCatId(c.id); setTab(tabFor(c.status)); }}
+                style={{ flex: '0 0 auto', background: on ? ORG : 'none', color: on ? '#fff' : MUT, border: `1px solid ${on ? ORG : BDR}`, borderRadius: 20, padding: '6px 14px', cursor: 'pointer', fontFamily: SANS, fontSize: 12, fontWeight: 700 }}>
+                {c.name} <span style={{ opacity: 0.7 }}>({n})</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

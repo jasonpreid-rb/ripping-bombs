@@ -41,9 +41,9 @@ export default function KnockoutEventPage() {
       if (!res.ok) return;
       const next = await res.json();
       if (prev.current) {
-        const before = new Map(prev.current.matches.map((m) => [m.key, sig(m)]));
+        const before = new Map(prev.current.matches.map((m) => [`${m.category_id}|${m.key}`, sig(m)]));
         const flash = {};
-        next.matches.forEach((m) => { if (before.has(m.key) && before.get(m.key) !== sig(m)) flash[m.key] = true; });
+        next.matches.forEach((m) => { const k = `${m.category_id}|${m.key}`; if (before.has(k) && before.get(k) !== sig(m)) flash[k] = true; });
         if (Object.keys(flash).length) {
           setChanged(flash);
           setTimeout(() => setChanged({}), 3000);
@@ -79,6 +79,7 @@ export default function KnockoutEventPage() {
   return (
     <>
       <Head>
+        {/\(demo\)/i.test(event.name) && <meta name="robots" content="noindex" />}
         <title>{`${event.name} | Ripping Bombs`}</title>
         <meta name="description" content={`${event.name}${tournament ? ` (${tournament.name})` : ''}: players, pools and bracket.`} />
       </Head>
