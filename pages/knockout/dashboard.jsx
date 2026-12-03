@@ -41,7 +41,7 @@ export default function KnockoutDashboard() {
   const [showCreate, setShowCreate] = useState(false);
   const [confirmDel, setConfirmDel] = useState(null);
   const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
-  const [f, setF] = useState({ name: '', venueName: '', address: '', details: '', startDate: '', startTime: '18:00', closeMode: '1d', preset: 'rb', custom: [blank()], attempts: 3, rule: 'best', unit: 'yd' });
+  const [f, setF] = useState({ name: '', venueName: '', address: '', details: '', startDate: '', startTime: '18:00', closeMode: '1d', preset: 'open', custom: [blank()], attempts: 3, rule: 'best', unit: 'yd' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const row = (i, k) => (e) => setF((p) => ({ ...p, custom: p.custom.map((c, j) => (j === i ? { ...c, [k]: e.target.value } : c)) }));
 
@@ -96,12 +96,12 @@ console.log('[Knockout auth check]', {
       if (f.preset === 'custom') {
         f.custom.forEach((c, i) => { if (!c.name.trim() && Object.entries(c).some(([k, v]) => k !== 'gender' && v !== '')) throw new Error(`Category ${i + 1} needs a name`); });
       }
-      const categories = f.preset === 'open' ? [{ name: 'Open' }] : f.preset === 'custom' ? f.custom.filter((c) => c.name.trim()) : undefined;
+      const categories = f.preset === 'custom' ? f.custom.filter((c) => c.name.trim()) : [{ name: 'Open' }];
       if (f.preset === 'custom' && !categories.length) throw new Error('Give your category a name');
       const out = await api('create-event', { method: 'POST', token, body: {
         name: f.name.trim(), locationName: f.venueName.trim(), address: f.address.trim(), details: f.details.trim(), startsAt: start.toISOString(), registrationClosesAt: closes.toISOString(), timezone: tz,
         registrationOpen: true, attemptsPerPlayer: Number(f.attempts), scoringRule: f.rule, distanceUnit: f.unit,
-        ...(f.preset === 'rb' ? { preset: 'rb' } : { categories }),
+        categories,
       } });
       setCreated(out.event); await load(token); setShowCreate(false);
       setF((p) => ({ ...p, name: '', details: '' }));
@@ -137,6 +137,23 @@ console.log('[Knockout auth check]', {
         .ko-primary { background: ${ORG}; border-color: ${ORG}; color: #fff; font-weight: 600; }
         .ko-danger-outline { color: #f87171; }
         .ko-danger { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; }
+        .ko-rise { animation: ko-rise .45s cubic-bezier(.2,.7,.2,1) both; }
+        @keyframes ko-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .ko-lift { transition: transform .2s ease; }
+        .ko-lift:hover { transform: translateY(-2px); }
+        .ko-btn { transition: transform .15s ease, background-color .2s ease, border-color .2s ease, opacity .2s ease; }
+        .ko-btn:hover { border-color: ${ORG}; }
+        .ko-btn:active { transform: scale(.96); }
+        .ko-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+        .ko-tile { position: relative; text-align: left; background: ${BG3}; color: ${TXT}; border: 1px solid ${BDR}; border-radius: 12px; padding: 14px 44px 14px 14px; cursor: pointer; font-family: ${SANS}; display: flex; flex-direction: column; gap: 3px; transition: border-color .2s ease, transform .15s ease, box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
+        .ko-tile:hover { border-color: ${ORG}; }
+        .ko-tile:active { transform: scale(.98); }
+        .ko-tile.on { border-color: ${ORG}; box-shadow: 0 0 0 1px ${ORG}, 0 6px 18px rgba(0,0,0,.25); }
+        .ko-tile-t { font-size: 15px; font-weight: 600; }
+        .ko-tile-d { font-size: 12px; color: ${MUT}; line-height: 1.35; }
+        .ko-tick { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid ${BDR}; display: flex; align-items: center; justify-content: center; font-size: 12px; color: transparent; transition: background-color .2s ease, border-color .2s ease, color .2s ease, transform .25s cubic-bezier(.3,1.6,.5,1); }
+        .ko-tile.on .ko-tick { background: ${ORG}; border-color: ${ORG}; color: #fff; transform: scale(1.1); }
+        @media (prefers-reduced-motion: reduce) { .ko-rise { animation: none; } .ko-lift, .ko-btn, .ko-tile, .ko-tick { transition: none; } }
         @media (min-width: 640px) { .ko-actions { display: flex; flex-wrap: wrap; } .ko-btn { padding: 0 16px; } }
       `}</style>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '24px 14px 80px' }}>
@@ -168,7 +185,9 @@ console.log('[Knockout auth check]', {
               {events.length > 0 && <Btn onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Close' : '+ New event'}</Btn>}
             </div>
             {msg && !showCreate && events.length > 0 && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied|deleted/i.test(msg) ? ORG : '#f87171', marginBottom: 10 }}>{msg}</div>}
+
             {(showCreate || !events.length) && (
+              <div className="ko-rise" style={{ marginBottom: 20 }}>
             <Card>
               <h2 style={{ ...h, fontSize: 20 }}>Create an event</h2>
               <Fld label="Name of event"><input style={input} value={f.name} onChange={set('name')} placeholder="e.g. Calgary Qualifier" /></Fld>
@@ -187,14 +206,20 @@ console.log('[Knockout auth check]', {
               <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginTop: 6 }}>{closeLabel ? `Sign-ups close ${closeLabel}. ` : ''}Times are in your time zone ({tz}).</div>
 
               <div style={sect}>Categories</div>
-              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, margin: '4px 0 8px' }}>Each category is drawn and played separately.</div>
-              {[['rb', 'The six Ripping Bombs categories'], ['open', 'One open category'], ['custom', 'My own categories']].map(([k, t]) => (
-                <label key={k} style={{ display: 'block', fontFamily: SANS, fontSize: 14, color: TXT, padding: '3px 0' }}><input type="radio" checked={f.preset === k} onChange={() => setF({ ...f, preset: k })} /> {t}</label>
-              ))}
+              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, margin: '4px 0 10px' }}>Each category is drawn and played separately.</div>
+              <div role="radiogroup" aria-label="Categories" className="ko-tiles">
+                {[['open', 'One open category', 'Everyone plays together in a single draw'], ['custom', 'My own categories', 'Set gender, age and handicap limits']].map(([k, t, d]) => (
+                  <button key={k} type="button" role="radio" aria-checked={f.preset === k} className={`ko-tile${f.preset === k ? ' on' : ''}`} onClick={() => setF({ ...f, preset: k })}>
+                    <span className="ko-tick" aria-hidden="true">✓</span>
+                    <span className="ko-tile-t">{t}</span>
+                    <span className="ko-tile-d">{d}</span>
+                  </button>
+                ))}
+              </div>
               {f.preset === 'custom' && (
                 <div style={{ marginTop: 12 }}>
                   {f.custom.map((c, i) => (
-                    <div key={i} style={{ border: `1px solid ${BDR}`, borderRadius: 10, padding: '4px 14px 14px', marginBottom: 10 }}>
+                    <div key={i} className="ko-rise" style={{ border: `1px solid ${BDR}`, borderRadius: 10, padding: '4px 14px 14px', marginBottom: 10 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
                         <span style={{ fontFamily: SANS, fontSize: 13, color: TXT, fontWeight: 600 }}>Category {i + 1}</span>
                         {f.custom.length > 1 && <a onClick={() => setF({ ...f, custom: f.custom.filter((_, j) => j !== i) })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 12 }}>Remove</a>}
@@ -213,9 +238,23 @@ console.log('[Knockout auth check]', {
                   <a onClick={() => setF({ ...f, custom: [...f.custom, blank()] })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 13 }}>+ Add a category</a>
                 </div>
               )}
+
+              <div style={sect}>Format</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
+                <div><label style={lbl}>Attempts each</label><input style={input} type="number" min="1" max="10" value={f.attempts} onChange={set('attempts')} /></div>
+                <div><label style={lbl}>Scoring</label><select style={input} value={f.rule} onChange={set('rule')}><option value="best">Best attempt</option><option value="sum">Total</option><option value="average">Average</option></select></div>
+                <div><label style={lbl}>Distance unit</label><select style={input} value={f.unit} onChange={set('unit')}><option value="yd">Yards</option><option value="m">Metres</option></select></div>
+              </div>
+              <div style={{ marginTop: 16 }}><Btn full onClick={create}>{busy ? 'Creating…' : 'Create event'}</Btn></div>
+              {msg && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied/i.test(msg) ? ORG : '#f87171', marginTop: 10 }}>{msg}</div>}
+            </Card>
+              </div>
+            )}
+
             {!events.length && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 12 }}>No events yet. Create your first one above.</div>}
-            {events.map((e) => (
-              <Card key={e.id}>
+            {events.map((e, i) => (
+              <div key={e.id} className="ko-rise ko-lift" style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
+              <Card>
                 <a href={manageUrl(e)} style={{ textDecoration: 'none', display: 'block' }}>
                   <div style={{ fontFamily: DISP, fontSize: 18, color: TXT }}>{e.name}</div>
                   <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, margin: '2px 0 8px' }}>{fmt(e.starts_at, e.timezone)}{e.location_name ? ` · ${e.location_name}` : ''}</div>
@@ -243,18 +282,8 @@ console.log('[Knockout auth check]', {
                   </div>
                 )}
               </Card>
-            ))}
-
-              <div style={sect}>Format</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
-                <div><label style={lbl}>Attempts each</label><input style={input} type="number" min="1" max="10" value={f.attempts} onChange={set('attempts')} /></div>
-                <div><label style={lbl}>Scoring</label><select style={input} value={f.rule} onChange={set('rule')}><option value="best">Best attempt</option><option value="sum">Total</option><option value="average">Average</option></select></div>
-                <div><label style={lbl}>Distance unit</label><select style={input} value={f.unit} onChange={set('unit')}><option value="yd">Yards</option><option value="m">Metres</option></select></div>
               </div>
-              <div style={{ marginTop: 16 }}><Btn full onClick={create}>{busy ? 'Creating…' : 'Create event'}</Btn></div>
-              {msg && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied/i.test(msg) ? ORG : '#f87171', marginTop: 10 }}>{msg}</div>}
-            </Card>
-            )}
+            ))}
           </>
         )}
       </div>
