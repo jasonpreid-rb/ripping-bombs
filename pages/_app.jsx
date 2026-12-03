@@ -244,6 +244,20 @@ export default function App({ Component, pageProps }) {
       return;
     }
 
+    // Also open a knockout dashboard session for venue accounts, so the
+    // knockout dashboard doesn't ask them to sign in again. Best effort —
+    // a failure here must never block the normal login.
+    if (org?.accountType === 'club') {
+      try {
+        const kres = await fetch('/api/knockout/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: lgn.email, password: lgn.pw }),
+        });
+        if (kres.ok) localStorage.setItem('ko_session', JSON.stringify(await kres.json()));
+      } catch {}
+    }
+
     setLoggedOrg(org);
     localStorage.setItem('rb_club', JSON.stringify(org));
     setLgn({ email:'', pw:'' });
@@ -434,7 +448,7 @@ export default function App({ Component, pageProps }) {
         <link key="canonical" rel="canonical" href={canonicalUrl} />
         <meta key="viewport" name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
-      <Layout loggedOrg={loggedOrg} onLogout={()=>{ setLoggedOrg(null); localStorage.removeItem('rb_club'); localStorage.removeItem('rb_club_prev'); supabase.auth.signOut(); router.push('/'); }} unit={unit} setUnit={setUnit}
+      <Layout loggedOrg={loggedOrg} onLogout={()=>{ setLoggedOrg(null); localStorage.removeItem('rb_club'); localStorage.removeItem('rb_club_prev'); localStorage.removeItem('ko_session'); supabase.auth.signOut(); router.push('/'); }} unit={unit} setUnit={setUnit}
         onAdminClick={()=>setAdminPw({show:true,val:''})} pendingCount={pendingCount} onExitImpersonation={stopImpersonation}>
         <Component {...pageProps} {...sharedProps}/>
       </Layout>

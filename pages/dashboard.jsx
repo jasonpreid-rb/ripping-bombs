@@ -1638,9 +1638,9 @@ function ClubDistancesCard({ club, onSave }) {
   );
 }
 
-// Where the "Create knockout event" button sends venues. Change this one
-// constant to point at the real create-event route once it exists.
-const KNOCKOUT_CREATE_PATH = '/knockout/create';
+// Where the "Create knockout event" button sends venues (the knockout venue
+// dashboard, where events are created and listed).
+const KNOCKOUT_CREATE_PATH = '/knockout/dashboard';
 
 // Prominent call-to-action for the knockout competition feature. Venue
 // (club) accounts only — it sits at the top of the dashboard so the feature

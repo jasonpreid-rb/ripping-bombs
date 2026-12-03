@@ -34,12 +34,12 @@ export default function KnockoutDashboard() {
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const row = (i, k) => (e) => setF((p) => ({ ...p, custom: p.custom.map((c, j) => (j === i ? { ...c, [k]: e.target.value } : c)) }));
 
-  const signOut = useCallback(() => { sessionStorage.removeItem(KEY); setToken(null); setOrg(null); setEvents([]); }, []);
+  const signOut = useCallback(() => { localStorage.removeItem(KEY); setToken(null); setOrg(null); setEvents([]); }, []);
   const load = useCallback(async (t) => {
     try { setEvents((await api('my-events', { token: t })).events); } catch (e) { if (e.status === 401) signOut(); else setMsg(e.message); }
   }, [signOut]);
   const start = useCallback(async (session) => {
-    sessionStorage.setItem(KEY, JSON.stringify(session));
+    localStorage.setItem(KEY, JSON.stringify(session));
     setToken(session.token); setOrg(session.org); setMsg('');
     await load(session.token);
   }, [load]);
@@ -47,9 +47,14 @@ export default function KnockoutDashboard() {
   useEffect(() => {
     (async () => {
       try {
-        const saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+        const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
         if (saved?.token) { await start(saved); return; }
-        const { data } = await supabase.auth.getSession(); // already signed in with Google on the main site
+        const { data, error } = await supabase.auth.getSession();
+console.log('[Knockout auth check]', {
+  hasSession: !!data?.session,
+  hasAccessToken: !!data?.session?.access_token,
+  error: error?.message || null
+}); // already signed in with Google on the main site
         if (data?.session?.access_token) await start(await api('auth/google', { method: 'POST', body: { accessToken: data.session.access_token } }));
       } catch (e) { if (e.message) setMsg(e.message); }
       setReady(true);
