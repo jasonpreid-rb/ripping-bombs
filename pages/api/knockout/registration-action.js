@@ -47,7 +47,7 @@ export default route('POST', async (req) => {
     const email = String(b.email || '').trim().toLowerCase() || null;
     if (email && !EMAIL_RE.test(email)) throw new HttpError(400, 'Enter a valid email address');
     if (!handle && !email) throw new HttpError(400, 'Enter a social handle or an email address');
-    const details = validatePlayerDetails(b);
+    const details = validatePlayerDetails({ ...b, hcp: b.hcp === undefined || b.hcp === null || b.hcp === '' ? 18 : b.hcp });
     if (Object.keys(details.errors).length) throw new HttpError(400, 'Please check the player details', details.errors);
     if (cat.max_players && (await countIn(admin, cat.id, 'active')) >= cat.max_players) throw new HttpError(400, 'This category is full');
 

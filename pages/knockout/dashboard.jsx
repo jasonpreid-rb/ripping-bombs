@@ -7,8 +7,8 @@ import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../../lib/constants';
 import { Card, Btn } from '../../components/UI';
 
 const KEY = 'ko_session';
-// Where the admin page for a single event lives. Change this if your page is at a different path.
-const manageUrl = (e) => `/knockout/manage/${e.slug}`;
+// Admin page for one event: pages/knockout/manage/[id].jsx
+const manageUrl = (e) => `/knockout/manage/${e.id}`;
 const input = { width: '100%', boxSizing: 'border-box', background: BG3, color: TXT, fontFamily: SANS, fontSize: 16, minHeight: 44, border: `1px solid ${BDR}`, borderRadius: 8, padding: '10px 12px' };
 const lbl = { fontFamily: SANS, fontSize: 12, color: MUT, display: 'block', margin: '12px 0 4px' };
 const h = { fontFamily: DISP, fontWeight: 400, color: TXT, margin: '0 0 8px' };
@@ -112,8 +112,7 @@ console.log('[Knockout auth check]', {
   async function del(e) {
     setBusy(true); setMsg('');
     try {
-      // Expects the manage-event API to handle { action: 'delete' }. Adjust if yours differs.
-      await api('manage-event', { method: 'POST', token, body: { eventId: e.id, action: 'delete' } });
+      await api('delete-event', { method: 'POST', token, body: { eventId: e.id } });
       setConfirmDel(null);
       await load(token);
       setMsg('Event deleted');
@@ -169,37 +168,6 @@ console.log('[Knockout auth check]', {
               {events.length > 0 && <Btn onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Close' : '+ New event'}</Btn>}
             </div>
             {msg && !showCreate && events.length > 0 && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied|deleted/i.test(msg) ? ORG : '#f87171', marginBottom: 10 }}>{msg}</div>}
-            {!events.length && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 12 }}>No events yet. Create your first one below.</div>}
-            {events.map((e) => (
-              <Card key={e.id}>
-                <a href={manageUrl(e)} style={{ textDecoration: 'none', display: 'block' }}>
-                  <div style={{ fontFamily: DISP, fontSize: 18, color: TXT }}>{e.name}</div>
-                  <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, margin: '2px 0 8px' }}>{fmt(e.starts_at, e.timezone)}{e.location_name ? ` · ${e.location_name}` : ''}</div>
-                  <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {pill(e.status)}{pill(`${e.approved} confirmed`)}{e.pending > 0 && pill(`${e.pending} pending approval`, true)}{pill(`${e.categories.length} categor${e.categories.length === 1 ? 'y' : 'ies'}`)}
-                  </div>
-                </a>
-                <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 12 }}>Leaderboard publishing: {e.cv_publish ? 'on' : 'waiting for Ripping Bombs approval'}</div>
-                <div className="ko-actions">
-                  <a href={manageUrl(e)} className="ko-btn ko-primary">Manage{e.pending > 0 ? ` (${e.pending})` : ''}</a>
-                  <a href={`/k/${e.slug}`} target="_blank" rel="noreferrer" className="ko-btn">Public page</a>
-                  <a onClick={() => copy(e.slug)} className="ko-btn">Copy link</a>
-                  {confirmDel === e.id ? (
-                    <>
-                      <a onClick={() => !busy && del(e)} className="ko-btn ko-danger">{busy ? 'Deleting…' : 'Confirm delete'}</a>
-                      <a onClick={() => setConfirmDel(null)} className="ko-btn">Cancel</a>
-                    </>
-                  ) : (
-                    <a onClick={() => setConfirmDel(e.id)} className="ko-btn ko-danger-outline">Delete</a>
-                  )}
-                </div>
-                {confirmDel === e.id && (
-                  <div style={{ fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 8 }}>
-                    This permanently deletes the event{e.approved + e.pending > 0 ? `, its ${e.approved + e.pending} registration(s)` : ''} and any draws and results. This can't be undone.
-                  </div>
-                )}
-              </Card>
-            ))}
             {(showCreate || !events.length) && (
             <Card>
               <h2 style={{ ...h, fontSize: 20 }}>Create an event</h2>
@@ -245,6 +213,37 @@ console.log('[Knockout auth check]', {
                   <a onClick={() => setF({ ...f, custom: [...f.custom, blank()] })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 13 }}>+ Add a category</a>
                 </div>
               )}
+            {!events.length && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 12 }}>No events yet. Create your first one above.</div>}
+            {events.map((e) => (
+              <Card key={e.id}>
+                <a href={manageUrl(e)} style={{ textDecoration: 'none', display: 'block' }}>
+                  <div style={{ fontFamily: DISP, fontSize: 18, color: TXT }}>{e.name}</div>
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, margin: '2px 0 8px' }}>{fmt(e.starts_at, e.timezone)}{e.location_name ? ` · ${e.location_name}` : ''}</div>
+                  <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {pill(e.status)}{pill(`${e.approved} confirmed`)}{e.pending > 0 && pill(`${e.pending} pending approval`, true)}{pill(`${e.categories.length} categor${e.categories.length === 1 ? 'y' : 'ies'}`)}
+                  </div>
+                </a>
+                <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 12 }}>Leaderboard publishing: {e.cv_publish ? 'on' : 'waiting for Ripping Bombs approval'}</div>
+                <div className="ko-actions">
+                  <a href={manageUrl(e)} className="ko-btn ko-primary">Manage{e.pending > 0 ? ` (${e.pending})` : ''}</a>
+                  <a href={`/k/${e.slug}`} target="_blank" rel="noreferrer" className="ko-btn">Public page</a>
+                  <a onClick={() => copy(e.slug)} className="ko-btn">Copy link</a>
+                  {confirmDel === e.id ? (
+                    <>
+                      <a onClick={() => !busy && del(e)} className="ko-btn ko-danger">{busy ? 'Deleting…' : 'Confirm delete'}</a>
+                      <a onClick={() => setConfirmDel(null)} className="ko-btn">Cancel</a>
+                    </>
+                  ) : (
+                    <a onClick={() => setConfirmDel(e.id)} className="ko-btn ko-danger-outline">Delete</a>
+                  )}
+                </div>
+                {confirmDel === e.id && (
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 8 }}>
+                    This permanently deletes the event{e.approved + e.pending > 0 ? `, its ${e.approved + e.pending} registration(s)` : ''} and any draws and results. This can't be undone.
+                  </div>
+                )}
+              </Card>
+            ))}
 
               <div style={sect}>Format</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>

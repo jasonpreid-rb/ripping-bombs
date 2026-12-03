@@ -62,7 +62,7 @@ const errStyle = { fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 
 // ---------- sign-up ----------
 
 function SignupForm({ event, categories = [] }) {
-  const [f, setF] = useState({ name: '', categoryId: '', gender: '', age: '', hcp: '', country: '', handle: '', email: '', website: '', privacy: false });
+  const [f, setF] = useState({ name: '', categoryId: '', gender: '', age: '', hcp: '18', country: '', handle: '', email: '', website: '', privacy: false });
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState({});
   const [done, setDone] = useState(false);
@@ -75,6 +75,7 @@ function SignupForm({ event, categories = [] }) {
 
   async function submit() {
     if (busy) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim())) { setErrors({ email: 'Enter your email address' }); return; }
     setBusy(true);
     setErrors({});
     try {
@@ -82,7 +83,7 @@ function SignupForm({ event, categories = [] }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          eventId: event.id, categoryId: f.categoryId || (openCats.length === 1 ? openCats[0].id : ''), name: f.name, gender: f.gender, age: f.age, hcp: f.hcp, country: f.country, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
+          eventId: event.id, categoryId: f.categoryId || (openCats.length === 1 ? openCats[0].id : ''), name: f.name, gender: f.gender, age: f.age, hcp: f.hcp.trim() || '18', country: f.country, handle: f.handle, email: f.email, website: f.website, privacyAccepted: f.privacy,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -117,13 +118,13 @@ function SignupForm({ event, categories = [] }) {
           {errors.name && <div style={errStyle}>{errors.name}</div>}
         </div>
         <div>
-          <label style={labelStyle}>Social handle (optional if you give an email)</label>
+          <label style={labelStyle}>Social handle (optional)</label>
           <input style={inputStyle(errors.handle || errors.contact)} value={f.handle} onChange={set('handle')} placeholder="@yourhandle" autoCapitalize="none" />
           {errors.handle && <div style={errStyle}>{errors.handle}</div>}
         </div>
         <div>
-          <label style={labelStyle}>Email (optional if you give a handle)</label>
-          <input style={inputStyle(errors.email || errors.contact)} type="email" value={f.email} onChange={set('email')} autoComplete="email" />
+          <label style={labelStyle}>Email (required)</label>
+          <input style={inputStyle(errors.email || errors.contact)} type="email" required value={f.email} onChange={set('email')} autoComplete="email" />
           {errors.email && <div style={errStyle}>{errors.email}</div>}
           {errors.contact && <div style={errStyle}>{errors.contact}</div>}
         </div>
@@ -142,7 +143,7 @@ function SignupForm({ event, categories = [] }) {
             {errors.age && <div style={errStyle}>{errors.age}</div>}
           </div>
           <div>
-            <label style={labelStyle}>Handicap (+ for plus)</label>
+            <label style={labelStyle}>Handicap (+ for plus, 18 if you don&apos;t have one)</label>
             <input style={inputStyle(errors.hcp)} inputMode="decimal" placeholder="e.g. 5 or +2" value={f.hcp} onChange={set('hcp')} />
             {errors.hcp && <div style={errStyle}>{errors.hcp}</div>}
           </div>

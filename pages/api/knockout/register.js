@@ -6,6 +6,8 @@ import { getAdmin } from '../../../lib/knockoutAdmin';
 import { route, HttpError, isUuid, loadCategories } from '../../../lib/knockoutServer';
 import { validateRegistration } from '../../../lib/knockoutRegistration';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export default route('POST', async (req) => {
   const b = req.body || {};
   if (!isUuid(b.eventId)) throw new HttpError(400, 'A valid eventId is required');
@@ -21,9 +23,13 @@ export default route('POST', async (req) => {
   ]);
   if (existingRes.error) throw existingRes.error;
 
-  const result = validateRegistration(b, event, existingRes.data || [], new Date(), categories);
+  // No handicap? Everyone plays off 18.
+  const body = { ...b, hcp: String(b.hcp ?? '').trim() === '' ? '18' : b.hcp };
+  const result = validateRegistration(body, event, existingRes.data || [], new Date(), categories);
   if (result.spam) return { ok: true }; // bots get a normal-looking answer
-  if (!result.ok) throw new HttpError(400, 'Please check the form', result.errors);
+  const errors = { ...(result.ok ? {} : result.errors) };
+  if (!EMAIL_RE.test(String(b.email || '').trim())) errors.email = 'Enter a valid email address';
+  if (Object.keys(errors).length) throw new HttpError(400, 'Please check the form', errors);
 
   const { error: insertError } = await admin.from('knockout_registrations').insert({ event_id: event.id, ...result.value });
   if (insertError) throw insertError;

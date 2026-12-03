@@ -58,7 +58,7 @@ export default function ManageEvent() {
   const [requirePaid, setRequirePaid] = useState(false);
   const [walk, setWalk] = useState({ name: '', handle: '', email: '', gender: 'male', age: '', hcp: '', country: '', categoryId: '' });
 
-  useEffect(() => { try { setToken(JSON.parse(sessionStorage.getItem('ko_session') || 'null')?.token || ''); } catch { setToken(''); } }, []);
+  useEffect(() => { try { setToken(JSON.parse(localStorage.getItem('ko_session') || sessionStorage.getItem('ko_session') || 'null')?.token || ''); } catch { setToken(''); } }, []);
   const fail = (e) => setMsg({ t: e.status === 401 ? 'Your session has ended. Sign in again on the dashboard.' : e.message, ok: false });
   const load = useCallback(async () => { try { setData(await call('GET', `manage-event?eventId=${id}`, token)); } catch (e) { fail(e); } }, [id, token]);
   useEffect(() => { if (id && token) load(); }, [id, token, load]);
@@ -82,8 +82,9 @@ export default function ManageEvent() {
   async function addWalk(e) {
     e.preventDefault();
     const num = (v) => (v === '' ? undefined : Number(v));
+    const hcp = walk.hcp === '' ? 18 : num(walk.hcp);
     const cat = walk.categoryId || data.categories.find((c) => c.status === 'draft')?.id;
-    const out = await act('registration-action', { action: 'add', categoryId: cat, name: walk.name, handle: walk.handle, email: walk.email, gender: walk.gender, age: num(walk.age), hcp: num(walk.hcp), country: walk.country }, 'Player added');
+    const out = await act('registration-action', { action: 'add', categoryId: cat, name: walk.name, handle: walk.handle, email: walk.email, gender: walk.gender, age: num(walk.age), hcp, country: walk.country }, 'Player added');
     if (out) setWalk({ ...walk, name: '', handle: '', email: '', age: '', hcp: '' });
   }
 
@@ -160,7 +161,7 @@ export default function ManageEvent() {
               <input style={input} type="email" placeholder="Email" value={walk.email} onChange={(e) => setWalk({ ...walk, email: e.target.value })} />
               <select style={input} value={walk.gender} onChange={(e) => setWalk({ ...walk, gender: e.target.value })}><option value="male">Male</option><option value="female">Female</option></select>
               <input style={input} type="number" placeholder="Age" value={walk.age} onChange={(e) => setWalk({ ...walk, age: e.target.value })} />
-              <input style={input} type="number" step="any" placeholder="Handicap" value={walk.hcp} onChange={(e) => setWalk({ ...walk, hcp: e.target.value })} />
+              <input style={input} type="number" step="any" placeholder="Handicap (18 if blank)" value={walk.hcp} onChange={(e) => setWalk({ ...walk, hcp: e.target.value })} />
               <input style={input} placeholder="Country" value={walk.country} onChange={(e) => setWalk({ ...walk, country: e.target.value })} />
               <select style={input} value={walk.categoryId || draftCats[0].id} onChange={(e) => setWalk({ ...walk, categoryId: e.target.value })}>{draftCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
               <button style={{ ...pill(true, true), marginLeft: 0, padding: '9px 14px', fontSize: 14 }} disabled={busy}>Add player</button>
