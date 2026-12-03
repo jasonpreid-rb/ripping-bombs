@@ -54,6 +54,28 @@ export default function ForVenues() {
           </div>
         </section>
 
+        <section className="tv-wrap">
+          <div className="tv-frame">
+            <div className="tv-cam" />
+            <div className="tv-screen">
+              <iframe
+                className="live-embed"
+                src="/venue-display-demo"
+                title="Live leaderboard demo"
+                loading="lazy"
+              />
+              <img
+                className="mobile-shot"
+                src="/images/tv-demo-preview.svg"
+                alt="Sample longest-drive leaderboard shown on a venue TV"
+                loading="lazy"
+              />
+            </div>
+          </div>
+          <div className="tv-stand" />
+          <div className="tv-base" />
+        </section>
+
         <section className="events">
           <div className="events-head">
             <div className="eyebrow">KNOCKOUT COMPETITIONS</div>
@@ -142,28 +164,6 @@ export default function ForVenues() {
               See how to run a knockout
             </a>
           </div>
-        </section>
-
-        <section className="tv-wrap">
-          <div className="tv-frame">
-            <div className="tv-cam" />
-            <div className="tv-screen">
-              <iframe
-                className="live-embed"
-                src="/venue-display-demo"
-                title="Live leaderboard demo"
-                loading="lazy"
-              />
-              <img
-                className="mobile-shot"
-                src="/images/tv-demo-preview.svg"
-                alt="Sample longest-drive leaderboard shown on a venue TV"
-                loading="lazy"
-              />
-            </div>
-          </div>
-          <div className="tv-stand" />
-          <div className="tv-base" />
         </section>
 
         <section className="proof">
