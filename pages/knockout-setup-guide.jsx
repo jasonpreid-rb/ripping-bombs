@@ -109,7 +109,7 @@ export default function KnockoutSetupGuide() {
           {/* 1 — CHANGED: sign in / register, create via admin dashboard, set location + date */}
           <section className="ks-step">
             <div className="ks-txt"><span className="ks-num">1</span><h2>Sign in and create your event</h2>
-              <p>Sign in or register, then create your event from your admin dashboard. Set the location and the date of the event and your sign-up link is ready.</p></div>
+              <p>Sign in or register, then create your event from your admin dashboard. Set the location, the event date and your registration cut-off, and your sign-up link is ready.</p></div>
             <Screen cycle={11000}>
               <div className="ks-row" data-at="300"><span>Sign in or register</span><span className="ks-chip ks-p" style={{margin:0,padding:'3px 12px'}}>Sign in</span></div>
               <div className="ks-row" data-at="1300"><span>Admin dashboard</span><span style={{color:'var(--pk)',fontWeight:700}}>+ Create event</span></div>
@@ -119,8 +119,10 @@ export default function KnockoutSetupGuide() {
               <div className="ks-f" data-at="3000"><span>Calgary Golf Dome, Calgary</span><span>📍</span></div>
               <div className="ks-lbl">Date of event</div>
               <div className="ks-f" data-at="3800"><span>Sat 12 Dec 2026</span><span>📅</span></div>
-              <div className="ks-btn" data-at="4700">Create event</div>
-              <div className="ks-toast" style={{position:'static',marginTop:10}} data-at="5900">✓ Event created. Your sign-up link is ready.</div>
+              <div className="ks-lbl">Registration cut-off</div>
+              <div className="ks-f" data-at="4200"><span>Sat 5 Dec 2026</span><span>📅</span></div>
+              <div className="ks-btn" data-at="5100">Create event</div>
+              <div className="ks-toast" style={{position:'static',marginTop:10}} data-at="6300">✓ Event created. Your sign-up link is ready.</div>
             </Screen>
           </section>
 
@@ -144,7 +146,7 @@ export default function KnockoutSetupGuide() {
           {/* 3 — CHANGED: share via email, socials, or print the QR code at the venue */}
           <section className="ks-step">
             <div className="ks-txt"><span className="ks-num">3</span><h2>Share the sign-up link</h2>
-              <p>Send the link by email, share it on social media, or simply print the QR code and put it up at the venue. Players register themselves and only see the categories they are eligible for, and you decide who is confirmed.</p></div>
+              <p>Send the link by email, share it on social media, or simply print the QR code and put it up at the venue. Players register themselves and can only join the categories they are eligible for, and you decide who is confirmed.</p></div>
             <Screen cycle={10000}>
               <div className="ks-lbl">Sign-up link</div>
               <div className="ks-f" data-at="300"><span>rippingbombs.com/k/calgary-qualifier</span><span style={{color:'var(--pk)',fontWeight:700}}>Copy</span></div>
@@ -224,7 +226,7 @@ export default function KnockoutSetupGuide() {
               <p>Everyone plays their pool first, and the top players from each pool qualify. From there it is knockout: win and you move right, lose and you are out. Read the tree from left to right and follow the pink path to the champion. With an uneven number of qualifiers, the top seeds get a bye and skip round one.</p></div>
             <Screen cycle={12000}>
               <div className="ks-tw"><div className="ks-tree">
-                <div className="ks-col"><div className="ks-lbl">Round 1</div>
+                <div className="ks-col"><div className="ks-lbl">Quarter-finals</div>
                   <div className="ks-pr">
                     <div className="ks-mc" data-at="300"><div className="ks-r"><span>Priya Nair</span><b className="ks-by">Bye</b></div></div>
                     <div className="ks-mc" data-at="600"><div className="ks-r"><span>Ava Mitchell</span><b>291</b><i className="ks-hl" data-at="2200"/></div><div className="ks-r"><span>Zoe Bouchard</span><b>274</b></div></div>
