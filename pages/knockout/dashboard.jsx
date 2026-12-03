@@ -7,7 +7,9 @@ import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../../lib/constants';
 import { Card, Btn } from '../../components/UI';
 
 const KEY = 'ko_session';
-const input = { width: '100%', boxSizing: 'border-box', background: BG3, color: TXT, fontFamily: SANS, fontSize: 14, border: `1px solid ${BDR}`, borderRadius: 8, padding: '10px 12px' };
+// Where the admin page for a single event lives. Change this if your page is at a different path.
+const manageUrl = (e) => `/knockout/manage/${e.slug}`;
+const input = { width: '100%', boxSizing: 'border-box', background: BG3, color: TXT, fontFamily: SANS, fontSize: 16, minHeight: 44, border: `1px solid ${BDR}`, borderRadius: 8, padding: '10px 12px' };
 const lbl = { fontFamily: SANS, fontSize: 12, color: MUT, display: 'block', margin: '12px 0 4px' };
 const h = { fontFamily: DISP, fontWeight: 400, color: TXT, margin: '0 0 8px' };
 const blank = () => ({ name: '', gender: 'any', min_age: '', max_age: '', min_hcp: '', max_hcp: '', max_players: '' });
@@ -36,6 +38,8 @@ export default function KnockoutDashboard() {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(null);
   const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
   const [f, setF] = useState({ name: '', venueName: '', address: '', details: '', startDate: '', startTime: '18:00', closeMode: '1d', preset: 'rb', custom: [blank()], attempts: 3, rule: 'best', unit: 'yd' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
@@ -99,9 +103,21 @@ console.log('[Knockout auth check]', {
         registrationOpen: true, attemptsPerPlayer: Number(f.attempts), scoringRule: f.rule, distanceUnit: f.unit,
         ...(f.preset === 'rb' ? { preset: 'rb' } : { categories }),
       } });
-      setCreated(out.event); await load(token);
+      setCreated(out.event); await load(token); setShowCreate(false);
       setF((p) => ({ ...p, name: '', details: '' }));
     } catch (e) { if (e.status === 401) signOut(); setMsg(e.message); }
+    setBusy(false);
+  }
+
+  async function del(e) {
+    setBusy(true); setMsg('');
+    try {
+      // Expects the manage-event API to handle { action: 'delete' }. Adjust if yours differs.
+      await api('manage-event', { method: 'POST', token, body: { eventId: e.id, action: 'delete' } });
+      setConfirmDel(null);
+      await load(token);
+      setMsg('Event deleted');
+    } catch (err) { if (err.status === 401) signOut(); else setMsg(err.message); }
     setBusy(false);
   }
 
@@ -111,9 +127,21 @@ console.log('[Knockout auth check]', {
 
   return (
     <>
-      <Head><title>Knockout dashboard | Ripping Bombs</title><meta name="robots" content="noindex" /></Head>
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '32px 18px 80px' }}>
-        <h1 style={{ ...h, fontSize: 30, textAlign: 'center', letterSpacing: 1 }}>Knockout dashboard</h1>
+      <Head>
+        <title>Knockout dashboard | Ripping Bombs</title>
+        <meta name="robots" content="noindex" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+      </Head>
+      <style>{`
+        .ko-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .ko-btn { display: flex; align-items: center; justify-content: center; min-height: 42px; padding: 0 12px; border: 1px solid ${BDR}; border-radius: 8px; color: ${ORG}; font-family: ${SANS}; font-size: 13px; cursor: pointer; text-decoration: none; text-align: center; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        .ko-primary { background: ${ORG}; border-color: ${ORG}; color: #fff; font-weight: 600; }
+        .ko-danger-outline { color: #f87171; }
+        .ko-danger { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; }
+        @media (min-width: 640px) { .ko-actions { display: flex; flex-wrap: wrap; } .ko-btn { padding: 0 16px; } }
+      `}</style>
+      <div style={{ maxWidth: 760, margin: '0 auto', padding: '24px 14px 80px' }}>
+        <h1 style={{ ...h, fontSize: 'clamp(24px, 7vw, 30px)', textAlign: 'center', letterSpacing: 1 }}>Knockout dashboard</h1>
         {!ready ? null : !token ? (
           <Card>
             <h2 style={{ ...h, fontSize: 20 }}>Sign in</h2>
@@ -125,11 +153,54 @@ console.log('[Knockout auth check]', {
           </Card>
         ) : (
           <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontFamily: SANS, fontSize: 13, color: MUT, margin: '6px 0 18px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontFamily: SANS, fontSize: 13, color: MUT, margin: '6px 0 18px' }}>
               <span>Signed in as <b style={{ color: TXT }}>{org?.name}</b></span>
               <a onClick={signOut} style={{ color: ORG, cursor: 'pointer' }}>Sign out</a>
             </div>
 
+            {created && (
+              <div style={{ margin: '16px 0', border: `1px solid ${ORG}`, borderRadius: 10, padding: 14, fontFamily: SANS, fontSize: 14, color: TXT }}>
+                <b>{created.name}</b> is ready. Your sign-up link:<div style={{ color: ORG, margin: '6px 0', wordBreak: 'break-all' }}>{link(created.slug)}</div>
+                <a onClick={() => copy(created.slug)} style={{ color: ORG, cursor: 'pointer' }}>Copy link</a>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, margin: '8px 0 12px' }}>
+              <h2 style={{ ...h, fontSize: 20, margin: 0 }}>Your events</h2>
+              {events.length > 0 && <Btn onClick={() => setShowCreate((s) => !s)}>{showCreate ? 'Close' : '+ New event'}</Btn>}
+            </div>
+            {msg && !showCreate && events.length > 0 && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied|deleted/i.test(msg) ? ORG : '#f87171', marginBottom: 10 }}>{msg}</div>}
+            {!events.length && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 12 }}>No events yet. Create your first one below.</div>}
+            {events.map((e) => (
+              <Card key={e.id}>
+                <a href={manageUrl(e)} style={{ textDecoration: 'none', display: 'block' }}>
+                  <div style={{ fontFamily: DISP, fontSize: 18, color: TXT }}>{e.name}</div>
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, margin: '2px 0 8px' }}>{fmt(e.starts_at, e.timezone)}{e.location_name ? ` · ${e.location_name}` : ''}</div>
+                  <div style={{ marginBottom: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {pill(e.status)}{pill(`${e.approved} confirmed`)}{e.pending > 0 && pill(`${e.pending} pending approval`, true)}{pill(`${e.categories.length} categor${e.categories.length === 1 ? 'y' : 'ies'}`)}
+                  </div>
+                </a>
+                <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 12 }}>Leaderboard publishing: {e.cv_publish ? 'on' : 'waiting for Ripping Bombs approval'}</div>
+                <div className="ko-actions">
+                  <a href={manageUrl(e)} className="ko-btn ko-primary">Manage{e.pending > 0 ? ` (${e.pending})` : ''}</a>
+                  <a href={`/k/${e.slug}`} target="_blank" rel="noreferrer" className="ko-btn">Public page</a>
+                  <a onClick={() => copy(e.slug)} className="ko-btn">Copy link</a>
+                  {confirmDel === e.id ? (
+                    <>
+                      <a onClick={() => !busy && del(e)} className="ko-btn ko-danger">{busy ? 'Deleting…' : 'Confirm delete'}</a>
+                      <a onClick={() => setConfirmDel(null)} className="ko-btn">Cancel</a>
+                    </>
+                  ) : (
+                    <a onClick={() => setConfirmDel(e.id)} className="ko-btn ko-danger-outline">Delete</a>
+                  )}
+                </div>
+                {confirmDel === e.id && (
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: '#f87171', marginTop: 8 }}>
+                    This permanently deletes the event{e.approved + e.pending > 0 ? `, its ${e.approved + e.pending} registration(s)` : ''} and any draws and results. This can't be undone.
+                  </div>
+                )}
+              </Card>
+            ))}
+            {(showCreate || !events.length) && (
             <Card>
               <h2 style={{ ...h, fontSize: 20 }}>Create an event</h2>
               <Fld label="Name of event"><input style={input} value={f.name} onChange={set('name')} placeholder="e.g. Calgary Qualifier" /></Fld>
@@ -161,7 +232,7 @@ console.log('[Knockout auth check]', {
                         {f.custom.length > 1 && <a onClick={() => setF({ ...f, custom: f.custom.filter((_, j) => j !== i) })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 12 }}>Remove</a>}
                       </div>
                       <Fld label="Name"><input style={input} placeholder="e.g. Men's Open" value={c.name} onChange={row(i, 'name')} /></Fld>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0 12px' }}>
                         <Fld label="Gender"><select style={input} value={c.gender} onChange={row(i, 'gender')}><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></Fld>
                         <Fld label="Max players"><input style={input} type="number" min="1" placeholder="No limit" value={c.max_players} onChange={row(i, 'max_players')} /></Fld>
                         <Fld label="Min age"><input style={input} type="number" min="0" placeholder="None" value={c.min_age} onChange={row(i, 'min_age')} /></Fld>
@@ -176,7 +247,7 @@ console.log('[Knockout auth check]', {
               )}
 
               <div style={sect}>Format</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 }}>
                 <div><label style={lbl}>Attempts each</label><input style={input} type="number" min="1" max="10" value={f.attempts} onChange={set('attempts')} /></div>
                 <div><label style={lbl}>Scoring</label><select style={input} value={f.rule} onChange={set('rule')}><option value="best">Best attempt</option><option value="sum">Total</option><option value="average">Average</option></select></div>
                 <div><label style={lbl}>Distance unit</label><select style={input} value={f.unit} onChange={set('unit')}><option value="yd">Yards</option><option value="m">Metres</option></select></div>
@@ -184,28 +255,7 @@ console.log('[Knockout auth check]', {
               <div style={{ marginTop: 16 }}><Btn full onClick={create}>{busy ? 'Creating…' : 'Create event'}</Btn></div>
               {msg && <div style={{ fontFamily: SANS, fontSize: 13, color: /copied/i.test(msg) ? ORG : '#f87171', marginTop: 10 }}>{msg}</div>}
             </Card>
-
-            {created && (
-              <div style={{ margin: '16px 0', border: `1px solid ${ORG}`, borderRadius: 10, padding: 14, fontFamily: SANS, fontSize: 14, color: TXT }}>
-                <b>{created.name}</b> is ready. Your sign-up link:<div style={{ color: ORG, margin: '6px 0', wordBreak: 'break-all' }}>{link(created.slug)}</div>
-                <a onClick={() => copy(created.slug)} style={{ color: ORG, cursor: 'pointer' }}>Copy link</a>
-              </div>
             )}
-
-            <h2 style={{ ...h, fontSize: 20, marginTop: 28 }}>Your events</h2>
-            {!events.length && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>No events yet.</div>}
-            {events.map((e) => (
-              <Card key={e.id}>
-                <div style={{ fontFamily: DISP, fontSize: 18, color: TXT }}>{e.name}</div>
-                <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, margin: '2px 0 8px' }}>{fmt(e.starts_at, e.timezone)} · {e.location_name || ''}</div>
-                <div style={{ marginBottom: 8 }}>
-                  {pill(e.status)}{pill(`${e.approved} confirmed`)}{e.pending > 0 && pill(`${e.pending} pending`, true)}{pill(`${e.categories.length} categor${e.categories.length === 1 ? 'y' : 'ies'}`)}
-                </div>
-                <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 8 }}>Leaderboard publishing: {e.cv_publish ? 'on' : 'waiting for Ripping Bombs approval'}</div>
-                <a href={`/k/${e.slug}`} target="_blank" rel="noreferrer" style={{ color: ORG, fontFamily: SANS, fontSize: 13, marginRight: 14 }}>View public page</a>
-                <a onClick={() => copy(e.slug)} style={{ color: ORG, fontFamily: SANS, fontSize: 13, cursor: 'pointer' }}>Copy sign-up link</a>
-              </Card>
-            ))}
           </>
         )}
       </div>
