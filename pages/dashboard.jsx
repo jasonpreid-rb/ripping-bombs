@@ -1638,6 +1638,63 @@ function ClubDistancesCard({ club, onSave }) {
   );
 }
 
+// Where the "Create knockout event" button sends venues. Change this one
+// constant to point at the real create-event route once it exists.
+const KNOCKOUT_CREATE_PATH = '/knockout/create';
+
+// Prominent call-to-action for the knockout competition feature. Venue
+// (club) accounts only — it sits at the top of the dashboard so the feature
+// is the first thing a venue sees.
+function KnockoutEventPromo() {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        overflow: 'hidden',
+        border: `1px solid ${ORG}`,
+        borderRadius: 12,
+        padding: '1.5rem 1.6rem',
+        background: `linear-gradient(135deg, rgba(255,0,144,0.18) 0%, ${BG2} 55%, ${BG3} 100%)`,
+        boxShadow: '0 0 0 1px rgba(255,0,144,0.15), 0 12px 40px -16px rgba(255,0,144,0.45)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1.25rem',
+        flexWrap: 'wrap',
+      }}
+    >
+      <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+        <span style={{ display: 'inline-block', background: ORG, color: '#000', fontSize: '0.66rem', fontWeight: 800, letterSpacing: '0.14em', padding: '3px 9px', borderRadius: 4, marginBottom: 10 }}>
+          NEW · KNOCKOUT COMPETITIONS
+        </span>
+        <h2 style={{ margin: '0 0 6px', fontFamily: DISP, fontSize: '2rem', lineHeight: 1.05, letterSpacing: '0.5px', color: TXT }}>
+          Create a knockout event
+        </h2>
+        <p style={{ margin: 0, fontSize: '0.88rem', color: MUT, lineHeight: 1.6, maxWidth: 520 }}>
+          Run a head-to-head longest drive competition at your venue. Players sign up with a link or QR code,
+          the draw and bracket build themselves, and results go straight to the leaderboards.
+        </p>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, flex: '0 0 auto' }}>
+        <a
+          href={KNOCKOUT_CREATE_PATH}
+          style={{ background: ORG, color: '#000', fontWeight: 800, fontSize: '1rem', letterSpacing: '0.3px', padding: '0.9rem 1.75rem', borderRadius: 8, textDecoration: 'none', textAlign: 'center', whiteSpace: 'nowrap' }}
+        >
+          Create knockout event →
+        </a>
+        <a
+          href="/knockout-setup-guide"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: MUT, fontSize: '0.8rem', textAlign: 'center', textDecoration: 'underline' }}
+        >
+          See how it works
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [club, setClub] = useState(null);
@@ -2269,6 +2326,10 @@ export default function DashboardPage() {
             <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
           </div>
         </div>
+
+        {/* Knockout events — venue accounts only. Deliberately first: this is a
+            headline feature, so it should be the first thing a venue sees. */}
+        {club?.accountType === 'club' && <KnockoutEventPromo />}
 
         {/* Event invites — individual/simulator accounts only */}
         {club?.accountType === 'simulator' && (
