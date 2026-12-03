@@ -188,6 +188,19 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
   // player/venue switch is hidden for them.
   const playerFlow = router.isReady && (typeof router.query.dist === 'string' || (redirectTo || '').startsWith('/submit'));
 
+  // 'auto'   → show the form only if the URL already settled the type
+  // 'choose' → the visitor tapped "Change", show the chooser again
+  // 'form'   → the visitor picked a type on the chooser
+  const [stage, setStage] = useState('auto');
+
+  // Outreach links (?type=venue / ?type=player) and the player hand-offs above
+  // already know who is registering, so they skip the chooser.
+  const typeParam = router.isReady && typeof router.query.type === 'string' ? router.query.type.toLowerCase() : '';
+  const urlType = playerFlow || ['player', 'simulator'].includes(typeParam)
+    ? 'simulator'
+    : ['club', 'venue'].includes(typeParam) ? 'club' : null;
+  const showForm = stage === 'form' || (stage === 'auto' && urlType !== null);
+
   const [showPw, setShowPw] = useState(false);
   const [showTiers, setShowTiers] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -214,9 +227,10 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
     const rd = safeRedirect(router.query.redirect);
     const fromPlayerFlow = typeof dist === 'string' || (rd || '').startsWith('/submit');
     const wantsVenue = typeof type === 'string' && ['club', 'venue'].includes(type.toLowerCase());
+    const wantsPlayer = typeof type === 'string' && ['player', 'simulator'].includes(type.toLowerCase());
     setReg(r => ({
       ...r,
-      type: fromPlayerFlow ? 'simulator' : wantsVenue ? 'club' : r.type,
+      type: fromPlayerFlow || wantsPlayer ? 'simulator' : wantsVenue ? 'club' : r.type,
       fullName: typeof name === 'string' && name ? name : r.fullName,
       country: typeof country === 'string' && country ? country : r.country,
       gender: typeof gender === 'string' && gender ? gender : r.gender,
@@ -241,12 +255,21 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
       .catch(() => {});
   }, []);
 
-  function chooseType(val) {
-    if (val === reg.type) return;
+  // Picking a type on the chooser (or via "Change") always sets reg.type
+  // explicitly, so nobody ends up on a default they never selected.
+  function pickType(val) {
     setReg(r => ({ ...r, type: val, instagram: '' }));
     setError(null);
     setShowMore(false);
-    track('register_type_change', { account_type: val });
+    setStage('form');
+    track('register_type_chosen', { account_type: val });
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
+  }
+
+  function changeType() {
+    setError(null);
+    setStage('choose');
+    track('register_type_change_click');
   }
 
   function validate() {
@@ -318,6 +341,50 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
 
   const loginHref = `/login${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
 
+  // ── Landing: the one and only question ──────────────────────────────────────
+  if (!showForm) {
+    const optStyle = { flex: '1 1 230px', minWidth: 0, textAlign: 'left', background: BG3, border: `1px solid ${BDR}`, padding: '20px 18px', cursor: 'pointer', fontFamily: SANS, color: TXT };
+    const optTitle = { fontFamily: DISP, fontSize: 22, letterSpacing: .5, color: TXT, marginBottom: 6 };
+    const optBody = { fontSize: 12.5, color: MUT, lineHeight: 1.55, marginBottom: 14 };
+    const optGo = { fontSize: 12, fontWeight: 700, color: ORG, letterSpacing: .3 };
+    return (
+      <>
+        <Head>
+          <title>Register | Ripping Bombs</title>
+          <meta name="robots" content="noindex, follow" />
+        </Head>
+        <div style={{ maxWidth: 540, margin: '0 auto', padding: '40px 18px 80px' }}>
+          {router.isReady && (
+            <>
+              <div style={{ fontFamily: DISP, fontSize: 30, color: TXT, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>
+                Who are you registering as?
+              </div>
+              <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, lineHeight: 1.5, marginBottom: 22, textAlign: 'center' }}>
+                Venue and player accounts are set up differently, so please choose the right one.
+              </div>
+              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                <button type="button" onClick={() => pickType('club')} style={optStyle}>
+                  <div style={optTitle}>A venue</div>
+                  <div style={optBody}>For simulator venues, driving ranges and golf clubs. Get your venue listed with its own leaderboard page.</div>
+                  <div style={optGo}>Register my venue →</div>
+                </button>
+                <button type="button" onClick={() => pickType('simulator')} style={optStyle}>
+                  <div style={optTitle}>A player</div>
+                  <div style={optBody}>For individual golfers. Submit your longest drives and see where you rank.</div>
+                  <div style={optGo}>Create a player account →</div>
+                </button>
+              </div>
+              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginTop: 20, textAlign: 'center' }}>
+                Already have an account?{' '}
+                <Link href={loginHref} style={{ color: ORG, textDecoration: 'underline' }}>Log in</Link>
+              </div>
+            </>
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <Head>
@@ -336,24 +403,16 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
 
       <div style={{ maxWidth: 540, margin: '0 auto', padding: '28px 18px 80px' }}>
 
-        {/* Player / venue switch — one tap, always visible, no separate screen */}
-        {router.isReady && !playerFlow && (
-          <div role="tablist" aria-label="Account type" style={{ display: 'flex', border: `1px solid ${BDR}`, marginBottom: 22 }}>
-            {[['simulator', "I'm a player"], ['club', 'I run a venue']].map(([val, label]) => {
-              const active = (val === 'club') === !isSimulator;
-              return (
-                <button
-                  key={val}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => chooseType(val)}
-                  style={{ flex: 1, padding: '12px 10px', background: active ? 'rgba(255,0,144,0.12)' : BG3, border: 'none', borderBottom: `2px solid ${active ? ORG : 'transparent'}`, color: active ? TXT : MUT, fontFamily: SANS, fontWeight: 700, fontSize: 13, cursor: 'pointer', letterSpacing: .3 }}
-                >
-                  {label}
-                </button>
-              );
-            })}
+        {/* Shows which kind of account this is, with a way back to the chooser.
+            Hidden for the player hand-offs (rank widget / GPS tracker). */}
+        {!playerFlow && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${BDR}`, background: BG3, padding: '10px 14px', marginBottom: 22, fontFamily: SANS, fontSize: 12.5 }}>
+            <span style={{ color: MUT }}>
+              Registering as <strong style={{ color: TXT }}>{isSimulator ? 'a player' : 'a venue'}</strong>
+            </span>
+            <button type="button" onClick={changeType} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: ORG, textDecoration: 'underline' }}>
+              Change
+            </button>
           </div>
         )}
 
