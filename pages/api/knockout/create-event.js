@@ -3,6 +3,7 @@
 // Body: { name, clubId?, tournamentId?, stage?, locationName?, timezone?, startsAt?,
 //         groupSize?, advancePerGroup?, attemptsPerPlayer?, scoringRule?, lowerWins?,
 //         categories? ([{ name, gender?, min_age?, max_age?, min_hcp?, max_hcp?, max_players? }]) or preset: 'rb',
+//         address?, details?,
 //         registrationOpen?, registrationClosesAt?, maxPlayers?, entryFeeNote?, qualifiersToFinal? }
 // Returns the event and its manage token. The token is shown ONCE; only its hash is stored.
 import { getAdmin } from '../../../lib/knockoutAdmin';
@@ -78,6 +79,8 @@ export default route('POST', async (req) => {
     tournament_id: tournamentId,
     stage,
     location_name: b.locationName ? String(b.locationName).slice(0, 120) : isOrg ? String(venue.location || venue.courseName || '').slice(0, 120) || null : null,
+    address: b.address ? String(b.address).trim().slice(0, 250) : null,
+    details: b.details ? String(b.details).trim().slice(0, 1500) : null,
     timezone: b.timezone ? String(b.timezone).slice(0, 60) : null,
     starts_at: isoDate(b.startsAt, 'startsAt'),
     qualifiers_to_final: intIn(b.qualifiersToFinal, 1, 16, 'qualifiersToFinal', 1),

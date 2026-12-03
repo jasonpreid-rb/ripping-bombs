@@ -13,6 +13,13 @@ const h = { fontFamily: DISP, fontWeight: 400, color: TXT, margin: '0 0 8px' };
 const blank = () => ({ name: '', gender: 'any', min_age: '', max_age: '', min_hcp: '', max_hcp: '', max_players: '' });
 const fmt = (iso, tz) => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz || undefined }); } catch { return '—'; } };
 
+const TIMES = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+const CLOSE_OPTS = [['1h', '1 hour before', 3600e3], ['1d', '1 day before', 86400e3], ['2d', '2 days before', 2 * 86400e3], ['1w', '1 week before', 7 * 86400e3], ['0', 'At the start time', 0]];
+const closeMs = (k) => (CLOSE_OPTS.find((o) => o[0] === k) || CLOSE_OPTS[1])[2];
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const Fld = ({ label, children }) => <div><label style={lbl}>{label}</label>{children}</div>;
+const sect = { fontFamily: DISP, fontSize: 16, color: TXT, margin: '26px 0 0', paddingTop: 14, borderTop: `1px solid ${BDR}` };
+
 async function api(path, { method = 'GET', body, token } = {}) {
   const res = await fetch(`/api/knockout/${path}`, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const data = await res.json().catch(() => ({}));
@@ -30,9 +37,13 @@ export default function KnockoutDashboard() {
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(null);
   const tz = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
-  const [f, setF] = useState({ name: '', startsAt: '', closesAt: '', preset: 'rb', custom: [blank()], attempts: 3, rule: 'best', unit: 'yd' });
+  const [f, setF] = useState({ name: '', venueName: '', address: '', details: '', startDate: '', startTime: '18:00', closeMode: '1d', preset: 'rb', custom: [blank()], attempts: 3, rule: 'best', unit: 'yd' });
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const row = (i, k) => (e) => setF((p) => ({ ...p, custom: p.custom.map((c, j) => (j === i ? { ...c, [k]: e.target.value } : c)) }));
+
+  useEffect(() => { if (org) setF((p) => (p.venueName ? p : { ...p, venueName: org.location || org.name || '' })); }, [org]);
+  const startD = f.startDate ? new Date(`${f.startDate}T${f.startTime}`) : null;
+  const closeLabel = startD && !isNaN(startD) ? fmt(new Date(startD.getTime() - closeMs(f.closeMode)).toISOString(), tz) : '';
 
   const signOut = useCallback(() => { localStorage.removeItem(KEY); setToken(null); setOrg(null); setEvents([]); }, []);
   const load = useCallback(async (t) => {
@@ -71,16 +82,25 @@ console.log('[Knockout auth check]', {
     setBusy(true); setMsg(''); setCreated(null);
     try {
       if (f.name.trim().length < 3) throw new Error('Give the event a name (at least 3 characters)');
-      if (!f.startsAt || !f.closesAt) throw new Error('Choose the event date and the registration cut-off');
+      if (!f.venueName.trim()) throw new Error('Enter the venue name');
+      if (f.address.trim().length < 5) throw new Error('Enter the venue address');
+      const start = f.startDate ? new Date(`${f.startDate}T${f.startTime}`) : null;
+      if (!start || isNaN(start)) throw new Error('Choose the event date');
+      if (start <= new Date()) throw new Error('The event needs to be in the future');
+      const closes = new Date(start.getTime() - closeMs(f.closeMode));
+      if (closes <= new Date()) throw new Error('That sign-up cut-off has already passed. Choose a shorter cut-off or a later date');
+      if (f.preset === 'custom') {
+        f.custom.forEach((c, i) => { if (!c.name.trim() && Object.entries(c).some(([k, v]) => k !== 'gender' && v !== '')) throw new Error(`Category ${i + 1} needs a name`); });
+      }
       const categories = f.preset === 'open' ? [{ name: 'Open' }] : f.preset === 'custom' ? f.custom.filter((c) => c.name.trim()) : undefined;
-      if (f.preset === 'custom' && !categories.length) throw new Error('Add at least one category');
+      if (f.preset === 'custom' && !categories.length) throw new Error('Give your category a name');
       const out = await api('create-event', { method: 'POST', token, body: {
-        name: f.name.trim(), startsAt: new Date(f.startsAt).toISOString(), registrationClosesAt: new Date(f.closesAt).toISOString(), timezone: tz,
+        name: f.name.trim(), locationName: f.venueName.trim(), address: f.address.trim(), details: f.details.trim(), startsAt: start.toISOString(), registrationClosesAt: closes.toISOString(), timezone: tz,
         registrationOpen: true, attemptsPerPlayer: Number(f.attempts), scoringRule: f.rule, distanceUnit: f.unit,
         ...(f.preset === 'rb' ? { preset: 'rb' } : { categories }),
       } });
       setCreated(out.event); await load(token);
-      setF((p) => ({ ...p, name: '' }));
+      setF((p) => ({ ...p, name: '', details: '' }));
     } catch (e) { if (e.status === 401) signOut(); setMsg(e.message); }
     setBusy(false);
   }
@@ -112,35 +132,50 @@ console.log('[Knockout auth check]', {
 
             <Card>
               <h2 style={{ ...h, fontSize: 20 }}>Create an event</h2>
-              <label style={lbl}>Name of event</label><input style={input} value={f.name} onChange={set('name')} placeholder="e.g. Calgary Qualifier" />
-              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginTop: 6 }}>Venue: {org?.location || org?.name}. Times are in your time zone ({tz}).</div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                <div><label style={lbl}>Event date and time</label><input style={input} type="datetime-local" value={f.startsAt} onChange={set('startsAt')} /></div>
-                <div><label style={lbl}>Registration cut-off</label><input style={input} type="datetime-local" value={f.closesAt} onChange={set('closesAt')} /></div>
-              </div>
+              <Fld label="Name of event"><input style={input} value={f.name} onChange={set('name')} placeholder="e.g. Calgary Qualifier" /></Fld>
 
-              <label style={lbl}>Categories (each is drawn and played separately)</label>
+              <div style={sect}>Where</div>
+              <Fld label="Venue name"><input style={input} value={f.venueName} onChange={set('venueName')} placeholder="Venue hosting this event" /></Fld>
+              <Fld label="Address"><input style={input} value={f.address} onChange={set('address')} placeholder="Street, city, postcode" autoComplete="street-address" /></Fld>
+              <Fld label="Details for players (optional)"><textarea style={{ ...input, minHeight: 84, resize: 'vertical' }} value={f.details} onChange={set('details')} placeholder="Parking, which bay, what to bring, entry fee and how to pay…" /></Fld>
+
+              <div style={sect}>When</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                <Fld label="Date"><input style={input} type="date" min={todayStr()} value={f.startDate} onChange={set('startDate')} /></Fld>
+                <Fld label="Start time"><select style={input} value={f.startTime} onChange={set('startTime')}>{TIMES.map((t) => <option key={t} value={t}>{t}</option>)}</select></Fld>
+              </div>
+              <Fld label="Sign-ups close"><select style={input} value={f.closeMode} onChange={set('closeMode')}>{CLOSE_OPTS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Fld>
+              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginTop: 6 }}>{closeLabel ? `Sign-ups close ${closeLabel}. ` : ''}Times are in your time zone ({tz}).</div>
+
+              <div style={sect}>Categories</div>
+              <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, margin: '4px 0 8px' }}>Each category is drawn and played separately.</div>
               {[['rb', 'The six Ripping Bombs categories'], ['open', 'One open category'], ['custom', 'My own categories']].map(([k, t]) => (
                 <label key={k} style={{ display: 'block', fontFamily: SANS, fontSize: 14, color: TXT, padding: '3px 0' }}><input type="radio" checked={f.preset === k} onChange={() => setF({ ...f, preset: k })} /> {t}</label>
               ))}
               {f.preset === 'custom' && (
-                <div style={{ marginTop: 8 }}>
+                <div style={{ marginTop: 12 }}>
                   {f.custom.map((c, i) => (
-                    <div key={i} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 6, marginBottom: 8, paddingBottom: 8, borderBottom: `1px solid ${BDR}` }}>
-                      <input style={input} placeholder="Name" value={c.name} onChange={row(i, 'name')} />
-                      <select style={input} value={c.gender} onChange={row(i, 'gender')}><option value="any">Any gender</option><option value="male">Male</option><option value="female">Female</option></select>
-                      <input style={input} type="number" placeholder="Min age" value={c.min_age} onChange={row(i, 'min_age')} />
-                      <input style={input} type="number" placeholder="Max age" value={c.max_age} onChange={row(i, 'max_age')} />
-                      <input style={input} type="number" placeholder="Handicap from" value={c.min_hcp} onChange={row(i, 'min_hcp')} />
-                      <input style={input} type="number" placeholder="Handicap below" value={c.max_hcp} onChange={row(i, 'max_hcp')} />
-                      <input style={input} type="number" placeholder="Max players" value={c.max_players} onChange={row(i, 'max_players')} />
-                      {f.custom.length > 1 && <a onClick={() => setF({ ...f, custom: f.custom.filter((_, j) => j !== i) })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 12, alignSelf: 'center' }}>Remove</a>}
+                    <div key={i} style={{ border: `1px solid ${BDR}`, borderRadius: 10, padding: '4px 14px 14px', marginBottom: 10 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                        <span style={{ fontFamily: SANS, fontSize: 13, color: TXT, fontWeight: 600 }}>Category {i + 1}</span>
+                        {f.custom.length > 1 && <a onClick={() => setF({ ...f, custom: f.custom.filter((_, j) => j !== i) })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 12 }}>Remove</a>}
+                      </div>
+                      <Fld label="Name"><input style={input} placeholder="e.g. Men's Open" value={c.name} onChange={row(i, 'name')} /></Fld>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 12px' }}>
+                        <Fld label="Gender"><select style={input} value={c.gender} onChange={row(i, 'gender')}><option value="any">Any</option><option value="male">Male</option><option value="female">Female</option></select></Fld>
+                        <Fld label="Max players"><input style={input} type="number" min="1" placeholder="No limit" value={c.max_players} onChange={row(i, 'max_players')} /></Fld>
+                        <Fld label="Min age"><input style={input} type="number" min="0" placeholder="None" value={c.min_age} onChange={row(i, 'min_age')} /></Fld>
+                        <Fld label="Max age"><input style={input} type="number" min="0" placeholder="None" value={c.max_age} onChange={row(i, 'max_age')} /></Fld>
+                        <Fld label="Handicap from"><input style={input} type="number" placeholder="None" value={c.min_hcp} onChange={row(i, 'min_hcp')} /></Fld>
+                        <Fld label="Handicap below"><input style={input} type="number" placeholder="None" value={c.max_hcp} onChange={row(i, 'max_hcp')} /></Fld>
+                      </div>
                     </div>
                   ))}
                   <a onClick={() => setF({ ...f, custom: [...f.custom, blank()] })} style={{ color: ORG, cursor: 'pointer', fontFamily: SANS, fontSize: 13 }}>+ Add a category</a>
                 </div>
               )}
 
+              <div style={sect}>Format</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
                 <div><label style={lbl}>Attempts each</label><input style={input} type="number" min="1" max="10" value={f.attempts} onChange={set('attempts')} /></div>
                 <div><label style={lbl}>Scoring</label><select style={input} value={f.rule} onChange={set('rule')}><option value="best">Best attempt</option><option value="sum">Total</option><option value="average">Average</option></select></div>
