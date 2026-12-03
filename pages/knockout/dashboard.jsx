@@ -96,6 +96,7 @@ export default function KnockoutDashboard() {
             <label style={lbl}>Email</label><input style={input} type="email" value={login.email} onChange={(e) => setLogin({ ...login, email: e.target.value })} autoComplete="email" />
             <label style={lbl}>Password</label><input style={input} type="password" value={login.password} onChange={(e) => setLogin({ ...login, password: e.target.value })} autoComplete="current-password" onKeyDown={(e) => e.key === 'Enter' && signIn()} />
             <div style={{ marginTop: 14 }}><Btn full onClick={signIn}>{busy ? 'Signing in…' : 'Sign in'}</Btn></div>
+            {msg && <div style={{ fontFamily: SANS, fontSize: 13, color: '#f87171', marginTop: 10 }}>{msg}</div>}
           </Card>
         ) : (
           <>
