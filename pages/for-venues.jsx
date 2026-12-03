@@ -54,64 +54,6 @@ export default function ForVenues() {
           </div>
         </section>
 
-        <section className="tv-wrap">
-          <div className="tv-frame">
-            <div className="tv-cam" />
-            <div className="tv-screen">
-              <iframe
-                className="live-embed"
-                src="/venue-display-demo"
-                title="Live leaderboard demo"
-                loading="lazy"
-              />
-              <img
-                className="mobile-shot"
-                src="/images/tv-demo-preview.svg"
-                alt="Sample longest-drive leaderboard shown on a venue TV"
-                loading="lazy"
-              />
-            </div>
-          </div>
-          <div className="tv-stand" />
-          <div className="tv-base" />
-        </section>
-
-        <section className="proof">
-          <div className="proof-item">
-            <div className="proof-num">01</div>
-            <div>
-              <div className="proof-title">Works on any smart TV</div>
-              <div className="proof-body">Chromecast, Fire Stick, a browser in kiosk mode — if it can open a webpage, it can run this.</div>
-            </div>
-          </div>
-          <div className="proof-item">
-            <div className="proof-num">02</div>
-            <div>
-              <div className="proof-title">Updates itself, no admin work</div>
-              <div className="proof-body">New drives appear automatically. Nobody at your front desk has to touch it.</div>
-            </div>
-          </div>
-          <div className="proof-item">
-            <div className="proof-num">03</div>
-            <div>
-              <div className="proof-title">Your venue on the global stage</div>
-              <div className="proof-body">Your top drives show up against every other Ripping Bombs venue, not just your own walls.</div>
-            </div>
-          </div>
-          <div className="proof-item">
-            <div className="proof-num">04</div>
-            <div>
-              <div className="proof-title">Run your own events</div>
-              <div className="proof-body">
-                Create a branded competition to fill your quiet bay hours.{' '}
-                <Link href="/knockout-setup-guide" className="proof-link">
-                  See how it works →
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-
         <section className="events">
           <div className="events-head">
             <div className="eyebrow">KNOCKOUT COMPETITIONS</div>
@@ -187,10 +129,76 @@ export default function ForVenues() {
             <div className="fact"><b>You stay in control</b><span>Approve entries, add walk-ups by hand and settle any tie yourself.</span></div>
           </div>
 
+          <div className="soon">
+            <span className="soon-tag">COMING SOON</span>
+            <div className="soon-text">
+              <b>Closest to the pin competitions</b>
+              <span>Another way to get players competing in your bays, on its way to Ripping Bombs.</span>
+            </div>
+          </div>
+
           <div className="events-cta">
-            <Link href="/knockout-setup-guide" className="btn primary">
+            <a className="btn primary" href="/knockout-setup-guide">
               See how to run a knockout
-            </Link>
+            </a>
+          </div>
+        </section>
+
+        <section className="tv-wrap">
+          <div className="tv-frame">
+            <div className="tv-cam" />
+            <div className="tv-screen">
+              <iframe
+                className="live-embed"
+                src="/venue-display-demo"
+                title="Live leaderboard demo"
+                loading="lazy"
+              />
+              <img
+                className="mobile-shot"
+                src="/images/tv-demo-preview.svg"
+                alt="Sample longest-drive leaderboard shown on a venue TV"
+                loading="lazy"
+              />
+            </div>
+          </div>
+          <div className="tv-stand" />
+          <div className="tv-base" />
+        </section>
+
+        <section className="proof">
+          <div className="proof-item">
+            <div className="proof-num">01</div>
+            <div>
+              <div className="proof-title">Works on any smart TV</div>
+              <div className="proof-body">Chromecast, Fire Stick, a browser in kiosk mode — if it can open a webpage, it can run this.</div>
+            </div>
+          </div>
+          <div className="proof-item">
+            <div className="proof-num">02</div>
+            <div>
+              <div className="proof-title">Updates itself, no admin work</div>
+              <div className="proof-body">New drives appear automatically. Nobody at your front desk has to touch it.</div>
+            </div>
+          </div>
+          <div className="proof-item">
+            <div className="proof-num">03</div>
+            <div>
+              <div className="proof-title">Your venue on the global stage</div>
+              <div className="proof-body">Your top drives show up against every other Ripping Bombs venue, not just your own walls.</div>
+            </div>
+          </div>
+          <div className="proof-item">
+            <div className="proof-num">04</div>
+            <div>
+              <div className="proof-title">Run your own events</div>
+              <div className="proof-body">
+                Create a branded competition to fill your quiet bay hours.{' '}
+                <Link href="/knockout-setup-guide" className="proof-link">
+                  See how it works →
+                </Link>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -559,6 +567,33 @@ export default function ForVenues() {
           color: ${MUT || '#8a8a96'};
         }
         .events-cta { text-align: center; }
+        .soon {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          max-width: 640px;
+          margin: 0 auto 32px;
+          padding: 14px 18px;
+          border: 1px dashed ${ORG || '#ff0090'};
+          border-radius: 10px;
+          background: rgba(255,0,144,0.06);
+        }
+        .soon-tag {
+          flex: none;
+          background: ${ORG || '#ff0090'};
+          color: #08080c;
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 1.5px;
+          padding: 4px 8px;
+        }
+        .soon-text { display: flex; flex-direction: column; gap: 2px; }
+        .soon-text b { font-size: 14px; }
+        .soon-text span {
+          font-size: 13px;
+          line-height: 1.5;
+          color: ${MUT || '#8a8a96'};
+        }
 
         .perks {
           max-width: 640px;
@@ -653,6 +688,7 @@ export default function ForVenues() {
           h1 { font-size: 36px; }
           .proof { grid-template-columns: 1fr; }
           .events-grid, .events-facts { grid-template-columns: 1fr; }
+          .soon { flex-direction: column; align-items: flex-start; }
         }
       `}</style>
     </>
