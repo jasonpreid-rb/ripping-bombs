@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { TXT, MUT, DISP, SANS } from '../../lib/constants';
 import KnockoutEventView from '../../components/KnockoutEventView';
+import VenueBanner, { useVenueBrand } from '../../components/VenueBanner';
 
 const POLL_MS = 15000;
 const POLL_DONE_MS = 60000;
@@ -32,6 +33,12 @@ export default function KnockoutEventPage() {
   const [notFound, setNotFound] = useState(false);
   const [changed, setChanged] = useState({});
   const prev = useRef(null);
+  // Which venue account owns this event. The field name is a best guess across the
+  // usual candidates; the API can also send venue brand straight through as `brand`.
+  const ev0 = data?.event || {};
+  const brandOrgId = ev0.org_id || ev0.club_id || ev0.venue_id || ev0.organizer_id || ev0.orgId || null;
+  const fetchedBrand = useVenueBrand(data?.brand ? null : brandOrgId);
+  const brand = data?.brand || fetchedBrand;
 
   const load = useCallback(async () => {
     if (!slug) return;
@@ -83,6 +90,11 @@ export default function KnockoutEventPage() {
         <title>{`${event.name} | Ripping Bombs`}</title>
         <meta name="description" content={`${event.name}${tournament ? ` (${tournament.name})` : ''}: players, pools and bracket.`} />
       </Head>
+      {brand && (
+        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '18px 18px 0', boxSizing: 'border-box' }}>
+          <VenueBanner brand={brand} name={event.location_name} style={{ marginBottom: 0 }} />
+        </div>
+      )}
       <KnockoutEventView data={data} narrow={narrow} changed={changed} />
     </>
   );
