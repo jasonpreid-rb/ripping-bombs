@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../../../lib/constants';
 import { Card } from '../../../components/UI';
+import VenueBanner, { useVenueBrand } from '../../../components/VenueBanner';
 
 const input = { background: BG3, color: TXT, fontFamily: SANS, fontSize: 14, border: `1px solid ${BDR}`, borderRadius: 8, padding: '8px 10px', boxSizing: 'border-box' };
 const lbl = { fontFamily: SANS, fontSize: 12, color: MUT, margin: '14px 0 6px' };
@@ -52,13 +53,15 @@ function MatchRow({ m, nameOf, n, unit, busy, onSave }) {
 export default function ManageEvent() {
   const { id } = useRouter().query;
   const [token, setToken] = useState(null);
+  const [orgInfo, setOrgInfo] = useState(null);
+  const brand = useVenueBrand(orgInfo?.id);
   const [data, setData] = useState(null);
   const [msg, setMsg] = useState({ t: '', ok: false });
   const [busy, setBusy] = useState(false);
   const [requirePaid, setRequirePaid] = useState(false);
   const [walk, setWalk] = useState({ name: '', handle: '', email: '', gender: 'male', age: '', hcp: '', country: '', categoryId: '' });
 
-  useEffect(() => { try { setToken(JSON.parse(localStorage.getItem('ko_session') || sessionStorage.getItem('ko_session') || 'null')?.token || ''); } catch { setToken(''); } }, []);
+  useEffect(() => { try { const s = JSON.parse(localStorage.getItem('ko_session') || sessionStorage.getItem('ko_session') || 'null'); setOrgInfo(s?.org || null); setToken(s?.token || ''); } catch { setToken(''); } }, []);
   const fail = (e) => setMsg({ t: e.status === 401 ? 'Your session has ended. Sign in again on the dashboard.' : e.message, ok: false });
   const load = useCallback(async () => { try { setData(await call('GET', `manage-event?eventId=${id}`, token)); } catch (e) { fail(e); } }, [id, token]);
   useEffect(() => { if (id && token) load(); }, [id, token, load]);
@@ -102,6 +105,7 @@ export default function ManageEvent() {
   return shell(
     <>
       <a href="/knockout/dashboard" style={{ color: ORG, fontFamily: SANS, fontSize: 13 }}>← All events</a>
+      <VenueBanner brand={brand} name={orgInfo?.name} style={{ marginTop: 12 }} />
       <h1 style={{ ...head, fontSize: 28, margin: '10px 0 4px' }}>{ev.name}</h1>
       <div style={txt}>Sign-up link: <a href={link} target="_blank" rel="noreferrer" style={{ color: ORG }}>{link}</a> <a onClick={() => navigator.clipboard?.writeText(link).then(() => setMsg({ t: 'Link copied', ok: true }))} style={{ color: ORG, cursor: 'pointer', marginLeft: 8 }}>Copy</a></div>
       {msg.t && <div role="status" style={{ fontFamily: SANS, fontSize: 13, color: msg.ok ? ORG : '#f87171', margin: '12px 0' }}>{msg.t}</div>}

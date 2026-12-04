@@ -21,6 +21,17 @@ const BG3 = '#1e1e1e';
 const BDR = '#2a2a2a';
 const DIM = '#555';
 
+// Every Supabase read goes through q() so a slow or stalled request can never
+// leave the page hanging: after QUERY_TIMEOUT_MS it resolves with an error
+// instead, and the page carries on without that one piece of data.
+const QUERY_TIMEOUT_MS = 12000;
+function q(builder, label) {
+  const timeout = new Promise((resolve) => setTimeout(() => resolve({ data: null, error: { message: 'timed out' } }), QUERY_TIMEOUT_MS));
+  return Promise.race([Promise.resolve(builder), timeout])
+    .then((res) => { if (res && res.error) console.warn(`[dashboard] ${label} failed:`, res.error.message); return res || { data: null, error: { message: 'no response' } }; })
+    .catch((err) => { console.warn(`[dashboard] ${label} threw:`, err); return { data: null, error: err }; });
+}
+
 // Global averages by category (yards) — used for vs-average comparisons
 const GLOBAL_AVGS = {
   male_open:      245,
@@ -1722,6 +1733,8 @@ export default function DashboardPage() {
   const [weeklyCategoryLeaders, setWeeklyCategoryLeaders] = useState([]);
   const [venueEvents, setVenueEvents] = useState({ current: [], previous: [] });
   const [loading, setLoading] = useState(true);
+  const [loadWarning, setLoadWarning] = useState('');
+  const loadSeq = useRef(0);
   const [showModal, setShowModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
@@ -1770,24 +1783,23 @@ export default function DashboardPage() {
   }, []);
 
   const loadData = async (clubData) => {
-    setLoading(true);
+    const seq = ++loadSeq.current;
+    const stale = () => seq !== loadSeq.current;
+    if (!club) setLoading(true);
+    setLoadWarning('');
 
-    // Safe column list — excludes pw. This is this account's own record,
-    // so it's fine to read on the anon client (select policy is open),
-    // but pw should never be pulled into browser state regardless of
-    // whose account it is.
-    const { data: fetchedClub, error: freshClubErr } = await supabase.from('clubs').select(CLUBS_SAFE_COLUMNS).eq('id', clubData.id).maybeSingle();
-    // A failed request (network blip, RLS hiccup) is not the same as "account
-    // deleted" — only treat a clean empty result as deleted, otherwise keep
+    // ——— Phase 1: only what the page needs to draw. Both requests run at
+    // the same time, and nothing else blocks the first paint. ———
+    const [clubRes, entriesRes] = await Promise.all([
+      q(supabase.from('clubs').select(CLUBS_SAFE_COLUMNS).eq('id', clubData.id).maybeSingle(), 'club row'),
+      q(supabase.from('entries').select('*').eq('orgId', clubData.id), 'own entries'),
+    ]);
+    if (stale()) return;
+
+    // A failed or timed-out request is not the same as "account deleted" —
+    // only a clean empty result means the account is gone, otherwise keep
     // the cached session so the person isn't logged out at random.
-    const freshClub = fetchedClub || (freshClubErr ? clubData : null);
-
-    // No row came back for this id — the account no longer exists (e.g.
-    // deleted via admin). Previously this fell back to the stale
-    // localStorage copy, which meant a deleted account's dashboard kept
-    // rendering as if it still existed. Clear the stale session and bounce
-    // to login instead of trusting cached data over what the database
-    // actually says.
+    const freshClub = clubRes.data || (clubRes.error ? clubData : null);
     if (!freshClub) {
       localStorage.removeItem('rb_club');
       router.replace('/login');
@@ -1795,25 +1807,67 @@ export default function DashboardPage() {
     }
     setClub(freshClub);
 
-    // Custom events — club accounts only
-    if ((freshClub || clubData)?.accountType === 'club') {
-      try {
-        const ev = await getVenueEvents(clubData.id);
-        setVenueEvents(ev);
-      } catch { /* non-critical — leave the section empty rather than blocking the dashboard */ }
+    const acctType = freshClub.accountType || clubData.accountType;
+    const isClubAcct = acctType === 'club';
+
+    if (entriesRes.error) setLoadWarning("Your drives took too long to load, so some numbers below may be missing. Refresh the page to try again.");
+
+    // Custom events (club accounts) — not needed for first paint.
+    if (isClubAcct) {
+      Promise.resolve(getVenueEvents(clubData.id))
+        .then((ev) => { if (!stale() && ev) setVenueEvents(ev); })
+        .catch(() => { /* non-critical */ });
     }
 
-    const { data: clubEntries } = await supabase.from('entries').select('*').eq('orgId', clubData.id);
-    const sorted = (clubEntries || []).sort((a, b) => Number(b.dist) - Number(a.dist));
+    const clubEntries = entriesRes.data || [];
+    const sorted = clubEntries.slice().sort((a, b) => Number(b.dist) - Number(a.dist));
     setEntries(sorted);
 
-    const mostRecent = (clubEntries || [])
+    const mostRecent = clubEntries
       .slice()
       .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
     setPrimaryCategory(mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(freshClub || clubData));
 
-    // Global rank + avg
-    const { data: allEntries } = await supabase.from('entries').select('orgId, dist, age, hcp');
+    setLoading(false);
+
+    // ——— Phase 2: rankings and weekly leaderboard. Everything independent
+    // runs in parallel, and one single read of the entries table replaces
+    // the three separate full-table reads this used to do. If any of it is
+    // slow or fails, the rest of the dashboard is already on screen. ———
+    const weekStart = getWeekStart();
+    const weekEnd = getWeekEnd(weekStart);
+    const myCountry = freshClub.country || clubData.country;
+    const myVenue = sorted[0]?.courseName;
+    const needAll = isClubAcct || sorted.length > 0;
+
+    const weeklyP = (async () => {
+      const wk = await q(
+        supabase.from('entries')
+          .select('orgId, dist, age, hcp, gender, date, player, club')
+          .gte('date', weekStart.toISOString())
+          .lt('date', weekEnd.toISOString()),
+        'weekly entries'
+      );
+      const rows = wk.data || [];
+      const ids = [...new Set(rows.map((e) => e.orgId))];
+      const orgs = ids.length
+        ? (await q(supabase.from('clubs').select('id, courseName, fullName, avatarUrl, country').in('id', ids), 'weekly orgs')).data || []
+        : [];
+      return { rows, orgs, failed: !!wk.error };
+    })();
+
+    const [allRes, countryRes, venueRes, venueRowsRes, weekly] = await Promise.all([
+      needAll ? q(supabase.from('entries').select('orgId, dist, age, hcp, gender'), 'all entries') : Promise.resolve({ data: null }),
+      sorted.length > 0 && myCountry ? q(supabase.from('clubs').select('id').eq('country', myCountry), 'country accounts') : Promise.resolve({ data: null }),
+      sorted.length > 0 && myVenue ? q(supabase.from('entries').select('orgId, dist').eq('courseName', myVenue), 'venue entries') : Promise.resolve({ data: null }),
+      isClubAcct ? q(supabase.from('clubs').select('id').eq('accountType', 'club'), 'venue accounts') : Promise.resolve({ data: null }),
+      weeklyP,
+    ]);
+    if (stale()) return;
+
+    const allEntries = allRes.data;
+
+    // Global / country / venue / age-group / handicap-group rank
     if (allEntries && sorted.length > 0) {
       const myBest = Number(sorted[0].dist);
       const bestPerClub = {};
@@ -1827,121 +1881,64 @@ export default function DashboardPage() {
       setTotalClubs(allBests.length);
       setGlobalAvgBest(avg(allBests));
 
-      // Country rank — same "best drive per account" comparison as global rank,
-      // narrowed to accounts registered in the same country as this player.
-      // Country lives on the account (clubs table), not on individual entries,
-      // so this is a second lightweight query filtered at the DB level.
-      const myCountry = freshClub?.country || clubData.country;
-      if (myCountry) {
-        const { data: countryOrgs } = await supabase.from('clubs').select('id').eq('country', myCountry);
-        const countryIds = new Set((countryOrgs || []).map((o) => o.id));
-        countryIds.add(clubData.id); // guard in case this account's own row lags the query above
+      if (myCountry && countryRes.data) {
+        const countryIds = new Set(countryRes.data.map((o) => o.id));
+        countryIds.add(clubData.id); // guard in case this account's own row lags the query
         const countryBests = Object.entries(bestPerClub).filter(([id]) => countryIds.has(id));
         const countryBeatenBy = countryBests.filter(([id, d]) => id !== clubData.id && d > myBest).length;
         setCountryRank(countryBeatenBy + 1);
         setCountryTotal(countryBests.length);
       }
 
-      // Venue rank — where does this player's best drive rank among everyone
-      // who's submitted at that same registered venue? Based on `courseName`
-      // on the entry itself (set from the venue dropdown at submission time),
-      // not on the account's own venue — a player can submit from many venues.
-      const myVenue = sorted[0]?.courseName;
-      if (myVenue) {
-        const { data: venueEntries } = await supabase.from('entries').select('orgId, dist').eq('courseName', myVenue);
-        if (venueEntries) {
-          const bestPerVenueAccount = {};
-          venueEntries.forEach((e) => {
-            const d = Number(e.dist);
-            if (!bestPerVenueAccount[e.orgId] || d > bestPerVenueAccount[e.orgId]) bestPerVenueAccount[e.orgId] = d;
-          });
-          const venueBeatenBy = Object.entries(bestPerVenueAccount).filter(([id, d]) => id !== clubData.id && d > myBest).length;
-          setMyVenueRank(venueBeatenBy + 1);
-          setMyVenueTotal(Object.keys(bestPerVenueAccount).length);
-          setMyVenueName(myVenue);
-        }
+      if (myVenue && venueRes.data) {
+        const bestPerVenueAccount = {};
+        venueRes.data.forEach((e) => {
+          const d = Number(e.dist);
+          if (!bestPerVenueAccount[e.orgId] || d > bestPerVenueAccount[e.orgId]) bestPerVenueAccount[e.orgId] = d;
+        });
+        const venueBeatenBy = Object.entries(bestPerVenueAccount).filter(([id, d]) => id !== clubData.id && d > myBest).length;
+        setMyVenueRank(venueBeatenBy + 1);
+        setMyVenueTotal(Object.keys(bestPerVenueAccount).length);
+        setMyVenueName(myVenue);
       }
 
-      // Age Group / Handicap Group rank — same "best drive per account"
-      // comparison as country/venue rank, but narrowed to accounts whose
-      // *most recent* age/hcp falls in the same band as this player's. Bands
-      // are much narrower than the six main categories, so the pool is
-      // smaller and the rank is both more attainable and more likely to
-      // move next time this player (or a peer) submits — the point of
-      // showing it at all. Individual/simulator accounts only: a club
-      // account logs drives for many different players, so "their" age or
-      // handicap band doesn't mean anything.
-      if ((freshClub?.accountType || clubData.accountType) !== 'club' && mostRecent) {
-        const myAgeBand = getBand(mostRecent.age, AGE_BANDS);
-        const myHcpBand = getBand(mostRecent.hcp, HCP_BANDS);
-
-        // allEntries has no date column, so "most recent per account" isn't
-        // available here — instead, band every entry independently and let
-        // an account's *best drive within the band* stand for them, same
-        // approach as country/venue rank use above.
-        if (myAgeBand) {
-          const inBand = (allEntries || []).filter((e) => {
-            const b = getBand(e.age, AGE_BANDS);
-            return b && b.label === myAgeBand.label;
-          });
+      // Age Group / Handicap Group rank — individual/simulator accounts only
+      if (!isClubAcct && mostRecent) {
+        const bandRank = (value, bands, field, setRankFn, setTotalFn, setLabelFn) => {
+          const myBand = getBand(value, bands);
+          if (!myBand) return;
           const bestPerAccount = {};
-          inBand.forEach((e) => {
+          allEntries.forEach((e) => {
+            const b = getBand(e[field], bands);
+            if (!b || b.label !== myBand.label) return;
             const d = Number(e.dist);
             if (!bestPerAccount[e.orgId] || d > bestPerAccount[e.orgId]) bestPerAccount[e.orgId] = d;
           });
           const accounts = Object.entries(bestPerAccount);
           if (accounts.length >= MIN_BAND_SIZE) {
-            const beatenBy = accounts.filter(([id, d]) => id !== clubData.id && d > myBest).length;
-            setAgeGroupRank(beatenBy + 1);
-            setAgeGroupTotal(accounts.length);
-            setAgeGroupLabel(myAgeBand.label);
+            const beaten = accounts.filter(([id, d]) => id !== clubData.id && d > myBest).length;
+            setRankFn(beaten + 1);
+            setTotalFn(accounts.length);
+            setLabelFn(myBand.label);
           }
-        }
-
-        if (myHcpBand) {
-          const inBand = (allEntries || []).filter((e) => {
-            const b = getBand(e.hcp, HCP_BANDS);
-            return b && b.label === myHcpBand.label;
-          });
-          const bestPerAccount = {};
-          inBand.forEach((e) => {
-            const d = Number(e.dist);
-            if (!bestPerAccount[e.orgId] || d > bestPerAccount[e.orgId]) bestPerAccount[e.orgId] = d;
-          });
-          const accounts = Object.entries(bestPerAccount);
-          if (accounts.length >= MIN_BAND_SIZE) {
-            const beatenBy = accounts.filter(([id, d]) => id !== clubData.id && d > myBest).length;
-            setHcpGroupRank(beatenBy + 1);
-            setHcpGroupTotal(accounts.length);
-            setHcpGroupLabel(myHcpBand.label);
-          }
-        }
+        };
+        bandRank(mostRecent.age, AGE_BANDS, 'age', setAgeGroupRank, setAgeGroupTotal, setAgeGroupLabel);
+        bandRank(mostRecent.hcp, HCP_BANDS, 'hcp', setHcpGroupRank, setHcpGroupTotal, setHcpGroupLabel);
       }
     }
 
-    // ——— Venue global composite rank (club accounts only) ———
-    // A venue's raw longest drive is really just the longest drive by whichever
-    // one player happened to submit through them — it doesn't say much about the
-    // venue itself, and it can't be compared apples-to-apples across categories
-    // with very different typical distances. So instead: rank all venues within
-    // each category, turn that into a percentile, then average the percentiles
-    // across whichever categories the venue actually has data in. A minimum
-    // drive count per category keeps one fluke submission from swinging things.
-    if ((freshClub?.accountType || clubData.accountType) === 'club') {
+    // Venue global composite rank (club accounts only) — see the note on how
+    // this is built: per-category percentile, averaged across categories.
+    if (isClubAcct && allEntries && venueRowsRes.data) {
       const MIN_DRIVES_PER_CATEGORY = 3;
       const CATEGORY_KEYS = ['male_open', 'male_high_hcp', 'female_open', 'female_high_hcp', 'senior', 'youth'];
-
-      const { data: venueRows } = await supabase.from('clubs').select('id').eq('accountType', 'club');
-      const venueIds = new Set((venueRows || []).map((v) => v.id));
-
-      const { data: entriesForVenues } = await supabase.from('entries').select('orgId, dist, age, hcp, gender');
-      const venueEntries = (entriesForVenues || []).filter((e) => venueIds.has(e.orgId));
+      const venueIds = new Set(venueRowsRes.data.map((v) => v.id));
+      const venueSideEntries = allEntries.filter((e) => venueIds.has(e.orgId));
 
       const perCategory = {};
       CATEGORY_KEYS.forEach((key) => { perCategory[key] = {}; });
-      venueEntries.forEach((e) => {
-        const cat = getCategory(e);
-        const bucket = perCategory[cat];
+      venueSideEntries.forEach((e) => {
+        const bucket = perCategory[getCategory(e)];
         if (!bucket) return;
         const d = Number(e.dist);
         if (!bucket[e.orgId]) bucket[e.orgId] = { best: d, count: 1 };
@@ -1951,8 +1948,6 @@ export default function DashboardPage() {
         }
       });
 
-      // Per category: rank eligible venues by best drive, convert rank -> percentile
-      // (lower % = better, matching the "Top X%" convention used elsewhere).
       const venuePercentiles = {};
       CATEGORY_KEYS.forEach((key) => {
         const eligible = Object.entries(perCategory[key]).filter(([, v]) => v.count >= MIN_DRIVES_PER_CATEGORY);
@@ -1961,9 +1956,8 @@ export default function DashboardPage() {
         eligible
           .sort((a, b) => b[1].best - a[1].best)
           .forEach(([orgId], idx) => {
-            const catPercentile = ((idx + 1) / n) * 100;
             if (!venuePercentiles[orgId]) venuePercentiles[orgId] = [];
-            venuePercentiles[orgId].push(catPercentile);
+            venuePercentiles[orgId].push(((idx + 1) / n) * 100);
           });
       });
 
@@ -1971,7 +1965,6 @@ export default function DashboardPage() {
       Object.entries(venuePercentiles).forEach(([orgId, arr]) => {
         composite[orgId] = arr.reduce((s, v) => s + v, 0) / arr.length;
       });
-
       const compositeRanked = Object.entries(composite).sort((a, b) => a[1] - b[1]);
       const myIndex = compositeRanked.findIndex(([orgId]) => orgId === clubData.id);
 
@@ -1981,7 +1974,6 @@ export default function DashboardPage() {
         setVenueScorePercentile(Math.round(composite[clubData.id]));
         setVenueCategoriesCounted(venuePercentiles[clubData.id].length);
       } else {
-        // Not enough qualifying drives yet in any category to be ranked
         setVenueRank(null);
         setVenueScorePercentile(null);
         setVenueCategoriesCounted(0);
@@ -1989,48 +1981,26 @@ export default function DashboardPage() {
     }
 
     // ——— Weekly leaderboard, split by category, Monday-start week ———
-    const weekStart = getWeekStart();
-    const weekEnd = getWeekEnd(weekStart);
+    if (weekly.failed) return; // leave the weekly section out rather than show a wrong "no drives" state
+    const weeklyAllEntries = weekly.rows;
+    const weeklyOrgMap = new Map(weekly.orgs.map((o) => [o.id, o]));
 
-    const myWeeklyEntries = (clubEntries || [])
+    const myWeeklyEntries = clubEntries
       .filter((e) => {
         const t = new Date(e.date).getTime();
         return t >= weekStart.getTime() && t < weekEnd.getTime();
       })
       .sort((a, b) => Number(b.dist) - Number(a.dist));
 
-    // Always fetch this week's platform-wide entries — the leaderboard needs to
-    // show live competition even when the current user hasn't submitted yet.
-    const { data: weeklyAllEntries } = await supabase
-      .from('entries')
-      .select('orgId, dist, age, hcp, gender, date, player, club')
-      .gte('date', weekStart.toISOString())
-      .lt('date', weekEnd.toISOString());
-
-    // Org lookup (avatar, country, venue name) for whichever accounts show up
-    // in this week's entries — needed by both the club/venue category-scroll
-    // view and the individual player's single-category card, since both now
-    // render entries through the same homepage-style WeeklyCategoryCard.
-    const weeklyOrgIds = [...new Set((weeklyAllEntries || []).map((e) => e.orgId))];
-    const { data: weeklyOrgs } = weeklyOrgIds.length
-      ? await supabase.from('clubs').select('id, courseName, fullName, avatarUrl, country').in('id', weeklyOrgIds)
-      : { data: [] };
-    const weeklyOrgMap = new Map((weeklyOrgs || []).map((o) => [o.id, o]));
-
-    // For club/venue accounts, the weekly leaderboard shows every category at
-    // once (matching the homepage's widget) instead of just the club's own
-    // single best category — a club logs drives on behalf of many different
-    // players across many categories, so "my one category" doesn't fit them.
-    if (clubData.accountType === 'club') {
+    if (isClubAcct) {
       const CATEGORY_KEYS = ['male_open', 'male_high_hcp', 'female_open', 'female_high_hcp', 'youth', 'senior'];
-      const categoryLeaders = CATEGORY_KEYS.map((key) => ({
+      setWeeklyCategoryLeaders(CATEGORY_KEYS.map((key) => ({
         key,
         label: getCategoryLabel(key),
-        // One row per player (best drive that week), so the same player
-        // can't fill two of the three places. A venue logs drives for many
-        // players under one orgId, so the key is orgId + player name.
+        // One row per player (best drive that week). A venue logs drives for
+        // many players under one orgId, so the key is orgId + player name.
         top3: Object.values(
-          (weeklyAllEntries || [])
+          weeklyAllEntries
             .filter((e) => getCategory(e) === key)
             .reduce((best, e) => {
               const k = `${e.orgId}|${String(e.player || '').trim().toLowerCase()}`;
@@ -2041,36 +2011,26 @@ export default function DashboardPage() {
           .sort((a, b) => Number(b.dist) - Number(a.dist))
           .slice(0, 3)
           .map((e) => ({ ...e, org: weeklyOrgMap.get(e.orgId) })),
-      }));
-      setWeeklyCategoryLeaders(categoryLeaders);
+      })));
     }
 
-    if (myWeeklyEntries.length === 0) {
-      // Not submitted yet this week. Use the player's known category from
-      // their most recent entry (any week) so the widget still shows their
-      // real category — e.g. a low-handicap 30-year-old should read "Men
-      // (Open)" even before this week's first submission, not "All
-      // categories". Only genuinely new accounts with zero entries ever
-      // fall back to showing the platform-wide field across every category.
-      const knownCategory = mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(clubData);
-
-      const bestEntryPerClub = {};
-      (weeklyAllEntries || []).forEach((e) => {
-        if (knownCategory && getCategory(e) !== knownCategory) return;
+    const bestPerAccountFor = (category) => {
+      const best = {};
+      weeklyAllEntries.forEach((e) => {
+        if (category && getCategory(e) !== category) return;
         const d = Number(e.dist);
-        if (!bestEntryPerClub[e.orgId] || d > Number(bestEntryPerClub[e.orgId].dist)) {
-          bestEntryPerClub[e.orgId] = e;
-        }
+        if (!best[e.orgId] || d > Number(best[e.orgId].dist)) best[e.orgId] = e;
       });
-      const ranked = Object.values(bestEntryPerClub).sort((a, b) => Number(b.dist) - Number(a.dist));
+      return Object.values(best).sort((a, b) => Number(b.dist) - Number(a.dist));
+    };
 
+    if (myWeeklyEntries.length === 0) {
+      // Not submitted yet this week: use their known category (most recent
+      // entry, else profile) so the widget still reads correctly.
+      const knownCategory = mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(clubData);
+      const ranked = bestPerAccountFor(knownCategory);
       setWeeklyData({
-        weekStart,
-        weekEnd,
-        hasSubmitted: false,
-        category: knownCategory,
-        myBest: null,
-        rank: null,
+        weekStart, weekEnd, hasSubmitted: false, category: knownCategory, myBest: null, rank: null,
         total: ranked.length,
         top5: ranked.slice(0, 5).map((e) => ({ ...e, org: weeklyOrgMap.get(e.orgId) })),
         clubId: clubData.id,
@@ -2078,34 +2038,16 @@ export default function DashboardPage() {
     } else {
       const myBestEntry = myWeeklyEntries[0];
       const category = getCategory(myBestEntry);
-
-      // Best entry per club, within this category, for the week
-      const bestEntryPerClub = {};
-      (weeklyAllEntries || []).forEach((e) => {
-        if (getCategory(e) !== category) return;
-        const d = Number(e.dist);
-        if (!bestEntryPerClub[e.orgId] || d > Number(bestEntryPerClub[e.orgId].dist)) {
-          bestEntryPerClub[e.orgId] = e;
-        }
-      });
-
-      const ranked = Object.values(bestEntryPerClub).sort((a, b) => Number(b.dist) - Number(a.dist));
+      const ranked = bestPerAccountFor(category);
       const myIndex = ranked.findIndex((e) => e.orgId === clubData.id);
-
       setWeeklyData({
-        weekStart,
-        weekEnd,
-        hasSubmitted: true,
-        category,
-        myBest: Number(myBestEntry.dist),
+        weekStart, weekEnd, hasSubmitted: true, category, myBest: Number(myBestEntry.dist),
         rank: myIndex >= 0 ? myIndex + 1 : ranked.length + 1,
         total: ranked.length,
         top5: ranked.slice(0, 5).map((e) => ({ ...e, org: weeklyOrgMap.get(e.orgId) })),
         clubId: clubData.id,
       });
     }
-
-    setLoading(false);
   };
 
   const handleAvatarUploaded = (avatarUrl) => {
@@ -2326,6 +2268,10 @@ export default function DashboardPage() {
             <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
           </div>
         </div>
+
+        {loadWarning && (
+          <div role="status" style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.35)', color: '#fca5a5', borderRadius: 8, padding: '0.7rem 1rem', fontSize: '0.82rem' }}>{loadWarning}</div>
+        )}
 
         {/* Knockout events — venue accounts only. Deliberately first: this is a
             headline feature, so it should be the first thing a venue sees. */}

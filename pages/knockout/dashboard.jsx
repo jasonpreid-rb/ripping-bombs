@@ -5,6 +5,7 @@ import Head from 'next/head';
 import { supabase } from '../../lib/supabaseClient';
 import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../../lib/constants';
 import { Card, Btn } from '../../components/UI';
+import VenueBanner, { useVenueBrand } from '../../components/VenueBanner';
 
 const KEY = 'ko_session';
 // Admin page for one event: pages/knockout/manage/[id].jsx
@@ -32,6 +33,7 @@ async function api(path, { method = 'GET', body, token } = {}) {
 export default function KnockoutDashboard() {
   const [token, setToken] = useState(null);
   const [org, setOrg] = useState(null);
+  const brand = useVenueBrand(org?.id);
   const [events, setEvents] = useState([]);
   const [ready, setReady] = useState(false);
   const [login, setLogin] = useState({ email: '', password: '' });
@@ -169,6 +171,7 @@ console.log('[Knockout auth check]', {
           </Card>
         ) : (
           <>
+            <VenueBanner brand={brand} name={org?.name} sub={org?.location} />
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontFamily: SANS, fontSize: 13, color: MUT, margin: '6px 0 18px' }}>
               <span>Signed in as <b style={{ color: TXT }}>{org?.name}</b></span>
               <a onClick={signOut} style={{ color: ORG, cursor: 'pointer' }}>Sign out</a>

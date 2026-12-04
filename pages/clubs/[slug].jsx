@@ -94,6 +94,13 @@ function resizeToJpeg(file) {
   });
 }
 
+// Rejects if a request stalls, so an upload can never sit on "Saving…" forever.
+function withTimeout(promise, ms, label) {
+  let t;
+  const timeout = new Promise((_, reject) => { t = setTimeout(() => reject(new Error(`${label} timed out`)), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
+}
+
 // True when the signed-in club account (localStorage `rb_club`) is this page's org.
 function isSignedInOwner(orgId) {
   try {
@@ -350,18 +357,19 @@ function HeaderPanel({ org, headerUrl, onChange }) {
     if (file.size > HEADER_MAX_FILE_MB * 1024 * 1024) { setMsg({ ok: false, text: `That file is over ${HEADER_MAX_FILE_MB} MB. Choose a smaller image.` }); return; }
     setBusy(true); setMsg(null);
     try {
-      const blob = await resizeToJpeg(file);
+      const blob = await withTimeout(resizeToJpeg(file), 15000, 'Resize');
       // New filename each time: the bucket only needs insert (no overwrite),
       // and the long cache is safe because a file's URL never changes.
       const path = `${org.id}/header-${Date.now()}.jpg`;
-      const { error: upErr } = await supabase.storage.from(HEADER_BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+      const { error: upErr } = await withTimeout(supabase.storage.from(HEADER_BUCKET).upload(path, blob, { contentType: 'image/jpeg', cacheControl: '31536000' }), 45000, 'Upload');
       if (upErr) throw upErr;
       const { data } = supabase.storage.from(HEADER_BUCKET).getPublicUrl(path);
-      await saveUrl(data.publicUrl);
-      onChange(url);
+      await withTimeout(saveUrl(data.publicUrl), 20000, 'Save');
+      onChange(data.publicUrl);
       setMsg({ ok: true, text: 'Header saved. It is live on your page.' });
     } catch (err) {
-      setMsg({ ok: false, text: "The header didn't save. Check your connection and try again." });
+      console.error('[header upload]', err);
+      setMsg({ ok: false, text: /timed out/i.test(err?.message || '') ? 'The upload timed out. Try again, or use a smaller image.' : "The header didn't save. Check your connection and try again." });
     } finally {
       setBusy(false);
     }
