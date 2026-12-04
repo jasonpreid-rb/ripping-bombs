@@ -1695,7 +1695,7 @@ function VenueQuickActions({ club, onSetLink }) {
       {/* 1. Venue's own leaderboard */}
       <div style={card}>
         <div>
-          <div style={title}>🏆 Your Leaderboard</div>
+          <div style={title}>Your Leaderboard</div>
           <p style={sub}>The public page for {club?.courseName || 'your venue'}.</p>
         </div>
         {leaderboardPath ? (
@@ -1708,7 +1708,7 @@ function VenueQuickActions({ club, onSetLink }) {
       {/* 2. Manage knockout events */}
       <div style={card}>
         <div>
-          <div style={title}>⚔️ Knockout Events</div>
+          <div style={title}>Knockout Events</div>
           <p style={sub}>
             Run head-to-head longest drive competitions at your venue.{' '}
             <a href="/knockout-setup-guide" target="_blank" rel="noopener noreferrer" style={{ color: MUT, textDecoration: 'underline', whiteSpace: 'nowrap' }}>See how it works</a>
@@ -1720,7 +1720,7 @@ function VenueQuickActions({ club, onSetLink }) {
       {/* 3. TV display / share link */}
       <div style={card}>
         <div>
-          <div style={title}>📺 TV Display &amp; Share</div>
+          <div style={title}>TV Display &amp; Share</div>
           <p style={sub}>Your live leaderboard link for a screen at the venue, or to share.</p>
         </div>
         {displayUrl ? (
