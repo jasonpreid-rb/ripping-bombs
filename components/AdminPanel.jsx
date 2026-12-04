@@ -6,7 +6,7 @@ import { Btn, Pill, BadgePill, countryFlag } from './UI';
 import { sendApprovalEmail, sendRegistrationNotification } from '../lib/email';
 import { supabase } from '../lib/supabaseClient';
 
-const TABS = ['Overview', 'Approvals', 'Clubs', 'Drives', 'Founding', 'Danger'];
+const TABS = ['Overview', 'Approvals', 'Clubs', 'Drives', 'Founding', 'Knockout', 'Danger'];
 const FOUNDING_LIMIT = 50;
 
 // ── small helpers ────────────────────────────────────────────────────────────
@@ -523,6 +523,100 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
 }
 
 // ── main component ───────────────────────────────────────────────────────────
+// ── Knockout events: approve leaderboard publishing ──────────────────────────
+// Talks to /api/knockout/admin-events and /api/knockout/set-publish, which need the
+// KNOCKOUT_ADMIN_TOKEN. The token is typed in here and kept only for this browser session.
+function KnockoutTab({ toast }) {
+  const [token, setToken]   = useState('');
+  const [input, setInput]   = useState('');
+  const [events, setEvents] = useState(null);
+  const [error, setError]   = useState('');
+  const [busy, setBusy]     = useState(null);
+
+  const call = useCallback(async (path, opts, t) => {
+    const res = await fetch(`/api/knockout/${path}`, { ...opts, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${t}` } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = new Error(data.error || 'Something went wrong'); e.status = res.status; throw e; }
+    return data;
+  }, []);
+
+  const load = useCallback(async (t) => {
+    setError('');
+    try {
+      const out = await call('admin-events', {}, t);
+      setEvents(out.events);
+      setToken(t);
+      try { sessionStorage.setItem('ko_admin_token', t); } catch (e) { /* storage unavailable */ }
+    } catch (e) {
+      if (e.status === 401) {
+        try { sessionStorage.removeItem('ko_admin_token'); } catch (err) { /* ignore */ }
+        setToken(''); setEvents(null);
+        setError('That admin token was not accepted.');
+      } else setError(e.message);
+    }
+  }, [call]);
+
+  useEffect(() => {
+    let t = '';
+    try { t = sessionStorage.getItem('ko_admin_token') || ''; } catch (e) { /* ignore */ }
+    if (t) load(t);
+  }, [load]);
+
+  const toggle = async (ev) => {
+    if (ev.cv_publish && !window.confirm(`Switch publishing off for "${ev.name}"? Its ${ev.published} result(s) will be removed from the main leaderboards (switching it on again restores them).`)) return;
+    setBusy(ev.id);
+    try {
+      const out = await call('set-publish', { method: 'POST', body: JSON.stringify({ eventId: ev.id, publish: !ev.cv_publish }) }, token);
+      if (out.cv_publish) toast(out.leaderboard?.error || `Publishing on. ${out.leaderboard?.published ?? 0} result(s) published`);
+      else toast(`Publishing off. ${out.withdrawn || 0} result(s) withdrawn`);
+      await load(token);
+    } catch (e) { toast(e.message); }
+    setBusy(null);
+  };
+
+  const field = { background: BG3, color: TXT, fontFamily: SANS, fontSize: 13, border: `1px solid ${BDR}`, padding: '8px 10px', minWidth: 260 };
+
+  return (
+    <div>
+      <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1, marginBottom:4 }}>Knockout Events</div>
+      <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:18 }}>
+        Approve an event and its finished results are published to the main leaderboards (marked CV). Switching it off withdraws them.
+      </div>
+
+      {!token && (
+        <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center' }}>
+          <input type="password" autoComplete="off" placeholder="Knockout admin token" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key === 'Enter' && input && load(input.trim())} style={field} />
+          <Btn variant="approve" small onClick={() => input && load(input.trim())}>Unlock</Btn>
+        </div>
+      )}
+      {error && <div style={{ fontFamily:SANS, fontSize:12, color:'#f87171', marginTop:10 }}>{error}</div>}
+
+      {token && events && (
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {!events.length && <div style={{ fontFamily:SANS, fontSize:13, color:MUT }}>No knockout events yet.</div>}
+          {events.map(ev => (
+            <div key={ev.id} style={{ background:BG2, border:`1px solid ${ev.cv_publish ? 'rgba(74,222,128,0.35)' : BDR}`, padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap' }}>
+              <div style={{ minWidth:200, flex:'1 1 260px' }}>
+                <div style={{ fontFamily:SANS, fontSize:14, fontWeight:700, color:TXT }}>{ev.name}</div>
+                <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginTop:3 }}>
+                  {ev.venue || 'No venue'} · {ev.status} · {ev.published} result{ev.published === 1 ? '' : 's'} on leaderboards
+                </div>
+                <a href={`/k/${ev.slug}`} target="_blank" rel="noreferrer" style={{ fontFamily:SANS, fontSize:11, color:ORG }}>/k/{ev.slug}</a>
+              </div>
+              <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                <span style={{ fontFamily:SANS, fontSize:11, fontWeight:700, color: ev.cv_publish ? '#4ade80' : '#f59e0b' }}>{ev.cv_publish ? 'PUBLISHING ON' : 'AWAITING APPROVAL'}</span>
+                {ev.cv_publish
+                  ? <Btn variant="danger" small onClick={() => busy === null && toggle(ev)}>{busy === ev.id ? 'Working…' : 'Switch off'}</Btn>
+                  : <Btn variant="approve" small onClick={() => busy === null && toggle(ev)}>{busy === ev.id ? 'Working…' : 'Approve publishing'}</Btn>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, onClose, cvt, unitLbl, onImpersonate }) {
   const [tab, setTab]       = useState('Overview');
   const [selOrg, setSelOrg] = useState(null);
@@ -772,6 +866,11 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
         {/* ── FOUNDING ── */}
         {tab==='Founding'&&(
           <FoundingTab toast={toast} />
+        )}
+
+        {/* ── KNOCKOUT ── */}
+        {tab==='Knockout'&&(
+          <KnockoutTab toast={toast} />
         )}
 
         {/* ── DANGER ── */}

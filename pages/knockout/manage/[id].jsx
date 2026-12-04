@@ -50,6 +50,103 @@ function MatchRow({ m, nameOf, n, unit, busy, onSave }) {
   );
 }
 
+// Works out the podium from a category's knockout matches. Returns null when there is no finished final.
+function podiumOf(ms) {
+  const isThird = (m) => /third|3rd|bronze/i.test(m.round_name || '');
+  const ko = ms.filter((m) => m.stage !== 'pool' && m.player_a && m.player_b);
+  const main = ko.filter((m) => !isThird(m));
+  if (!main.length) return null;
+  const top = Math.max(...main.map((m) => m.round));
+  const final = main.filter((m) => m.round === top).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0))[0];
+  if (!final || final.status !== 'complete' || !final.winner) return null;
+  const other = (m) => (m.winner === m.player_a ? m.player_b : m.player_a);
+  const score = (m, id) => (id === m.player_a ? m.score_a : m.score_b);
+  let thirds = [];
+  const playoff = ko.find((m) => isThird(m) && m.status === 'complete' && m.winner);
+  if (playoff) thirds = [playoff.winner];
+  else thirds = main.filter((m) => m.round === top - 1 && m.status === 'complete' && m.winner).map(other);
+  return { first: final.winner, second: other(final), thirds, finalScores: { first: score(final, final.winner), second: score(final, other(final)) }, rounds: main };
+}
+
+function Celebration({ cat, ms, nameOf, unit, link, onCopy }) {
+  const p = podiumOf(ms);
+  const k = `ko_celebrated_${cat.id}`;
+  const [burst, setBurst] = useState(false);
+  useEffect(() => {
+    try {
+      if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); setBurst(true); const t = setTimeout(() => setBurst(false), 4500); return () => clearTimeout(t); }
+    } catch { /* storage unavailable: skip the confetti */ }
+    return undefined;
+  }, [k]);
+
+  if (!p) return <div style={{ ...txt, margin: '14px 0', color: ORG }}>🏆 {cat.name} is complete.</div>;
+
+  const steps = [
+    { place: 2, names: [p.second], h: 84, color: '#c9ccd1', delay: '.35s' },
+    { place: 1, names: [p.first], h: 120, color: '#ffd24a', delay: '.6s' },
+    { place: 3, names: p.thirds, h: 62, color: '#cd7f32', delay: '.1s' },
+  ].filter((s) => s.names.length);
+  const rounds = [...new Set(p.rounds.map((m) => m.round))].sort((a, b) => a - b);
+  const confetti = Array.from({ length: 22 }, (_, i) => ({ left: (i * 37) % 100, delay: ((i * 13) % 10) / 10, dur: 2.2 + ((i * 7) % 10) / 10, color: ['#FF0090', '#ffd24a', '#ffffff', '#7dd3fc'][i % 4] }));
+
+  return (
+    <div className="ko-cele" style={{ position: 'relative', overflow: 'hidden', margin: '16px 0 6px', border: `1px solid ${ORG}`, borderRadius: 12, padding: '22px 16px 18px', background: `linear-gradient(160deg, rgba(255,0,144,0.20), ${BG3} 60%)`, textAlign: 'center' }}>
+      <style>{`
+        @keyframes ko-pop { 0% { opacity: 0; transform: scale(.7) translateY(10px); } 60% { transform: scale(1.06); } 100% { opacity: 1; transform: none; } }
+        @keyframes ko-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+        @keyframes ko-fall { 0% { transform: translateY(-20px) rotate(0); opacity: 1; } 100% { transform: translateY(330px) rotate(540deg); opacity: 0; } }
+        .ko-cele .pop { animation: ko-pop .7s cubic-bezier(.2,.8,.2,1) both; }
+        .ko-cele .grow { transform-origin: bottom; animation: ko-grow .6s cubic-bezier(.2,.8,.2,1) both; }
+        .ko-cele .bit { position: absolute; top: 0; width: 7px; height: 12px; border-radius: 2px; animation: ko-fall linear both; pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) { .ko-cele .pop, .ko-cele .grow { animation: none; } .ko-cele .bit { display: none; } }
+      `}</style>
+      {burst && confetti.map((c, i) => <span key={i} className="bit" style={{ left: `${c.left}%`, background: c.color, animationDelay: `${c.delay}s`, animationDuration: `${c.dur}s` }} />)}
+
+      <div className="pop" style={{ fontSize: 40, lineHeight: 1 }}>🏆</div>
+      <div className="pop" style={{ fontFamily: SANS, fontSize: 11, letterSpacing: 3, color: ORG, margin: '8px 0 2px', animationDelay: '.1s' }}>{cat.name.toUpperCase()} CHAMPION</div>
+      <div className="pop" style={{ fontFamily: DISP, fontSize: 'clamp(30px, 8vw, 44px)', color: TXT, lineHeight: 1.05, animationDelay: '.2s' }}>{nameOf(p.first)}</div>
+      {p.finalScores.first != null && <div className="pop" style={{ ...txt, marginTop: 4, animationDelay: '.3s' }}>Won the final {p.finalScores.first}{p.finalScores.second != null ? ` – ${p.finalScores.second}` : ''} {unit}</div>}
+
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 8, margin: '22px auto 4px', maxWidth: 460 }}>
+        {steps.map((s) => (
+          <div key={s.place} style={{ flex: 1, minWidth: 0 }}>
+            <div className="pop" style={{ animationDelay: s.delay, fontFamily: SANS, fontSize: 13, color: TXT, fontWeight: s.place === 1 ? 700 : 400, padding: '0 2px 6px', overflowWrap: 'anywhere' }}>{s.names.map(nameOf).join(' & ')}</div>
+            <div className="grow" style={{ animationDelay: s.delay, height: s.h, background: `linear-gradient(180deg, ${s.color}, ${s.color}99)`, borderRadius: '8px 8px 0 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 8, fontFamily: DISP, fontSize: 30, color: '#111' }}>{s.place}</div>
+          </div>
+        ))}
+      </div>
+      {p.thirds.length > 1 && <div style={{ ...txt, fontSize: 11 }}>Joint 3rd: both losing semi-finalists</div>}
+
+      <div style={{ ...lbl, textAlign: 'left', margin: '22px 0 8px' }}>Knockout bracket</div>
+      <div style={{ display: 'flex', gap: 14, overflowX: 'auto', textAlign: 'left', paddingBottom: 6 }}>
+        {rounds.map((r) => {
+          const col = p.rounds.filter((m) => m.round === r).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0));
+          return (
+            <div key={r} style={{ minWidth: 170, flex: '1 0 170px', display: 'flex', flexDirection: 'column', justifyContent: 'space-around', gap: 8 }}>
+              <div style={{ ...txt, fontSize: 11, textTransform: 'uppercase', letterSpacing: 1 }}>{col[0].round_name || `Round ${r}`}</div>
+              {col.map((m) => (
+                <div key={m.id || m.key} style={{ border: `1px solid ${BDR}`, borderRadius: 8, background: 'rgba(0,0,0,.22)' }}>
+                  {[['player_a', 'score_a'], ['player_b', 'score_b']].map(([pk, sk], i) => (
+                    <div key={pk} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 10px', borderTop: i ? `1px solid ${BDR}` : 'none', fontFamily: SANS, fontSize: 13, color: m.winner === m[pk] ? ORG : TXT, fontWeight: m.winner === m[pk] ? 700 : 400 }}>
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(m[pk])}</span>
+                      <span>{m[sk] ?? ''}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
+        <a href={link} target="_blank" rel="noreferrer" style={{ ...pill(true, true), marginLeft: 0, padding: '9px 18px', fontSize: 13, textDecoration: 'none' }}>View public page</a>
+        <button style={{ ...pill(true), marginLeft: 0, padding: '9px 18px', fontSize: 13 }} onClick={onCopy}>Copy share link</button>
+      </div>
+    </div>
+  );
+}
+
 export default function ManageEvent() {
   const { id } = useRouter().query;
   const [token, setToken] = useState(null);
@@ -78,7 +175,7 @@ export default function ManageEvent() {
     const lb = out.leaderboard;
     const parts = ['Result saved'];
     if (out.tieWarnings?.length) parts.push(`A tie was flagged in ${c.name}`);
-    if (out.status === 'complete') parts.push(out.champion ? `${c.name} is complete` : `${c.name} is complete`);
+    if (out.status === 'complete') parts.push(`🏆 ${c.name} is complete. The podium and bracket are below`);
     if (lb?.error) parts.push(lb.error); else if (lb?.skipped) parts.push(lb.skipped); else if (lb?.published != null) parts.push(`${lb.published} results published to the leaderboards`);
     setMsg({ t: parts.join('. '), ok: !lb?.error });
   }
@@ -124,6 +221,8 @@ export default function ManageEvent() {
                 <h2 style={{ ...head, fontSize: 20 }}>{c.name}</h2>
                 <span style={txt}>{approved} confirmed{c.max_players ? ` of ${c.max_players}` : ''} · {c.status === 'draft' ? 'not drawn' : c.status}</span>
               </div>
+
+              {c.status === 'complete' && <Celebration cat={c} ms={ms} nameOf={nameOf} unit={ev.distance_unit} link={link} onCopy={() => navigator.clipboard?.writeText(link).then(() => setMsg({ t: 'Link copied', ok: true }))} />}
 
               <div style={lbl}>Players{locked && ' (roster locked after the draw)'}</div>
               {!regs.length && <div style={{ ...txt, color: DIM }}>No sign-ups yet.</div>}

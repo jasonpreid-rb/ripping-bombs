@@ -35,19 +35,31 @@ export default function VenueBanner({ brand, name, sub, style }) {
   const header = headerOk ? safeImageUrl(brand?.headerUrl) : null;
   const logo = logoOk ? safeImageUrl(brand?.avatarUrl) : null;
   if (!header && !logo) return null;
-  const size = header ? 64 : 52;
+
+  const identity = (size, onImage) => (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+      {logo && <img src={logo} alt={name || 'Venue logo'} onError={() => setLogoOk(false)} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: 'rgba(14,14,14,0.55)', border: onImage ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}` }} />}
+      {(name || sub) && (
+        <div style={{ minWidth: 0 }}>
+          {name && <div style={{ fontFamily: DISP, fontSize: 22, color: TXT, lineHeight: 1.1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', textShadow: onImage ? '0 2px 12px rgba(0,0,0,0.7)' : 'none' }}>{name}</div>}
+          {sub && <div style={{ fontFamily: SANS, fontSize: 12, color: onImage ? 'rgba(255,255,255,0.88)' : MUT, marginTop: 2, textShadow: onImage ? '0 1px 8px rgba(0,0,0,0.7)' : 'none' }}>{sub}</div>}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div style={{ border: `1px solid ${BDR}`, borderRadius: 12, overflow: 'hidden', background: BG2, margin: '0 0 18px', ...style }}>
-      {header && <img src={header} alt="" onError={() => setHeaderOk(false)} style={{ display: 'block', width: '100%', height: 'clamp(110px, 24vw, 200px)', objectFit: 'cover' }} />}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: header ? '0 16px 14px' : '12px 16px', marginTop: header ? -size / 2 : 0 }}>
-        {logo && <img src={logo} alt={name || 'Venue logo'} onError={() => setLogoOk(false)} style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, background: BG2, border: `2px solid ${BG2}`, boxShadow: `0 0 0 1px ${BDR}` }} />}
-        {(name || sub) && (
-          <div style={{ minWidth: 0, paddingTop: header ? size / 2 : 0 }}>
-            {name && <div style={{ fontFamily: DISP, fontSize: 20, color: TXT, lineHeight: 1.15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>}
-            {sub && <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, marginTop: 2 }}>{sub}</div>}
-          </div>
-        )}
-      </div>
+      {header ? (
+        // The image fades into the card colour at the bottom, with the logo and name sitting on the fade.
+        <div style={{ position: 'relative', height: 'clamp(130px, 26vw, 220px)', background: BG2 }}>
+          <img src={header} alt="" onError={() => setHeaderOk(false)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: `linear-gradient(to bottom, rgba(0,0,0,0) 20%, rgba(0,0,0,0.35) 55%, ${BG2} 100%)` }} />
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '14px 16px' }}>{identity(60, true)}</div>
+        </div>
+      ) : (
+        <div style={{ padding: '12px 16px' }}>{identity(52, false)}</div>
+      )}
     </div>
   );
 }
