@@ -56,7 +56,7 @@ export default function VenueBanner({ brand, name, sub, style }) {
           <img src={header} alt="" onError={() => setHeaderOk(false)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           {/* Multiply fade: white leaves the photo untouched, the grey/card-colour stops darken it
               towards the card, so the colours of the image stay rich instead of going washed-out. */}
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, mixBlendMode: 'multiply', background: `linear-gradient(to bottom, #ffffff 0%, #ffffff 25%, #8c8c8c 62%, ${BG2} 100%)` }} />
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, mixBlendMode: 'multiply', background: `linear-gradient(to bottom, #ffffff 0%, #ffffff 12%, #9a9a9a 42%, #3c3c3c 72%, ${BG2} 100%)` }} />
           {/* Thin normal-blend layer on the last few pixels so the photo meets the card with no visible seam. */}
           <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '14%', background: `linear-gradient(to bottom, rgba(0,0,0,0), ${BG2})` }} />
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '14px 16px' }}>{identity(60, true)}</div>
