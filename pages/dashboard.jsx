@@ -1687,8 +1687,8 @@ function VenueQuickActions({ club, onSetLink }) {
   const card = { background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1rem 1.1rem', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 };
   const title = { fontSize: '0.95rem', fontWeight: 800, color: TXT };
   const sub = { margin: 0, fontSize: '0.78rem', color: MUT, lineHeight: 1.45 };
-  const primaryBtn = { display: 'block', textAlign: 'center', background: ORG, color: '#000', fontWeight: 800, fontSize: '0.88rem', padding: '0.7rem 1rem', borderRadius: 8, textDecoration: 'none', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap' };
-  const ghostBtn = { background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.55rem 0.9rem', borderRadius: 8, fontSize: '0.8rem', textDecoration: 'none', cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' };
+  const primaryBtn = { display: 'block', boxSizing: 'border-box', textAlign: 'center', background: ORG, color: '#000', fontWeight: 800, fontSize: '0.88rem', padding: '0.7rem 1rem', borderRadius: 8, textDecoration: 'none', border: `1px solid ${ORG}`, cursor: 'pointer', whiteSpace: 'nowrap' };
+  const ghostBtn = { boxSizing: 'border-box', background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.7rem 1rem', borderRadius: 8, fontSize: '0.88rem', textDecoration: 'none', cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' };
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.85rem' }}>
@@ -1709,12 +1709,12 @@ function VenueQuickActions({ club, onSetLink }) {
       <div style={card}>
         <div>
           <div style={title}>⚔️ Knockout Events</div>
-          <p style={sub}>Run head-to-head longest drive competitions at your venue.</p>
+          <p style={sub}>
+            Run head-to-head longest drive competitions at your venue.{' '}
+            <a href="/knockout-setup-guide" target="_blank" rel="noopener noreferrer" style={{ color: MUT, textDecoration: 'underline', whiteSpace: 'nowrap' }}>See how it works</a>
+          </p>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 'auto' }}>
-          <a href={KNOCKOUT_CREATE_PATH} style={primaryBtn}>Create / manage →</a>
-          <a href="/knockout-setup-guide" target="_blank" rel="noopener noreferrer" style={{ color: MUT, fontSize: '0.75rem', textAlign: 'center', textDecoration: 'underline' }}>See how it works</a>
-        </div>
+        <a href={KNOCKOUT_CREATE_PATH} style={{ ...primaryBtn, marginTop: 'auto' }}>Create / manage →</a>
       </div>
 
       {/* 3. TV display / share link */}
@@ -1727,7 +1727,7 @@ function VenueQuickActions({ club, onSetLink }) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 'auto' }}>
             <code style={{ fontSize: '0.74rem', color: TXT, background: 'rgba(255,255,255,0.06)', padding: '6px 8px', borderRadius: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayUrl}</code>
             <div style={{ display: 'flex', gap: 8 }}>
-              <a href={`https://${displayUrl}`} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, flex: 1, padding: '0.55rem 0.9rem', fontSize: '0.82rem' }}>Open</a>
+              <a href={`https://${displayUrl}`} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, flex: 1 }}>Open</a>
               <button onClick={handleCopy} style={{ ...ghostBtn, flex: 1, color: copied ? ORG : TXT, borderColor: copied ? ORG : BDR }}>{copied ? 'Copied!' : 'Copy link'}</button>
             </div>
           </div>
@@ -2290,15 +2290,14 @@ export default function DashboardPage() {
               </p>
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-            <a href="/leaderboard" target="_blank" rel="noopener noreferrer" className="db-leaderboard-link" style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none' }}>Global Leaderboard</a>
-            {club?.accountType === 'club' && (club?.customSlug || club?.courseName) && (
-              <a href={`/clubs/${club.customSlug || nameToSlug(club.courseName)}`} target="_blank" rel="noopener noreferrer" title={`${club.courseName || 'Venue'} Leaderboard`} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{club.courseName || 'Venue'} Leaderboard</a>
-            )}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+            <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
             {club?.accountType === 'club' && (
               <a href="/venue-qr" style={{ background: 'transparent', border: `1px solid ${ORG}`, color: ORG, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', fontWeight: 700 }}>Get QR Poster</a>
             )}
-            <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
+            {club?.accountType !== 'club' && (
+              <a href="/leaderboard" target="_blank" rel="noopener noreferrer" className="db-leaderboard-link" style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none' }}>Global Leaderboard</a>
+            )}
           </div>
         </div>
 
