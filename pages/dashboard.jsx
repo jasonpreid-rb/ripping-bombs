@@ -1186,7 +1186,7 @@ function VenueBadgeCard({ club }) {
 
   const badgeImgUrl = `https://www.rippingbombs.com/api/badge/${slug}`;
   const clubPageUrl = `https://www.rippingbombs.com/clubs/${slug}`;
-  const embedCode = `<a href="${clubPageUrl}" target="_blank" rel="noopener">\n  <img src="${badgeImgUrl}" alt="${(club?.courseName || 'Our venue')} Long Drive Leaderboard — Ripping Bombs" width="300" height="120" />\n</a>`;
+  const embedCode = `<a href="${clubPageUrl}" target="_blank" rel="noopener">\n  <img src="${badgeImgUrl}" alt="${(club?.courseName || 'Our venue')} Long Drive Leaderboard — Ripping Bombs" width="300" height="130" />\n</a>`;
 
   const handleCopy = async () => {
     try {
@@ -1217,7 +1217,7 @@ function VenueBadgeCard({ club }) {
           src={badgeImgUrl}
           alt={`${club?.courseName || 'Your venue'} leaderboard badge preview`}
           width={300}
-          height={120}
+          height={130}
           style={{ display: 'block', borderRadius: 8, border: `1px solid ${BDR}` }}
         />
       </div>
@@ -1652,6 +1652,89 @@ function ClubDistancesCard({ club, onSave }) {
 // Where the "Create knockout event" button sends venues (the knockout venue
 // dashboard, where events are created and listed).
 const KNOCKOUT_CREATE_PATH = '/knockout/dashboard';
+
+// The three things a venue comes here for, as obvious buttons at the very top:
+// 1) their own leaderboard, 2) managing knockout events, 3) their TV/share link.
+function VenueQuickActions({ club, onSetLink }) {
+  const [copied, setCopied] = useState(false);
+  const slug = club?.customSlug || nameToSlug(club?.courseName);
+  const leaderboardPath = slug ? `/clubs/${slug}` : null;
+  const displayUrl = club?.customSlug ? `rippingbombs.com/venue-display/${club.customSlug}` : null;
+
+  const handleCopy = async () => {
+    const text = `https://${displayUrl}`;
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch (err) {
+      console.error('Copy failed:', err);
+    }
+  };
+
+  const card = { background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1rem 1.1rem', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 };
+  const title = { fontSize: '0.95rem', fontWeight: 800, color: TXT };
+  const sub = { margin: 0, fontSize: '0.78rem', color: MUT, lineHeight: 1.45 };
+  const primaryBtn = { display: 'block', textAlign: 'center', background: ORG, color: '#000', fontWeight: 800, fontSize: '0.88rem', padding: '0.7rem 1rem', borderRadius: 8, textDecoration: 'none', border: 'none', cursor: 'pointer', whiteSpace: 'nowrap' };
+  const ghostBtn = { background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.55rem 0.9rem', borderRadius: 8, fontSize: '0.8rem', textDecoration: 'none', cursor: 'pointer', textAlign: 'center', whiteSpace: 'nowrap' };
+
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.85rem' }}>
+      {/* 1. Venue's own leaderboard */}
+      <div style={card}>
+        <div>
+          <div style={title}>🏆 Your Leaderboard</div>
+          <p style={sub}>The public page for {club?.courseName || 'your venue'}.</p>
+        </div>
+        {leaderboardPath ? (
+          <a href={leaderboardPath} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, marginTop: 'auto' }}>View leaderboard →</a>
+        ) : (
+          <button onClick={onSetLink} style={{ ...primaryBtn, marginTop: 'auto' }}>Set up your page</button>
+        )}
+      </div>
+
+      {/* 2. Manage knockout events */}
+      <div style={card}>
+        <div>
+          <div style={title}>⚔️ Knockout Events</div>
+          <p style={sub}>Create, run and manage your head-to-head competitions.</p>
+        </div>
+        <a href={KNOCKOUT_CREATE_PATH} style={{ ...primaryBtn, marginTop: 'auto' }}>Manage events →</a>
+      </div>
+
+      {/* 3. TV display / share link */}
+      <div style={card}>
+        <div>
+          <div style={title}>📺 TV Display &amp; Share</div>
+          <p style={sub}>Your live leaderboard link for a screen at the venue, or to share.</p>
+        </div>
+        {displayUrl ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 'auto' }}>
+            <code style={{ fontSize: '0.74rem', color: TXT, background: 'rgba(255,255,255,0.06)', padding: '6px 8px', borderRadius: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayUrl}</code>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <a href={`https://${displayUrl}`} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, flex: 1, padding: '0.55rem 0.9rem', fontSize: '0.82rem' }}>Open</a>
+              <button onClick={handleCopy} style={{ ...ghostBtn, flex: 1, color: copied ? ORG : TXT, borderColor: copied ? ORG : BDR }}>{copied ? 'Copied!' : 'Copy link'}</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={onSetLink} style={{ ...primaryBtn, marginTop: 'auto' }}>Set your custom link</button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 // Prominent call-to-action for the knockout competition feature. Venue
 // (club) accounts only — it sits at the top of the dashboard so the feature
@@ -2275,6 +2358,7 @@ export default function DashboardPage() {
 
         {/* Knockout events — venue accounts only. Deliberately first: this is a
             headline feature, so it should be the first thing a venue sees. */}
+        {club?.accountType === 'club' && <VenueQuickActions club={club} onSetLink={() => setShowModal(true)} />}
         {club?.accountType === 'club' && <KnockoutEventPromo />}
 
         {/* Event invites — individual/simulator accounts only */}

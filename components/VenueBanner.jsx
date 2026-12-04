@@ -51,10 +51,14 @@ export default function VenueBanner({ brand, name, sub, style }) {
   return (
     <div style={{ border: `1px solid ${BDR}`, borderRadius: 12, overflow: 'hidden', background: BG2, margin: '0 0 18px', ...style }}>
       {header ? (
-        // The image fades into the card colour at the bottom, with the logo and name sitting on the fade.
-        <div style={{ position: 'relative', height: 'clamp(130px, 26vw, 220px)', background: BG2 }}>
+        // The image fades into the card colour at the bottom (multiply blend), with the logo and name sitting on the fade.
+        <div style={{ position: 'relative', isolation: 'isolate', height: 'clamp(130px, 26vw, 220px)', background: BG2 }}>
           <img src={header} alt="" onError={() => setHeaderOk(false)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: `linear-gradient(to bottom, rgba(0,0,0,0) 20%, rgba(0,0,0,0.35) 55%, ${BG2} 100%)` }} />
+          {/* Multiply fade: white leaves the photo untouched, the grey/card-colour stops darken it
+              towards the card, so the colours of the image stay rich instead of going washed-out. */}
+          <div aria-hidden="true" style={{ position: 'absolute', inset: 0, mixBlendMode: 'multiply', background: `linear-gradient(to bottom, #ffffff 0%, #ffffff 25%, #8c8c8c 62%, ${BG2} 100%)` }} />
+          {/* Thin normal-blend layer on the last few pixels so the photo meets the card with no visible seam. */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '14%', background: `linear-gradient(to bottom, rgba(0,0,0,0), ${BG2})` }} />
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '14px 16px' }}>{identity(60, true)}</div>
         </div>
       ) : (

@@ -101,64 +101,70 @@ export default async function handler(req) {
 
   const { ImageResponse } = await import('@vercel/og');
 
+  // Render at 2x (600x260) so the badge stays sharp on retina/high-DPI screens.
+  // The embed code displays it at 300x130, so the browser scales it DOWN, which
+  // looks crisp; a 300x130 render scaled up on a retina screen looks soft/pixelated.
+  const S = 2;
+  const px = (n) => n * S;
+
   return new ImageResponse(
     (
       <div
         style={{
-          width: '300px',
-          height: '130px',
+          width: px(300),
+          height: px(130),
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
-          padding: '14px 16px',
+          padding: `${px(14)}px ${px(16)}px`,
           backgroundImage: 'linear-gradient(135deg, #0A0A0A, #241018)',
-          border: '2px solid #FF0090',
-          borderRadius: '10px',
+          border: `${px(2)}px solid #FF0090`,
+          borderRadius: px(10),
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <img
             src="https://www.rippingbombs.com/badge-icon-pink.png"
-            width={22}
-            height={22}
+            width={px(22)}
+            height={px(22)}
           />
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 5,
+              gap: px(5),
               background: 'rgba(255,0,144,0.15)',
-              borderRadius: 20,
-              padding: '3px 8px',
+              borderRadius: px(20),
+              padding: `${px(3)}px ${px(8)}px`,
             }}
           >
-            <div style={{ width: 6, height: 6, borderRadius: 3, background: '#FF0090' }} />
-            <span style={{ fontSize: 10, color: '#FF0090', fontWeight: 700, letterSpacing: 0.5 }}>
+            <div style={{ width: px(6), height: px(6), borderRadius: px(3), background: '#FF0090' }} />
+            <span style={{ fontSize: px(10), color: '#FF0090', fontWeight: 700, letterSpacing: 0.5 * S }}>
               LIVE
             </span>
           </div>
         </div>
 
-        <div style={{ fontSize: 15, color: '#cccccc' }}>{org.courseName}</div>
+        <div style={{ fontSize: px(15), color: '#cccccc' }}>{org.courseName}</div>
 
         {best ? (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-            <span style={{ fontSize: 36, fontWeight: 700, color: '#FF0090', lineHeight: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: px(6) }}>
+            <span style={{ fontSize: px(36), fontWeight: 700, color: '#FF0090', lineHeight: 1 }}>
               {best.dist}
             </span>
-            <span style={{ fontSize: 14, color: '#FF0090' }}>yds</span>
-            <span style={{ fontSize: 12, color: '#888888', marginLeft: 4 }}>
+            <span style={{ fontSize: px(14), color: '#FF0090' }}>yds</span>
+            <span style={{ fontSize: px(12), color: '#888888', marginLeft: px(4) }}>
               — {best.player}
             </span>
           </div>
         ) : (
-          <div style={{ fontSize: 14, color: '#cccccc' }}>Be the first on the board</div>
+          <div style={{ fontSize: px(14), color: '#cccccc' }}>Be the first on the board</div>
         )}
       </div>
     ),
     {
-      width: 300,
-      height: 130,
+      width: px(300),
+      height: px(130),
     }
   );
 }
