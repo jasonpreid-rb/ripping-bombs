@@ -1,7 +1,7 @@
 // POST /api/knockout/register   (public)
-// Body: { eventId, categoryId?, name, gender, age, hcp, country, handle?, email?, privacyAccepted, website }
-// Creates a PENDING registration in the chosen category. The organizer approves it later.
-// categoryId may be left out when the event has a single category.
+// Body: { eventId, categoryIds? (array), categoryId?, name, gender, age, hcp, country, handle?, email?, privacyAccepted, website }
+// Creates one PENDING registration per chosen category (a player can enter several). The organizer approves each later.
+// categoryIds may be left out when the event has a single category.
 import { getAdmin } from '../../../lib/knockoutAdmin';
 import { route, HttpError, isUuid, loadCategories } from '../../../lib/knockoutServer';
 import { validateRegistration } from '../../../lib/knockoutRegistration';
@@ -31,7 +31,7 @@ export default route('POST', async (req) => {
   if (!EMAIL_RE.test(String(b.email || '').trim())) errors.email = 'Enter a valid email address';
   if (Object.keys(errors).length) throw new HttpError(400, 'Please check the form', errors);
 
-  const { error: insertError } = await admin.from('knockout_registrations').insert({ event_id: event.id, ...result.value });
+  const { error: insertError } = await admin.from('knockout_registrations').insert(result.rows.map((row) => ({ event_id: event.id, ...row })));
   if (insertError) throw insertError;
   return { ok: true };
 });

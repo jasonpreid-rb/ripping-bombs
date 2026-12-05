@@ -10,6 +10,7 @@ import { countryFlag, BadgePill } from '../components/UI';
 import EntryModal from '../components/EntryModal';
 import ShareModal from '../components/ShareModal';
 import PlayerAvatar from '../components/PlayerAvatar';
+import CVBadge from '../components/CVBadge';
 
 const STICKY = { position:'sticky', zIndex:2 };
 const RANK_W = 52;
@@ -107,6 +108,7 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
       <div style={{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-end',gap:0}}>
         <div><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
         <VideoBadge e={e} />
+        <CVBadge e={e} />
         <ShareButton e={e} onShare={onShare} hit={40} />
       </div>
     </div>
@@ -240,7 +242,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                     </div>
                   </div>
                 </td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></td>
+                <td style={{padding:'12px 14px'}}><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /><CVBadge e={e} /></td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
@@ -640,7 +642,7 @@ export async function getStaticProps() {
     // do the fuller server-side-paginated-filters rework instead.
     const { data: entries } = await supabase
       .from('entries')
-      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification')
+      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification, compVerified')
       .order('dist', { ascending: false })
       .limit(1000);
 
