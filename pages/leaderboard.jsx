@@ -106,9 +106,8 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
         <div style={{fontFamily:SANS,fontSize:11,color:DIM,marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{where}</div>
       </div>
       <div style={{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-end',gap:0}}>
-        <div><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
+        <div><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
         <VideoBadge e={e} />
-        <CVBadge e={e} />
         <ShareButton e={e} onShare={onShare} hit={40} />
       </div>
     </div>
@@ -242,7 +241,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                     </div>
                   </div>
                 </td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /><CVBadge e={e} /></td>
+                <td style={{padding:'12px 14px'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>

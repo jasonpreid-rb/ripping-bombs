@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ORG, DISP, SANS } from '../lib/constants';
 
 // "CV" = Competition Verified. A drive that came from a knockout/competition event.
@@ -52,7 +53,7 @@ export default function CVBadge({ e, show }) {
         onBlur={() => setOpen(false)}
         onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); place(); setOpen((o) => !o); } }}
         style={{
-          display: 'inline-block', marginLeft: 8, padding: '2px 7px', cursor: 'help',
+          display: 'inline-block', marginRight: 8, verticalAlign: 'middle', padding: '2px 7px', cursor: 'help',
           border: `1px solid ${ORG}`, color: ORG, fontFamily: SANS, fontSize: 10, fontWeight: 700,
           letterSpacing: 0.5, lineHeight: 1.4, textTransform: 'uppercase', whiteSpace: 'nowrap',
           boxShadow: open ? `0 0 10px ${ORG}` : 'none', transition: 'box-shadow .15s',
@@ -60,12 +61,12 @@ export default function CVBadge({ e, show }) {
       >
         CV
       </span>
-      {open && (
+      {open && createPortal(
         <>
           <style>{`@keyframes rbCvPop{0%{opacity:0;transform:scale(.7)}60%{opacity:1;transform:scale(1.06)}100%{opacity:1;transform:scale(1)}}`}</style>
           <div
             aria-hidden="true"
-            style={{ position: 'fixed', left: pos.x, top: pos.y, transform: pos.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)', zIndex: 1000, pointerEvents: 'none' }}
+            style={{ position: 'fixed', left: pos.x, top: pos.y, transform: pos.below ? 'translate(-50%, 0)' : 'translate(-50%, -100%)', zIndex: 2147483000, pointerEvents: 'none' }}
           >
             <div style={{ display: 'flex', flexDirection: pos.below ? 'column-reverse' : 'column', alignItems: 'center', gap: 4, animation: 'rbCvPop .22s ease-out' }}>
               <img src="/cv-shield.png" alt="" width={76} height={76} style={{ display: 'block', filter: `drop-shadow(0 0 10px ${ORG})` }} />
@@ -74,7 +75,8 @@ export default function CVBadge({ e, show }) {
               </span>
             </div>
           </div>
-        </>
+        </>,
+        document.body
       )}
     </>
   );
