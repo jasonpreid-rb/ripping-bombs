@@ -247,10 +247,10 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
 
   const CATEGORIES = [
     // Men and Women: all handicaps in one category each (the High Handicap cards are hidden for now).
-    { key:'mens',       label:'Men',                  icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=16 && Number(e.age)<=54 },
-    { key:'womens',     label:'Women',                icon:'♀',  filter: e => e.gender==='female' && Number(e.age)>=16 && Number(e.age)<=54 },
-    { key:'under12',    label:'Under 12',             icon:'🐣', filter: e => Number(e.age) < 12 },
-    { key:'youth',      label:'Youth (12–15)',        icon:'🌱', filter: e => Number(e.age) >= 12 && Number(e.age) < 16 },
+    { key:'mens',       label:'Men',                  icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 },
+    { key:'womens',     label:'Women',                icon:'♀',  filter: e => e.gender==='female' && Number(e.age)>=17 && Number(e.age)<=54 },
+    { key:'under12',    label:'12 & Under',            icon:'🐣', filter: e => Number(e.age) < 13 },
+    { key:'youth',      label:'Youth (13–16)',         icon:'🌱', filter: e => Number(e.age) >= 13 && Number(e.age) <= 16 },
     { key:'senior',     label:'Senior (55+)',         icon:'⭐', filter: e => Number(e.age) >= 55 },
   ];
 
@@ -311,8 +311,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     params.set('allTime', allTime ? '1' : '0');
     if (key === 'mens')       { params.set('gender','male'); }
     else if (key === 'womens')     { params.set('gender','female'); }
-    else if (key === 'under12')    { params.set('age','u12'); }
-    else if (key === 'youth')      { params.set('age','12-15'); }
+    else if (key === 'under12')    { params.set('age','u13'); }
+    else if (key === 'youth')      { params.set('age','13-16'); }
     else if (key === 'senior')     { params.set('age','55+'); }
     const qs = params.toString();
     return qs ? `/leaderboard?${qs}` : '/leaderboard';
