@@ -7,6 +7,7 @@ import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
 import PlayerAvatar from '../components/PlayerAvatar';
+import { HIGH_HCP_THRESHOLD } from '../lib/categories';
 import InstantRankWidget from '../components/InstantRankWidget';
 
 // ── TeeClaw sponsor banner (all-time section) ─────────────────────────────────
@@ -246,9 +247,10 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   };
 
   const CATEGORIES = [
-    // Men and Women: all handicaps in one category each (the High Handicap cards are hidden for now).
-    { key:'mens',       label:'Men',                  icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 },
-    { key:'womens',     label:'Women',                icon:'♀',  filter: e => e.gender==='female' && Number(e.age)>=17 && Number(e.age)<=54 },
+    // Men are split at HIGH_HCP_THRESHOLD; Women are one category at any handicap and any age.
+    { key:'mens',       label:'Men',                  icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)<HIGH_HCP_THRESHOLD  },
+    { key:'mens_hcp',   label:'Men High Handicap',    icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)>=HIGH_HCP_THRESHOLD },
+    { key:'womens',     label:'Women',                icon:'♀',  filter: e => e.gender==='female' },
     { key:'under12',    label:'12 & Under',            icon:'🐣', filter: e => Number(e.age) < 13 },
     { key:'youth',      label:'Youth (13–16)',         icon:'🌱', filter: e => Number(e.age) >= 13 && Number(e.age) <= 16 },
     { key:'senior',     label:'Senior (55+)',         icon:'⭐', filter: e => Number(e.age) >= 55 },
@@ -309,7 +311,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     // app-level state, so a link that says nothing could open on whatever the
     // visitor happened to be looking at last time.
     params.set('allTime', allTime ? '1' : '0');
-    if (key === 'mens')       { params.set('gender','male'); }
+    if (key === 'mens')       { params.set('gender','male');   params.set('hcp','u15'); }
+    else if (key === 'mens_hcp')   { params.set('gender','male');   params.set('hcp','o15'); }
     else if (key === 'womens')     { params.set('gender','female'); }
     else if (key === 'under12')    { params.set('age','u13'); }
     else if (key === 'youth')      { params.set('age','13-16'); }
