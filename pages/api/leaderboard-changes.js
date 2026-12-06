@@ -2,10 +2,14 @@
 //
 // Finds categories whose ALL-TIME top 3 changed recently, and returns the
 // "before" and "after" boards as JSON for make_change_video.py.
+// It ALSO returns `overall`: the combined all-time board (all categories, one best
+// drive per player) as it stands now and as it stood at the cutoff, for
+// make_monthly_video.py.
 //
 //   GET /api/leaderboard-changes               -> changes in the last 7 days
 //   GET /api/leaderboard-changes?days=14       -> last 14 days (1-90)
 //   GET /api/leaderboard-changes?since=2026-11-16
+//   GET /api/leaderboard-changes?days=30&top=50  -> overall board size (1-100, default 50)
 //
 // Auth: Authorization: Bearer <SOCIAL_DATA_TOKEN> (same token as weekly-social-data).
 //
@@ -19,6 +23,11 @@
 // leader appears), new_number_one, record_broken (same #1, higher distance),
 // entered_top3, moved_up. Changes that only affect distances lower down are skipped.
 //
+// `changes` is unchanged: handles are only ever sent for players aged 18+ outside
+// the Youth category. `overall` entries carry the player's handle plus
+// `restricted: true` for anyone under 18 (or with no age on file); the video script
+// only shows a restricted player's handle if it is in youth_ok.txt on your PC.
+//
 // Keep CATEGORIES in sync with pages/index.jsx (same as weekly-social-data.js).
 
 import crypto from 'crypto';
@@ -29,6 +38,8 @@ const DAY_MS = 86400000;
 const TAG_MIN_AGE = 18; // keep in step with HANDLE_MIN_AGE in pages/register.jsx
 const PAGE = 1000;
 const MAX_PAGES = 50;
+const OVERALL_DEFAULT = 50;
+const OVERALL_MAX = 100;
 
 const CATEGORIES = [
   { key: 'mens',       label: `Men Low Handicap (HCP under ${HIGH_HCP_THRESHOLD})`, filter: e => e.gender === 'male'   && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) <  HIGH_HCP_THRESHOLD },
@@ -97,6 +108,23 @@ function topThree(list, cat, orgById) {
     });
 }
 
+// The combined all-time board: every category together, one best drive per player.
+function overallBoard(list, orgById, limit) {
+  return bestPerPlayer(list)
+    .sort((a, b) => Number(b.dist) - Number(a.dist))
+    .slice(0, limit)
+    .map(e => {
+      const org = orgById.get(e.orgId);
+      return {
+        id: playerKey(e),
+        name: String(e.player || '').trim(),
+        dist: Number(e.dist),
+        instagram: org.accountType === 'club' ? null : cleanHandle(org.instagram),
+        restricted: !(Number(e.age) >= TAG_MIN_AGE),
+      };
+    });
+}
+
 function detect(before, after) {
   if (!after.length) return null;
   if (!before.length) return { type: 'first_entry', mover: after[0].id };
@@ -136,6 +164,11 @@ export default async function handler(req, res) {
   }
   const cutoffStr = iso(cutoff);
 
+  const top = Number(req.query.top || OVERALL_DEFAULT);
+  if (!Number.isInteger(top) || top < 1 || top > OVERALL_MAX) {
+    return res.status(400).json({ error: `top must be a whole number from 1 to ${OVERALL_MAX}` });
+  }
+
   try {
     const { supabase } = await import('../../lib/supabaseClient');
 
@@ -160,7 +193,13 @@ export default async function handler(req, res) {
       }
     });
 
-    return res.status(200).json({ since: cutoffStr, until: iso(today), changes });
+    const overall = {
+      top,
+      before: overallBoard(beforeEntries, orgById, top),
+      after: overallBoard(approved, orgById, top),
+    };
+
+    return res.status(200).json({ since: cutoffStr, until: iso(today), changes, overall });
   } catch (err) {
     console.error('leaderboard-changes error:', err);
     return res.status(502).json({ error: 'Could not load results' });
