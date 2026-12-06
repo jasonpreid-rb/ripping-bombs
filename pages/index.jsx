@@ -311,8 +311,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     // app-level state, so a link that says nothing could open on whatever the
     // visitor happened to be looking at last time.
     params.set('allTime', allTime ? '1' : '0');
-    if (key === 'mens')       { params.set('gender','male');   params.set('hcp','u15'); }
-    else if (key === 'mens_hcp')   { params.set('gender','male');   params.set('hcp','o15'); }
+    if (key === 'mens')       { params.set('gender','male');   params.set('hcp','u15'); params.set('age','age:17-54'); }
+    else if (key === 'mens_hcp')   { params.set('gender','male');   params.set('hcp','o15'); params.set('age','age:17-54'); }
     else if (key === 'womens')     { params.set('gender','female'); }
     else if (key === 'under12')    { params.set('age','u13'); }
     else if (key === 'youth')      { params.set('age','13-16'); }
