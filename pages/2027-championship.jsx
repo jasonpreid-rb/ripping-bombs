@@ -17,8 +17,8 @@ const CATEGORIES = [
   { label: 'Men',                 desc: 'Age 17–54, handicap under 15' },
   { label: 'Men High Handicap',   desc: 'Age 17–54, handicap 15 and above' },
   { label: 'Women',               desc: 'All ages, all handicaps' },
-  { label: '12 & Under',          desc: 'Age 12 and under' },
-  { label: 'Youth',               desc: 'Age 13–16' },
+  { label: '13 & Under',          desc: 'Age 13 and under' },
+  { label: 'Youth',               desc: 'Age 14–16' },
   { label: 'Senior',              desc: 'Age 55 and above' },
 ]
 
