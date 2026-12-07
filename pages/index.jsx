@@ -276,12 +276,12 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
 
   const CATEGORIES = [
     // Men are split at HIGH_HCP_THRESHOLD; Women are one category at any handicap and any age.
-    { key:'mens',       label:'Men',                  icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)<HIGH_HCP_THRESHOLD  },
-    { key:'mens_hcp',   label:'Men High Handicap',    icon:'♂',  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)>=HIGH_HCP_THRESHOLD },
-    { key:'womens',     label:'Women',                icon:'♀',  filter: e => e.gender==='female' },
-    { key:'under12',    label:'12 & Under',            icon:'🐣', filter: e => Number(e.age) < 13 },
-    { key:'youth',      label:'Youth (13–16)',         icon:'🌱', filter: e => Number(e.age) >= 13 && Number(e.age) <= 16 },
-    { key:'senior',     label:'Senior (55+)',         icon:'⭐', filter: e => Number(e.age) >= 55 },
+    { key:'mens',       label:'Men',                  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)<HIGH_HCP_THRESHOLD  },
+    { key:'mens_hcp',   label:'Men High Handicap',    filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)>=HIGH_HCP_THRESHOLD },
+    { key:'womens',     label:'Women',                filter: e => e.gender==='female' },
+    { key:'under12',    label:'12 & Under',            filter: e => Number(e.age) < 13 },
+    { key:'youth',      label:'Youth (13–16)',         filter: e => Number(e.age) >= 13 && Number(e.age) <= 16 },
+    { key:'senior',     label:'Senior (55+)',         filter: e => Number(e.age) >= 55 },
   ];
 
   const weeklyLeaders = CATEGORIES.map(cat => {

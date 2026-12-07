@@ -14,12 +14,12 @@ const POINTS = [
 ]
 
 const CATEGORIES = [
-  { icon: '♂',  label: 'Men',                 desc: 'Age 17–54, handicap under 15' },
-  { icon: '♂',  label: 'Men High Handicap',   desc: 'Age 17–54, handicap 15 and above' },
-  { icon: '♀',  label: 'Women',               desc: 'All ages, all handicaps' },
-  { icon: '🐣', label: '12 & Under',          desc: 'Age 12 and under' },
-  { icon: '🌱', label: 'Youth',               desc: 'Age 13–16' },
-  { icon: '⭐', label: 'Senior',              desc: 'Age 55 and above' },
+  { label: 'Men',                 desc: 'Age 17–54, handicap under 15' },
+  { label: 'Men High Handicap',   desc: 'Age 17–54, handicap 15 and above' },
+  { label: 'Women',               desc: 'All ages, all handicaps' },
+  { label: '12 & Under',          desc: 'Age 12 and under' },
+  { label: 'Youth',               desc: 'Age 13–16' },
+  { label: 'Senior',              desc: 'Age 55 and above' },
 ]
 
 const TOURNAMENTS = [
@@ -190,7 +190,6 @@ export default function Championship2027Page() {
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:2,background:BDR}}>
             {CATEGORIES.map((cat,i)=>(
               <div key={i} style={{background:BG2,padding:'20px 22px'}}>
-                <div style={{fontSize:22,marginBottom:8}}>{cat.icon}</div>
                 <div style={{fontFamily:DISP,fontSize:17,color:TXT,letterSpacing:.5,marginBottom:4}}>{cat.label}</div>
                 <div style={{fontFamily:SANS,fontSize:12,color:DIM}}>{cat.desc}</div>
               </div>
