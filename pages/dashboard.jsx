@@ -12,6 +12,12 @@ import { getVenueEvents } from '../lib/events';
 import { countryFlag } from '../components/UI';
 import { DISP, COUNTRIES } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD } from '../lib/categories';
+import SeasonChaseCard, { SeasonChaseSkeleton, SeasonTeaserCard } from '../components/SeasonChaseCard';
+import {
+  CHAMPIONSHIP_LIVE, SEASON_YEAR, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
+  buildChampionships, currentChampionshipIndex, computeStandings,
+} from '../lib/championship';
+import { buildChase, toMs } from '../lib/playerChase';
 
 const ORG = '#FF0090';
 const TXT = '#f0f0f0';
@@ -1764,6 +1770,9 @@ export default function DashboardPage() {
   const [venueCategoriesCounted, setVenueCategoriesCounted] = useState(0);
   const [weeklyData, setWeeklyData] = useState(null);
   const [weeklyCategoryLeaders, setWeeklyCategoryLeaders] = useState([]);
+  // League chase card (individual/simulator accounts): idle → loading → ranked/final/unranked,
+  // or 'teaser' before the league is live. See loadChase below.
+  const [chase, setChase] = useState({ status: 'idle' });
   const [venueEvents, setVenueEvents] = useState({ current: [], previous: [] });
   const [loading, setLoading] = useState(true);
   const [loadWarning, setLoadWarning] = useState('');
@@ -1862,6 +1871,9 @@ export default function DashboardPage() {
     setPrimaryCategory(mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(freshClub || clubData));
 
     setLoading(false);
+
+    // League chase card — runs alongside phase 2 and never blocks it.
+    if (acctType === 'simulator') loadChase(freshClub, stale);
 
     // ——— Phase 2: rankings and weekly leaderboard. Everything independent
     // runs in parallel, and one single read of the entries table replaces
@@ -2080,6 +2092,78 @@ export default function DashboardPage() {
         top5: ranked.slice(0, 5).map((e) => ({ ...e, org: weeklyOrgMap.get(e.orgId) })),
         clubId: clubData.id,
       });
+    }
+  };
+
+  // ——— League chase card ———
+  // Before the league is live (and without ?preview=1, same switch the standings page
+  // uses) this only needs the launch date for the teaser. Once live it pulls this
+  // tournament's entries and runs the SAME computeStandings the public standings page
+  // runs, so the dashboard can never disagree with it, then lib/playerChase turns the
+  // rows into this player's "what do I need" plan. Any failure just hides the card.
+  const loadChase = async (acct, stale) => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const preview = params.get('preview') === '1';
+
+      if (!CHAMPIONSHIP_LIVE && !preview) {
+        const first = buildChampionships(SEASON_YEAR)[0];
+        if (!stale()) setChase({ status: 'teaser', launchMs: first ? toMs(first.start) : null });
+        return;
+      }
+
+      // Don't flash the skeleton again on a refresh (e.g. after saving the profile).
+      setChase((prev) => (prev.status === 'idle' ? { status: 'loading' } : prev));
+
+      // In preview the card runs on the CURRENT year so it uses today's real entries,
+      // exactly like /2027-standings?preview=1.
+      const year = preview ? (Number(params.get('year')) || new Date().getFullYear()) : SEASON_YEAR;
+      const champs = buildChampionships(year);
+      const tIndex = currentChampionshipIndex(champs);
+      const champ = champs.find((t) => t.index === tIndex);
+      if (!champ) { if (!stale()) setChase({ status: 'none' }); return; }
+
+      // Only this tournament's entries (±2 days of padding for time zones): computeStandings
+      // ignores anything outside the window anyway, so this keeps the download small.
+      const fromIso = new Date(toMs(champ.start) - 2 * 86400000).toISOString();
+      const toIso = new Date(toMs(champ.end) + 2 * 86400000).toISOString();
+      const pageAll = async (label, build) => {
+        let all = [];
+        for (let i = 0, from = 0; i < 40; i++, from += 1000) {
+          const res = await q(build().range(from, from + 999), label);
+          if (res.error) throw new Error(`${label}: ${res.error.message}`);
+          all = all.concat(res.data || []);
+          if (!res.data || res.data.length < 1000) break;
+        }
+        return all;
+      };
+      const [leagueEntries, leagueClubs] = await Promise.all([
+        pageAll('league entries', () => supabase.from('entries').select('*').gte('date', fromIso).lte('date', toIso).order('id', { ascending: true })),
+        pageAll('league clubs', () => supabase.from('clubs').select('id,courseName,fullName,country,instagram').order('id', { ascending: true })),
+      ]);
+      if (stale()) return;
+
+      // Same shape the standings page feeds computeStandings (safe columns only).
+      const clubs = leagueClubs.map((c) => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '', instagram: c.instagram || '' }));
+      const standingsByCat = {};
+      CHAMPIONSHIP_CATEGORIES.forEach((c) => {
+        standingsByCat[c.id] = computeStandings({ entries: leagueEntries, clubs, championships: champs, championshipIndex: tIndex, categoryId: c.id });
+      });
+
+      const result = buildChase({
+        standingsByCat,
+        categories: CHAMPIONSHIP_CATEGORIES,
+        myOrgId: acct.id,
+        champ,
+        nextChamp: champs.find((t) => t.index === tIndex + 1) || null,
+        now: Date.now(),
+        pointsTable: POINTS_TABLE,
+        pointsFloor: POINTS_FLOOR,
+      });
+      if (!stale()) setChase({ ...result, preview, previewYear: preview ? year : null });
+    } catch (err) {
+      console.warn('[dashboard] league card failed:', err);
+      if (!stale()) setChase({ status: 'none' });
     }
   };
 
@@ -2310,6 +2394,21 @@ export default function DashboardPage() {
         {/* Event invites — individual/simulator accounts only */}
         {club?.accountType === 'simulator' && (
           <PlayerEventInvites orgId={club.id} />
+        )}
+
+        {/* League — individual/simulator accounts only. Live: where you stand and the
+            nearest drive that moves you up. Before launch: what this week's rank would
+            be worth. Sits above the all-time ranks because this is what changes weekly. */}
+        {club?.accountType === 'simulator' && chase.status === 'loading' && <SeasonChaseSkeleton />}
+        {club?.accountType === 'simulator' && ['ranked', 'final', 'unranked'].includes(chase.status) && (
+          <SeasonChaseCard chase={chase} />
+        )}
+        {club?.accountType === 'simulator' && chase.status === 'teaser' && (
+          <SeasonTeaserCard
+            weeklyData={weeklyData}
+            categoryLabel={weeklyData?.category ? getCategoryLabel(weeklyData.category) : null}
+            launchMs={chase.launchMs}
+          />
         )}
 
         {/* Global rank — standalone hero strip. Club accounts get the composite
