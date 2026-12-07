@@ -597,11 +597,10 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         {(() => {
           const totalDrives = approved.length;
           const countries = [...new Set(approvedOrgs.map(o=>o.country).filter(Boolean))].length;
-          // Competitors = distinct players with at least one approved drive, counted
-          // the same way the leaderboard de-duplicates (orgId + player name).
-          const competitors = new Set(
-            approved.map(e => `${e.orgId}|${String(e.player || '').trim().toLowerCase()}`)
-          ).size;
+          // Competitors = registered player accounts: approved accounts of the player
+          // type (registered as 'simulator' in the register flow; venues are 'club').
+          // Includes players who haven't submitted a drive yet.
+          const competitors = approvedOrgs.filter(o => o.accountType === 'simulator').length;
           const stats = [
             { value: totalDrives, label: 'Drives Submitted' },
             { value: countries,   label: 'Countries' },
