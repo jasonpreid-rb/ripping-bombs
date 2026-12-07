@@ -14,11 +14,11 @@ const POINTS = [
 ]
 
 const CATEGORIES = [
-  { icon: '♂',  label: 'Men',                 desc: 'Age 16–54, handicap under 15' },
-  { icon: '♂',  label: 'Men High Handicap',   desc: 'Age 16–54, handicap 15 and above' },
-  { icon: '♀',  label: 'Women',               desc: 'Age 16–54, handicap under 15' },
-  { icon: '♀',  label: 'Women High Handicap', desc: 'Age 16–54, handicap 15 and above' },
-  { icon: '🌱', label: 'Youth',               desc: 'Under 16' },
+  { icon: '♂',  label: 'Men',                 desc: 'Age 17–54, handicap under 15' },
+  { icon: '♂',  label: 'Men High Handicap',   desc: 'Age 17–54, handicap 15 and above' },
+  { icon: '♀',  label: 'Women',               desc: 'All ages, all handicaps' },
+  { icon: '🐣', label: '12 & Under',          desc: 'Age 12 and under' },
+  { icon: '🌱', label: 'Youth',               desc: 'Age 13–16' },
   { icon: '⭐', label: 'Senior',              desc: 'Age 55 and above' },
 ]
 

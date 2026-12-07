@@ -176,6 +176,11 @@ function EmptySlot({ weekly }) {
 // Show the weekly category leaders section on the homepage.
 const SHOW_WEEKLY_LEADERS = true;
 
+// 2027 Golf Simulator League launch: 1 Jan 2027 00:00 UTC (the same UTC calendar the
+// season/tournament dates use). The hero counts down to this moment and flips itself
+// to the "live" version when it passes, so no deploy is needed on the day.
+const LEAGUE_LAUNCH_MS = Date.UTC(2027, 0, 1, 0, 0, 0);
+
 // Show the "Registered Clubs & Venues" block on the homepage (flip to true to restore).
 const SHOW_REGISTERED_VENUES = false;
 
@@ -208,6 +213,29 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+
+  // Countdown to the league launch. Starts null so the server/first paint never
+  // renders a time that would mismatch on hydration, then ticks once a second.
+  const [nowMs, setNowMs] = useState(null);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const msLeft = nowMs == null ? null : LEAGUE_LAUNCH_MS - nowMs;
+  const leagueLive = msLeft != null && msLeft <= 0;
+  const cd = msLeft != null && msLeft > 0 ? {
+    d: Math.floor(msLeft / 86400000),
+    h: Math.floor(msLeft / 3600000) % 24,
+    m: Math.floor(msLeft / 60000) % 60,
+    s: Math.floor(msLeft / 1000) % 60,
+  } : null;
+  const cdBox = (val, label) => (
+    <div style={{minWidth:'clamp(64px,16vw,92px)',background:'rgba(0,0,0,0.45)',border:'1px solid rgba(255,0,144,0.4)',padding:'12px 6px 8px',textAlign:'center'}}>
+      <div style={{fontFamily:DISP,fontSize:'clamp(34px,8vw,56px)',color:'#fff',lineHeight:1,letterSpacing:1}}>{val == null ? '--' : String(val).padStart(2,'0')}</div>
+      <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase',marginTop:6}}>{label}</div>
+    </div>
+  );
 
   const orgFor = id => orgs.find(o=>o.id===id);
 
@@ -487,22 +515,42 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           <div className="rb-hero-content" style={{position:'relative',zIndex:1,padding:'clamp(28px,5vw,44px) 20px clamp(24px,4vw,36px)',display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center'}}>
             {/* Condensed brand header */}
             <div className="rb-hero-badge" style={{fontFamily:SANS,fontSize:11,fontWeight:700,letterSpacing:4,color:ORG,textTransform:'uppercase',marginBottom:10,background:'rgba(255,0,144,0.15)',border:'1px solid rgba(255,0,144,0.4)',padding:'5px 16px',display:'inline-block'}}>
-              Live Global Drive Database 
+              {leagueLive ? '2027 Golf Simulator League · Live Now' : '2027 Golf Simulator League · Launching 1 January'}
             </div>
             <h1 className="rb-hero-title" style={{fontFamily:DISP,fontSize:'clamp(36px,6vw,56px)',color:'#ffffff',lineHeight:.95,letterSpacing:3,marginBottom:6,textShadow:'0 4px 32px rgba(0,0,0,0.5)'}}>
               LONG DRIVE LEADERBOARD
             </h1>
-            <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:14,color:'rgba(255,255,255,0.65)',maxWidth:440,margin:'0 auto 18px',lineHeight:1.6,letterSpacing:.3}}>
-              <span>See where your drive ranks against golfers worldwide — instantly.{' '}</span>
-              <a href="/sim-distance-real-or-fake" className="rb-hero-sub-link" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_sim_link_click',{event_category:'engagement'});}} style={{color:ORG,textDecoration:'underline'}}>
-                Think your sim number might be inflated?
-              </a>
-            </p>
-            {/* Instant rank widget sits inside the hero — computed live against
-                real entries/orgs (already loaded via getStaticProps below), not
-                a modeled estimate. Registering from here carries the visitor's
-                answers through to the real submission form. */}
-            <InstantRankWidget entries={entries} orgs={orgs}/>
+            {leagueLive ? (
+              <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:14,color:'rgba(255,255,255,0.75)',maxWidth:460,margin:'0 auto 20px',lineHeight:1.6,letterSpacing:.3}}>
+                The 2027 season is under way. Submit one drive a week and climb your category.
+              </p>
+            ) : (
+              <>
+                <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:14,color:'rgba(255,255,255,0.75)',maxWidth:460,margin:'0 auto 18px',lineHeight:1.6,letterSpacing:.3}}>
+                  The 2027 Golf Simulator League starts in
+                </p>
+                <div style={{display:'flex',gap:'clamp(6px,2vw,12px)',justifyContent:'center',flexWrap:'wrap',marginBottom:22}} aria-live="off">
+                  {cdBox(cd && cd.d, 'Days')}
+                  {cdBox(cd && cd.h, 'Hours')}
+                  {cdBox(cd && cd.m, 'Min')}
+                  {cdBox(cd && cd.s, 'Sec')}
+                </div>
+              </>
+            )}
+            <div style={{display:'flex',gap:10,justifyContent:'center',flexWrap:'wrap'}}>
+              <button onClick={()=>{
+                if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'hero_countdown'});
+                router.push(leagueLive ? '/submit' : '/register');
+              }} style={{background:ORG,color:'#000',fontFamily:SANS,fontWeight:700,fontSize:14,padding:'14px 30px',border:'none',cursor:'pointer',letterSpacing:.5}}>
+                {leagueLive ? 'SUBMIT YOUR DRIVE →' : 'REGISTER FREE →'}
+              </button>
+              <button onClick={()=>{
+                if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_2027_find_out_more_click',{event_category:'engagement',location:'hero_countdown'});
+                router.push(leagueLive ? '/2027-standings' : '/2027-championship');
+              }} style={{background:'rgba(0,0,0,0.35)',border:'1px solid rgba(255,255,255,0.3)',color:'#fff',fontFamily:SANS,fontWeight:600,fontSize:14,padding:'13px 26px',cursor:'pointer',letterSpacing:.5}}>
+                {leagueLive ? 'View Standings' : 'How the League Works'}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -527,6 +575,23 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             ? { borderBottom: `1px solid ${BDR}` }
             : { borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` },
         })}
+
+        {/* WHERE DO I RANK — moved out of the hero (now the 2027 countdown) to sit below both leaderboards.
+            Computed live against real entries/orgs; registering from here carries the visitor's
+            answers through to the real submission form. */}
+        <div style={{background:'#0e0e0e',borderBottom:`1px solid ${BDR}`,padding:'clamp(36px,6vw,56px) 20px'}}>
+          <div style={{maxWidth:720,margin:'0 auto',display:'flex',flexDirection:'column',alignItems:'center',textAlign:'center'}}>
+            <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:10}}>Instant rank</div>
+            <h2 style={{fontFamily:DISP,fontSize:'clamp(26px,4vw,38px)',color:TXT,letterSpacing:1,lineHeight:1,marginBottom:10,fontWeight:400}}>WHERE WOULD YOUR DRIVE RANK?</h2>
+            <p style={{fontFamily:SANS,fontSize:14,color:MUT,maxWidth:460,margin:'0 auto 22px',lineHeight:1.6}}>
+              See where your drive ranks against golfers worldwide — instantly.{' '}
+              <a href="/sim-distance-real-or-fake" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_sim_link_click',{event_category:'engagement'});}} style={{color:ORG,textDecoration:'underline'}}>
+                Think your sim number might be inflated?
+              </a>
+            </p>
+            <InstantRankWidget entries={entries} orgs={orgs}/>
+          </div>
+        </div>
 
         {/* LIVE STATS TICKER */}
         {(() => {
@@ -600,7 +665,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         <div style={{background:'#120009',borderTop:'1px solid rgba(255,0,144,0.15)',borderBottom:'1px solid rgba(255,0,144,0.15)',padding:'56px 18px'}}>
           <div style={{maxWidth:1000,margin:'0 auto',display:'flex',flexWrap:'wrap',alignItems:'center',gap:32}}>
             <div style={{flex:'1 1 280px',minWidth:0}}>
-              <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>Launching January 2027</div>
+              <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>{leagueLive ? 'Live now' : 'Launching January 2027'}</div>
               <h2 style={{fontFamily:DISP,fontSize:'clamp(28px,4vw,48px)',color:TXT,letterSpacing:1,lineHeight:1,marginBottom:14,fontWeight:400}}>
                 THE WORLD'S BIGGEST<br/><span style={{color:ORG}}>DRIVE COMPETITION</span>
               </h2>
