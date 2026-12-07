@@ -381,12 +381,12 @@ export default function LeaderboardPage(props) {
   // Reset to page 1 whenever any filter or view changes
   useEffect(() => { setPage(1); }, [fCountry, fHcp, fAge, fClub, fPlayer, fGender, fSimulator, sortBy, allTime, week]);
 
-  // 'u15'/'o15', 'u16' and '13-16' aren't exposed in the filter dropdowns — they exist so
+  // 'u15'/'o15', 'u16' and '14-16' aren't exposed in the filter dropdowns — they exist so
   // homepage category cards (e.g. "Men High Handicap", "Youth") can deep-link
   // into an exact pre-filtered view via the URL query, below. The old
   // 'u20'/'o20' values still work as aliases so previously shared links don't break.
   const hcpIn=(hcp,b)=>{if(!b)return true;if(b==='scratch')return hcp<=0;if(b==='low')return hcp>0&&hcp<=5;if(b==='mid')return hcp>5&&hcp<=14;if(b==='high')return hcp>14&&hcp<=28;if(b==='beginner')return hcp>28;if(b==='u15'||b==='u20')return hcp<HIGH_HCP_THRESHOLD;if(b==='o15'||b==='o20')return hcp>=HIGH_HCP_THRESHOLD;return true;};
-  const ageIn=(age,b)=>{if(!b)return true;const c=parseCustomAge(b);if(c){const a=Number(age);return age!=null&&Number.isFinite(a)&&a>=c[0]&&a<=c[1];}if(b==='u25')return age<25;if(b==='25-40')return age>=25&&age<40;if(b==='40-55')return age>=40&&age<55;if(b==='55+')return age>=55;if(b==='u16')return age<16;if(b==='u13')return age<13;if(b==='13-16')return age>=13&&age<=16;return true;};
+  const ageIn=(age,b)=>{if(!b)return true;const c=parseCustomAge(b);if(c){const a=Number(age);return age!=null&&Number.isFinite(a)&&a>=c[0]&&a<=c[1];}if(b==='u25')return age<25;if(b==='25-40')return age>=25&&age<40;if(b==='40-55')return age>=40&&age<55;if(b==='55+')return age>=55;if(b==='u16')return age<16;if(b==='u14')return age<14;if(b==='14-16')return age>=14&&age<=16;return true;};
 
   // Apply the view/filters named in the URL (e.g. arriving from a homepage
   // card: /leaderboard?allTime=0&gender=male&hcp=o15). The filters live in
@@ -553,7 +553,7 @@ export default function LeaderboardPage(props) {
               {label:'Gender',val:fGender,set:setFGender,ph:'All',opts:[['','All'],['male','♂ Male'],['female','♀ Female']]},
               {label:'Country/Region',val:fCountry,set:setFCountry,ph:'Filter by location'},
               {label:'Handicap',val:fHcp,set:setFHcp,ph:'All',opts:[['','All'],['scratch','Scratch'],['low','Low (1–5)'],['mid','Mid (6–14)'],['high','High (15–28)'],['beginner','Beginner (28+)']]},
-              {label:'Age Group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u13','12 & Under'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
+              {label:'Age Group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
                 shown:customAge?'custom':fAge,
                 pick:v=>setFAge(v==='custom'?`age:${AGE_MIN}-${AGE_MAX}`:v)},
               {label:'Club Brand',val:fClub,set:setFClub,ph:'e.g. TaylorMade'},

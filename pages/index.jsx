@@ -294,8 +294,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     { key:'mens',       label:'Men',                  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)<HIGH_HCP_THRESHOLD  },
     { key:'mens_hcp',   label:'Men High Handicap',    filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)>=HIGH_HCP_THRESHOLD },
     { key:'womens',     label:'Women',                filter: e => e.gender==='female' },
-    { key:'under12',    label:'12 & Under',            filter: e => Number(e.age) < 13 },
-    { key:'youth',      label:'Youth (13–16)',         filter: e => Number(e.age) >= 13 && Number(e.age) <= 16 },
+    { key:'under12',    label:'13 & Under',            filter: e => Number(e.age) < 14 },
+    { key:'youth',      label:'Youth (14–16)',         filter: e => Number(e.age) >= 14 && Number(e.age) <= 16 },
     { key:'senior',     label:'Senior (55+)',         filter: e => Number(e.age) >= 55 },
   ];
 
@@ -357,8 +357,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     if (key === 'mens')       { params.set('gender','male');   params.set('hcp','u15'); params.set('age','age:17-54'); }
     else if (key === 'mens_hcp')   { params.set('gender','male');   params.set('hcp','o15'); params.set('age','age:17-54'); }
     else if (key === 'womens')     { params.set('gender','female'); }
-    else if (key === 'under12')    { params.set('age','u13'); }
-    else if (key === 'youth')      { params.set('age','13-16'); }
+    else if (key === 'under12')    { params.set('age','u14'); }
+    else if (key === 'youth')      { params.set('age','14-16'); }
     else if (key === 'senior')     { params.set('age','55+'); }
     const qs = params.toString();
     return qs ? `/leaderboard?${qs}` : '/leaderboard';
