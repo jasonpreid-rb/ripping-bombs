@@ -164,10 +164,15 @@ function InfiniteScrollRow({ items, renderItem, bg, cardWidth = 210, gap = 10 })
 function EmptySlot({ weekly }) {
   return (
     <div className="rb-empty-slot" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',gap:10,padding:'18px 10px'}}>
-      <div style={{fontFamily:SANS,fontSize:11,fontWeight:600,letterSpacing:2,color:TXT,textTransform:'uppercase',lineHeight:1.4}}>
-        {weekly ? 'Nobody has posted this week' : 'No one has set the mark'}
-      </div>
-      <div style={{width:24,height:1,background:BDR}} />
+      {/* Weekly cards skip the headline: the invitation line below says it all. */}
+      {!weekly && (
+        <>
+          <div style={{fontFamily:SANS,fontSize:11,fontWeight:600,letterSpacing:2,color:TXT,textTransform:'uppercase',lineHeight:1.4}}>
+            No one has set the mark
+          </div>
+          <div style={{width:24,height:1,background:BDR}} />
+        </>
+      )}
       <div style={{fontFamily:SANS,fontSize:12,color:MUT,lineHeight:1.55,maxWidth:200}}>
         {weekly ? 'Post a drive now and you lead the board.' : 'Post a drive and your name goes first.'}
       </div>
