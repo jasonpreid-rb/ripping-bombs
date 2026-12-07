@@ -157,23 +157,27 @@ function InfiniteScrollRow({ items, renderItem, bg, cardWidth = 210, gap = 10 })
 
 // ── Empty-category state: turns "nobody yet" into an invitation ───────────────
 // Shown in a category card when it has no entries (the card already names the
-// category above it). The headline and line are factual and about the board,
-// not a prize claim; the button goes straight to submitting a drive, and
-// stops the click so it doesn't also open the whole category leaderboard.
+// category above it). Deliberately quiet: neutral type and a hairline outline
+// button that only picks up the brand pink on hover, so a row of empty cards
+// doesn't shout. The button goes straight to submitting a drive and stops the
+// click so it doesn't also open the whole category leaderboard.
 function EmptySlot({ weekly }) {
   return (
-    <div className="rb-empty-slot" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',gap:8,padding:'18px 10px',border:'1px dashed rgba(255,0,144,0.35)',background:'radial-gradient(circle at 50% 0%, rgba(255,0,144,0.10), transparent 70%)'}}>
-      <div style={{fontFamily:DISP,fontSize:20,color:TXT,letterSpacing:.8,lineHeight:1.1}}>
-        {weekly ? 'NOBODY HAS POSTED THIS WEEK' : 'NO ONE HAS SET THE MARK'}
+    <div className="rb-empty-slot" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',gap:10,padding:'18px 10px'}}>
+      <div style={{fontFamily:SANS,fontSize:11,fontWeight:600,letterSpacing:2,color:TXT,textTransform:'uppercase',lineHeight:1.4}}>
+        {weekly ? 'Nobody has posted this week' : 'No one has set the mark'}
       </div>
-      <div style={{fontFamily:SANS,fontSize:11.5,color:MUT,lineHeight:1.5,maxWidth:200}}>
+      <div style={{width:24,height:1,background:BDR}} />
+      <div style={{fontFamily:SANS,fontSize:12,color:MUT,lineHeight:1.55,maxWidth:200}}>
         {weekly ? 'Post a drive now and you lead the board.' : 'Post a drive and your name goes first.'}
       </div>
       <Link
         href="/submit"
         onClick={e => { e.stopPropagation(); if (typeof window !== 'undefined' && window.gtag) window.gtag('event', 'homepage_empty_slot_click', { event_category: 'engagement', section: weekly ? 'weekly' : 'all_time' }); }}
-        style={{fontFamily:SANS,fontSize:11,fontWeight:700,letterSpacing:1,color:'#000',background:ORG,padding:'8px 16px',textDecoration:'none',textTransform:'uppercase'}}>
-        Post a drive →
+        onMouseEnter={e => { e.currentTarget.style.borderColor = ORG; }}
+        onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.22)'; }}
+        style={{fontFamily:SANS,fontSize:10.5,fontWeight:600,letterSpacing:1.5,color:TXT,background:'transparent',border:'1px solid rgba(255,255,255,0.22)',padding:'8px 16px',textDecoration:'none',textTransform:'uppercase',transition:'border-color .15s'}}>
+        Post a drive
       </Link>
     </div>
   );
