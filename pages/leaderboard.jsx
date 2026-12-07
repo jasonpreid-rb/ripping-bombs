@@ -293,6 +293,17 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
   );
 }
 
+// The six championship categories as filter presets. Each one sets gender / hcp / age
+// together, using the same URL values as the homepage category cards (and lib/categories.js).
+const CATEGORY_PRESETS = [
+  { id:'men',     label:'Men',                f:{ gender:'male',   hcp:'u15', age:'age:17-54' } },
+  { id:'men-hh',  label:'Men High Handicap',  f:{ gender:'male',   hcp:'o15', age:'age:17-54' } },
+  { id:'women',   label:'Women',              f:{ gender:'female', hcp:'',    age:'' } },
+  { id:'under12', label:'13 & Under',         f:{ gender:'',       hcp:'',    age:'u14' } },
+  { id:'youth',   label:'Youth (14–16)',      f:{ gender:'',       hcp:'',    age:'14-16' } },
+  { id:'senior',  label:'Senior (55+)',       f:{ gender:'',       hcp:'',    age:'55+' } },
+];
+
 // Custom age filter values are stored in the same fAge string as the presets,
 // as 'age:LO-HI' (inclusive on both ends, so 'age:12-12' is exactly 12).
 // The prefix keeps them from clashing with presets like '25-40'.
@@ -451,6 +462,13 @@ export default function LeaderboardPage(props) {
   let AGE_MAX = ageVals.length ? Math.max(...ageVals) : 80;
   if (AGE_MAX <= AGE_MIN) AGE_MAX = AGE_MIN + 1;
   const customAge = parseCustomAge(fAge);
+  // Which championship category the current gender/hcp/age filters amount to ('' if none / mixed).
+  const catId = (CATEGORY_PRESETS.find(c => c.f.gender===(fGender||'') && c.f.hcp===(fHcp||'') && c.f.age===(fAge||'')) || {}).id || '';
+  const pickCategory = v => {
+    const c = CATEGORY_PRESETS.find(x => x.id===v);
+    if (!c) { if (catId) { setFGender(''); setFHcp(''); setFAge(''); } return; }
+    setFGender(c.f.gender); setFHcp(c.f.hcp); setFAge(c.f.age);
+  };
   const clampAge = v => Math.min(AGE_MAX, Math.max(AGE_MIN, v));
   const customLo = customAge ? clampAge(customAge[0]) : AGE_MIN;
   const customHi = customAge ? clampAge(customAge[1]) : AGE_MAX;
@@ -550,10 +568,11 @@ export default function LeaderboardPage(props) {
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:8,marginBottom:20,padding:'16px',background:BG2,border:`1px solid ${BDR}`}}>
             {[
               {label:'Search Player',val:fPlayer,set:setFPlayer,ph:'Player name'},
+              {label:'Category',val:catId,set:()=>{},ph:'All',opts:[['','All / custom'],...CATEGORY_PRESETS.map(c=>[c.id,c.label])],shown:catId,pick:pickCategory},
               {label:'Gender',val:fGender,set:setFGender,ph:'All',opts:[['','All'],['male','♂ Male'],['female','♀ Female']]},
               {label:'Country/Region',val:fCountry,set:setFCountry,ph:'Filter by location'},
-              {label:'Handicap',val:fHcp,set:setFHcp,ph:'All',opts:[['','All'],['scratch','Scratch'],['low','Low (1–5)'],['mid','Mid (6–14)'],['high','High (15–28)'],['beginner','Beginner (28+)']]},
-              {label:'Age Group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
+              {label:'Handicap',val:fHcp,set:setFHcp,ph:'All',opts:[['','All'],['scratch','Scratch'],['low','Low (1–5)'],['mid','Mid (6–14)'],['high','High (15–28)'],['beginner','Beginner (29+)'],['u15',`Under ${HIGH_HCP_THRESHOLD}`],['o15',`${HIGH_HCP_THRESHOLD}+ (High Handicap)`]]},
+              {label:'Age Group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['14-16','Youth (14–16)'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
                 shown:customAge?'custom':fAge,
                 pick:v=>setFAge(v==='custom'?`age:${AGE_MIN}-${AGE_MAX}`:v)},
               {label:'Club Brand',val:fClub,set:setFClub,ph:'e.g. TaylorMade'},

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Head from 'next/head';
@@ -62,6 +62,32 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const isM = unit === 'm';
   const isActive = path => router.pathname === path;
+
+  // Close the menu with Escape (the click-away overlay handles mouse/touch).
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = e => { if (e.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
+  // Menu links. They are ALWAYS rendered into the page HTML (the panel is hidden
+  // with CSS, not unmounted) so search engines see every link on every page.
+  // 'dup-desktop' items are already in the desktop top bar, so the dropdown hides
+  // them there; on mobile they stay (the bar is replaced by the bottom tab bar).
+  const MENU_EXPLORE = [
+    ['How It Works', '/how-it-works', 'dup-desktop'],
+    ['Leaderboard', '/leaderboard', 'dup-desktop'],
+    ['Free Tracker', '/golf-drive-distance-tracker', ''],
+    ['Hall of Fame', '/hall-of-fame', ''],
+    ['For Venues', '/for-venues', ''],
+    ['Create Your Own Leaderboard', '/create-your-own-golf-leaderboard', ''],
+    ['Contact', '/contact', ''],
+  ];
+  const menuLink = (label, href, cls = '') => (
+    <Link key={href} href={href} className={`menu-item ${cls}`.trim()} onClick={() => setMenuOpen(false)}
+      style={isActive(href) ? { background: ORG, borderColor: ORG, color: '#111' } : undefined}>{label}</Link>
+  );
 
   const NavBtn = ({ href, label }) => (
     <Link href={href} onClick={() => setMenuOpen(false)} style={{ display: 'inline-block', textDecoration: 'none', background: isActive(href) ? ORG : 'transparent', border: isActive(href) ? 'none' : '1px solid rgba(255,255,255,0.15)', color: isActive(href) ? '#111' : 'rgba(255,255,255,0.7)', fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '7px 16px', borderRadius: 0, cursor: 'pointer', letterSpacing: .3 }}>{label}</Link>
@@ -136,6 +162,22 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
             align-items:flex-end;
           }
         }
+        .menu-btn{display:inline-flex;align-items:center;gap:8px;position:relative;background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:12px;padding:7px 14px;letter-spacing:.3px;cursor:pointer;border-radius:0}
+        .menu-btn:hover,.menu-btn[aria-expanded="true"]{border-color:${ORG};color:#fff}
+        .more-panel{position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;gap:10px;padding:16px 22px 20px;background:rgba(14,14,14,0.98);border-bottom:1px solid rgba(255,255,255,0.08);z-index:99;max-height:calc(100vh - 70px);overflow-y:auto}
+        .more-panel.open{display:flex;animation:slideDown .2s ease}
+        .menu-item{display:block;text-decoration:none;text-align:left;background:transparent;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:14px;padding:12px 16px;border-radius:0;cursor:pointer;width:100%;box-sizing:border-box}
+        .menu-sep{display:none}
+        .menu-unit{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-family:${SANS};font-size:12px;color:rgba(255,255,255,0.5)}
+        @media(min-width:681px){
+          .more-panel{left:auto;right:22px;width:290px;padding:6px;gap:0;border:1px solid rgba(255,255,255,0.1);box-shadow:0 14px 34px rgba(0,0,0,0.5)}
+          .menu-item{border:none;font-size:13px;padding:11px 14px}
+          .menu-item:hover{background:rgba(255,255,255,0.06)}
+          .menu-sep{display:block;height:1px;background:rgba(255,255,255,0.08);margin:6px 8px}
+          .menu-unit{padding:8px 14px}
+          .dup-desktop{display:none!important}
+        }
+        @media(max-width:680px){.desktop-only-item{display:none!important}}
         @keyframes fi{from{opacity:0}to{opacity:1}}
         @keyframes slideDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
         .brand-row:hover .brand-logo{opacity:1;filter:grayscale(1) brightness(0) invert(1);}
@@ -162,19 +204,16 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
       <header className="site-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(14,14,14,0.97)', position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', padding: '14px 22px' }}>
         <Link href="/" style={{ display: 'inline-flex' }}><RBLogoWhite height={30}/></Link>
         <nav aria-label="Primary" className="desktop-nav" style={{ gap: 10, alignItems: 'center' }}>
-          <UnitToggle/>
           <NavBtn href="/how-it-works" label="How It Works"/>
           <NavBtn href="/leaderboard" label="Leaderboard"/>
-          <NavBtn href="/golf-drive-distance-tracker" label="Free Tracker"/>
-          <NavBtn href="/hall-of-fame" label="Hall of Fame"/>
-          <NavBtn href="/for-venues" label="For Venues"/>
-          <NavBtn href="/contact" label="Contact"/>
           {loggedOrg
-            ? <><NavBtn href="/dashboard" label="Dashboard"/><NavBtn href="/submit" label="Submit Drive"/><button onClick={onLogout} style={{ background: 'none', border: '1px solid rgba(220,80,80,0.3)', color: '#f87171', fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '7px 14px', cursor: 'pointer', borderRadius: 0 }}>Log Out</button></>
+            ? <><NavBtn href="/dashboard" label="Dashboard"/><NavBtn href="/submit" label="Submit Drive"/></>
             : <><NavBtn href="/login" label="Login"/><Link href="/register" style={{ textDecoration: 'none', display: 'inline-block', background: 'transparent', border: `1px solid ${ORG}`, color: ORG, fontFamily: SANS, fontWeight: 700, fontSize: 12, padding: '7px 16px', borderRadius: 0, cursor: 'pointer' }}>Register</Link></>
           }
-          <button onClick={onAdminClick} style={{ position: 'relative', background: 'none', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 0, color: 'rgba(255,255,255,0.5)', fontSize: 14, padding: '6px 10px', cursor: 'pointer' }}>
-            ⚙{pendingCount > 0 && <span style={{ position: 'absolute', top: -4, right: -4, width: 9, height: 9, background: ORG, borderRadius: '50%', display: 'block' }}/>}
+          <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(m => !m)}>
+            <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" focusable="false"><path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="1.5"/></svg>
+            Menu
+            {pendingCount > 0 && <span style={{ position: 'absolute', top: -4, right: -4, width: 9, height: 9, background: ORG, borderRadius: '50%', display: 'block' }}/>}
           </button>
         </nav>
         <div className="mobile-how-it-works" style={{ display: 'none', alignItems: 'center', gap: 8 }}>
@@ -187,25 +226,30 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
             </Link>
           )}
         </div>
+
+        {/* Menu panel: a dropdown on desktop, a full-width sheet on mobile. Always in the
+            HTML (hidden with CSS when closed) so its links stay crawlable. */}
+        <nav id="site-menu" aria-label="Site menu" className={`more-panel${menuOpen ? ' open' : ''}`}>
+          {MENU_EXPLORE.map(([label, href, cls]) => menuLink(label, href, cls))}
+          <div className={`menu-sep${loggedOrg ? '' : ' dup-desktop'}`}/>
+          {loggedOrg ? <>
+            {menuLink('Dashboard', '/dashboard', 'dup-desktop')}
+            {menuLink('Submit Drive', '/submit', 'dup-desktop')}
+            <button type="button" className="menu-item" onClick={() => { onLogout(); setMenuOpen(false); }} style={{ color: '#f87171', borderColor: 'rgba(220,80,80,0.3)' }}>Log Out</button>
+          </> : <>
+            {menuLink('Login', '/login', 'dup-desktop')}
+            {menuLink('Register', '/register', 'dup-desktop')}
+          </>}
+          <div className="menu-sep"/>
+          <div className="menu-unit"><span>Distance units</span><UnitToggle/></div>
+          <button type="button" className="menu-item desktop-only-item" onClick={() => { setMenuOpen(false); onAdminClick(); }} style={{ color: 'rgba(255,255,255,0.5)' }}>
+            Admin{pendingCount > 0 && <span style={{ marginLeft: 8, background: ORG, color: '#111', fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 8 }}>{pendingCount}</span>}
+          </button>
+        </nav>
       </header>
 
-      <style>{`
-        .more-panel{top:58px}
-        @media(max-width:680px){.more-panel{top:50px}}
-      `}</style>
-
-      {menuOpen && (
-        <nav aria-label="Mobile menu" className="more-panel" style={{ position: 'fixed', left: 0, right: 0, background: 'rgba(14,14,14,0.98)', borderBottom: '1px solid rgba(255,255,255,0.08)', zIndex: 99, padding: '16px 22px 20px', display: 'flex', flexDirection: 'column', gap: 10, animation: 'slideDown .2s ease' }}>
-          {[['Leaderboard','/leaderboard'],['Free Tracker','/golf-drive-distance-tracker'],['Hall of Fame','/hall-of-fame'],['For Venues','/for-venues'],['Create Your Own Leaderboard','/create-your-own-golf-leaderboard'],['Contact','/contact'],['Login','/login'],['Register','/register']].map(([label,href]) => (
-            <Link key={href} href={href} onClick={() => setMenuOpen(false)} style={{ textDecoration: 'none', background: isActive(href) ? ORG : 'transparent', border: isActive(href) ? 'none' : '1px solid rgba(255,255,255,0.12)', color: isActive(href) ? '#111' : 'rgba(255,255,255,0.8)', fontFamily: SANS, fontWeight: 600, fontSize: 14, padding: '12px 16px', borderRadius: 0, cursor: 'pointer', textAlign: 'left' }}>{label}</Link>
-          ))}
-          {loggedOrg && <>
-            <Link href="/dashboard" onClick={() => setMenuOpen(false)} style={{ textDecoration: 'none', background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)', fontFamily: SANS, fontWeight: 600, fontSize: 14, padding: '12px 16px', borderRadius: 0, cursor: 'pointer', textAlign: 'left' }}>Dashboard</Link>
-            <Link href="/submit" onClick={() => setMenuOpen(false)} style={{ textDecoration: 'none', background: 'transparent', border: '1px solid rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.8)', fontFamily: SANS, fontWeight: 600, fontSize: 14, padding: '12px 16px', borderRadius: 0, cursor: 'pointer', textAlign: 'left' }}>Submit Drive</Link>
-            <button onClick={() => { onLogout(); setMenuOpen(false); }} style={{ background: 'none', border: '1px solid rgba(220,80,80,0.3)', color: '#f87171', fontFamily: SANS, fontWeight: 600, fontSize: 14, padding: '12px 16px', cursor: 'pointer', textAlign: 'left', borderRadius: 0 }}>Log Out</button>
-          </>}
-        </nav>
-      )}
+      {/* Click-away layer behind the open menu (sits under the sticky header). */}
+      {menuOpen && <div aria-hidden="true" onClick={() => setMenuOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 98 }}/>}
 
       <main>{children}</main>
 
