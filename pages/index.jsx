@@ -21,6 +21,37 @@ const TC_LINK = 'https://teeclaw.com/rippingbombs';
 const TEECLAW_LOGO = null;
 
 // ── Instant rank widget lives in components/InstantRankWidget.jsx (replaced the old percentile calculator that was here) ──────────
+// ── Hero countdown ───────────────────────────────────────────────────────────
+// Owns its own 1-second timer so only these four boxes re-render each second.
+// (Ticking in the page component re-rendered the whole homepage every second,
+// which reset the category rows' scroll position.) Starts null so the server
+// render and first paint never show a time that would mismatch on hydration.
+function HeroCountdown() {
+  const [nowMs, setNowMs] = useState(null);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = nowMs == null ? null : Math.max(0, LEAGUE_LAUNCH_MS - nowMs);
+  const parts = left == null ? [null, null, null, null] : [
+    Math.floor(left / 86400000),
+    Math.floor(left / 3600000) % 24,
+    Math.floor(left / 60000) % 60,
+    Math.floor(left / 1000) % 60,
+  ];
+  return (
+    <div style={{display:'flex',gap:'clamp(6px,2vw,12px)',justifyContent:'center',flexWrap:'wrap',marginBottom:22}} aria-live="off">
+      {['Days','Hours','Min','Sec'].map((label, i) => (
+        <div key={label} style={{minWidth:'clamp(64px,16vw,92px)',background:'rgba(0,0,0,0.45)',border:'1px solid rgba(255,0,144,0.4)',padding:'12px 6px 8px',textAlign:'center'}}>
+          <div style={{fontFamily:DISP,fontSize:'clamp(34px,8vw,56px)',color:'#fff',lineHeight:1,letterSpacing:1}}>{parts[i] == null ? '--' : String(parts[i]).padStart(2,'0')}</div>
+          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase',marginTop:6}}>{label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── Infinite-loop horizontal scroll row (category cards) ─────────────────────
 // Renders `items` 3x back-to-back, starts scrolled into the middle copy, and
 // silently snaps scrollLeft back by one set-width whenever it nears either
@@ -39,12 +70,26 @@ function InfiniteScrollRow({ items, renderItem, bg, cardWidth = 210, gap = 10 })
   const loopItems = [0, 1, 2].flatMap(set => items.map(item => ({ ...item, __set: set })));
   const drag = useRef({ isDown:false, startX:0, startScrollLeft:0, moved:false });
 
+  // Exact distance between the same card in two consecutive copies, measured from
+  // the DOM so it includes the gaps (scrollWidth / 3 was a few px out, which made
+  // the loop jump slightly each time it wrapped).
+  function getSetWidth(el) {
+    const row = el.firstElementChild;
+    const n = items.length;
+    if (!row || n === 0 || row.children.length <= n) return el.scrollWidth / 3;
+    return row.children[n].offsetLeft - row.children[0].offsetLeft;
+  }
+
+  // Start in the middle copy. Keyed on WHICH cards are shown (their keys), not on
+  // the `items` array itself: the parent builds a fresh array on every render, so
+  // depending on it threw the row back to the start whenever the page re-rendered.
+  const itemSig = items.map(i => i.key).join('|');
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const setWidth = el.scrollWidth / 3;
-    el.scrollLeft = setWidth; // start in the middle copy
-  }, [items]);
+    el.scrollLeft = getSetWidth(el);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemSig]);
 
   // Loop-reset only — hint visibility is handled separately by real user
   // interaction, since this programmatic scrollLeft assignment above also
@@ -52,7 +97,7 @@ function InfiniteScrollRow({ items, renderItem, bg, cardWidth = 210, gap = 10 })
   function handleScroll() {
     const el = scrollRef.current;
     if (!el) return;
-    const setWidth = el.scrollWidth / 3;
+    const setWidth = getSetWidth(el);
     if (el.scrollLeft < setWidth * 0.5) {
       el.scrollLeft += setWidth;
     } else if (el.scrollLeft > setWidth * 1.5) {
@@ -229,28 +274,16 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Countdown to the league launch. Starts null so the server/first paint never
-  // renders a time that would mismatch on hydration, then ticks once a second.
-  const [nowMs, setNowMs] = useState(null);
+  // Has the league launched? Checked every 30s and only changes state at the moment
+  // of launch (React skips the re-render when the value is unchanged), so the page
+  // is not re-rendered every second. The ticking itself lives in <HeroCountdown/>.
+  const [leagueLive, setLeagueLive] = useState(false);
   useEffect(() => {
-    setNowMs(Date.now());
-    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    const check = () => setLeagueLive(Date.now() >= LEAGUE_LAUNCH_MS);
+    check();
+    const t = setInterval(check, 30000);
     return () => clearInterval(t);
   }, []);
-  const msLeft = nowMs == null ? null : LEAGUE_LAUNCH_MS - nowMs;
-  const leagueLive = msLeft != null && msLeft <= 0;
-  const cd = msLeft != null && msLeft > 0 ? {
-    d: Math.floor(msLeft / 86400000),
-    h: Math.floor(msLeft / 3600000) % 24,
-    m: Math.floor(msLeft / 60000) % 60,
-    s: Math.floor(msLeft / 1000) % 60,
-  } : null;
-  const cdBox = (val, label) => (
-    <div style={{minWidth:'clamp(64px,16vw,92px)',background:'rgba(0,0,0,0.45)',border:'1px solid rgba(255,0,144,0.4)',padding:'12px 6px 8px',textAlign:'center'}}>
-      <div style={{fontFamily:DISP,fontSize:'clamp(34px,8vw,56px)',color:'#fff',lineHeight:1,letterSpacing:1}}>{val == null ? '--' : String(val).padStart(2,'0')}</div>
-      <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase',marginTop:6}}>{label}</div>
-    </div>
-  );
 
   const orgFor = id => orgs.find(o=>o.id===id);
 
@@ -544,12 +577,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                 <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:14,color:'rgba(255,255,255,0.75)',maxWidth:460,margin:'0 auto 18px',lineHeight:1.6,letterSpacing:.3}}>
                   The 2027 Golf Simulator League starts in
                 </p>
-                <div style={{display:'flex',gap:'clamp(6px,2vw,12px)',justifyContent:'center',flexWrap:'wrap',marginBottom:22}} aria-live="off">
-                  {cdBox(cd && cd.d, 'Days')}
-                  {cdBox(cd && cd.h, 'Hours')}
-                  {cdBox(cd && cd.m, 'Min')}
-                  {cdBox(cd && cd.s, 'Sec')}
-                </div>
+                <HeroCountdown/>
               </>
             )}
             <div style={{display:'flex',gap:10,justifyContent:'center',flexWrap:'wrap'}}>
