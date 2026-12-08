@@ -4,6 +4,19 @@ import { useRouter } from 'next/router';
 import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
 import { tier, todayStr } from '../lib/constants';
 import { toCompressedB64 } from '../lib/image';
+
+// SHA-256 of the ORIGINAL file the player picked (before compression, which changes
+// the bytes). Saved with the drive so the same image can't be submitted twice.
+// Returns null if hashing isn't possible; the drive then just isn't checked.
+async function hashFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    const digest = await crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  } catch {
+    return null;
+  }
+}
 import { Card, Field, PhotoField, Btn } from '../components/UI';
 import { getEventBySlug, checkEligibility, joinEvent, getEventStatus } from '../lib/events';
 import { clearPendingDrive, getPendingDrive, YARDS_PER_METER } from '../lib/pendingDrive';
@@ -685,7 +698,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
           <PhotoField
             label={fromGps ? "Photo or Screenshot (required)" : isSimulator ? "Simulator Screenshot (required)" : "Photo Evidence (required)"}
             value={form.photo}
-            onChange={async e=>{ if(e.target.files[0]) setForm({...form,photo:await toCompressedB64(e.target.files[0])}); }}
+            onChange={async e=>{ const file = e.target.files[0]; if (!file) return; const [photo, photoHash] = await Promise.all([toCompressedB64(file), hashFile(file)]); setForm(f => ({ ...f, photo, photoHash })); }}
             required
           />
 

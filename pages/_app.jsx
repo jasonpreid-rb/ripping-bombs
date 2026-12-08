@@ -311,6 +311,7 @@ export default function App({ Component, pageProps }) {
       hcp: Number(f.hcp),
       age: Number(f.age),
       photo: f.photo,
+      photo_hash: f.photoHash || null, // null for GPS result cards / unhashed photos (not checked)
       date: f.date,
       tournament: f.tournament,
       gender: f.gender,
@@ -322,7 +323,14 @@ export default function App({ Component, pageProps }) {
     };
 
     const ok = await db.insertEntry(e);
-    if (!ok) { toast('Submission failed — please try again'); return false; }
+    if (!ok) {
+      const err = db.lastInsertError;
+      const repeatImage = err && err.code === '23505' && String(err.message || err.details || '').includes('photo_hash');
+      toast(repeatImage
+        ? 'This image has already been submitted. Please upload a new photo of this drive.'
+        : 'Submission failed — please try again');
+      return false;
+    }
 
     // Per-drive edit token: lets this player add a video link to the drive
     // later (see /api/entries/add-video). Best-effort — if it can't be saved
