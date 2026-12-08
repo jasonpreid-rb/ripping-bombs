@@ -199,7 +199,9 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
         : null;
     setForm(f => {
       const next = { ...f };
-      if (card && !f.photo) next.photo = card;
+      // Mark it as the tracker's generated card (not a player's own photo) so it can be
+      // kept off the homepage proof-photo grid. Cleared again if they upload their own.
+      if (card && !f.photo) { next.photo = card; next.photoSource = 'gps_card'; next.photoHash = null; }
       if (typeof facility === 'string' && facility.trim() && !f.facility) {
         next.facility = facility.trim().slice(0, 80);
       }
@@ -698,7 +700,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
           <PhotoField
             label={fromGps ? "Photo or Screenshot (required)" : isSimulator ? "Simulator Screenshot (required)" : "Photo Evidence (required)"}
             value={form.photo}
-            onChange={async e=>{ const file = e.target.files[0]; if (!file) return; const [photo, photoHash] = await Promise.all([toCompressedB64(file), hashFile(file)]); setForm(f => ({ ...f, photo, photoHash })); }}
+            onChange={async e=>{ const file = e.target.files[0]; if (!file) return; const [photo, photoHash] = await Promise.all([toCompressedB64(file), hashFile(file)]); setForm(f => ({ ...f, photo, photoHash, photoSource: 'upload' })); }}
             required
           />
 

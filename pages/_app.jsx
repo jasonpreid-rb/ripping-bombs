@@ -312,6 +312,7 @@ export default function App({ Component, pageProps }) {
       age: Number(f.age),
       photo: f.photo,
       photo_hash: f.photoHash || null, // null for GPS result cards / unhashed photos (not checked)
+      photo_source: f.photoSource === 'gps_card' ? 'gps_card' : 'upload', // 'gps_card' = the tracker's generated result card
       date: f.date,
       tournament: f.tournament,
       gender: f.gender,
