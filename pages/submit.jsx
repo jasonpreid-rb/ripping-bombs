@@ -76,6 +76,12 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   useEffect(() => { setDistText(null); }, [unit]);
   useEffect(() => { if (!form.dist) setDistText(null); }, [form.dist]);
   const hcpConfirmedRef = useRef(false);
+  // Double-submit guard. The ref blocks a second tap instantly (state updates are
+  // async, so state alone can let a fast second tap through); the state drives the
+  // button's "Submitting..." look. Without this, tapping again while the photo
+  // upload / save was still running saved the same drive twice.
+  const submittingRef = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const prefilledRef = useRef(false);
   const prefilledClubRef = useRef(false);
   const router = useRouter();
@@ -330,6 +336,7 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   const submissionBlocked = eventData ? eventAttemptsBlock : (isSimulator && simulatorWeeklyBlock);
 
   const handleSubmit = async () => {
+              if (submittingRef.current) return; // a submission is already in flight
               setFormError('');
               if (submissionBlocked) {
                 setFormError(eventData
@@ -362,7 +369,16 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
               const overrides = isSimulator
                 ? { player: loggedOrg.fullName, tournament: form.eventId ? form.tournament : 'Simulator', gender: loggedOrg.gender || 'male', age: calcAge(loggedOrg.dob, today), date: today }
                 : { date: today };
-              const result = await doSubmit(overrides);
+              // Lock synchronously, before the first await, so a second tap can't slip in.
+              submittingRef.current = true;
+              setSubmitting(true);
+              let result;
+              try {
+                result = await doSubmit(overrides);
+              } finally {
+                submittingRef.current = false;
+                setSubmitting(false);
+              }
               if (result && result.ok) {
                 // The tracker's saved copy has now been submitted.
                 if (fromGps) clearPendingDrive();
@@ -701,9 +717,9 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
           <Btn
             full
             onClick={handleSubmit}
-            style={{ opacity:(consent && !submissionBlocked)?1:0.5 }}
+            style={{ opacity:(consent && !submissionBlocked && !submitting)?1:0.5, pointerEvents: submitting ? 'none' : undefined }}
           >
-            Submit to World Registry →
+            {submitting ? 'Submitting…' : 'Submit to World Registry →'}
           </Btn>
         </Card>
       </div>
