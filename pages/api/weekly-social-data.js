@@ -11,31 +11,35 @@
 //
 // Rules mirror the homepage "Category Leaders" section (pages/index.jsx):
 // Monday-start weeks, approved accounts only, one row per player (their best
-// drive), top 3 per category. If you change CATEGORIES there, change them here.
+// drive), top 3 per category. Categories come from lib/categories.js (viewForEntry),
+// so they always match the site.
 // Differences from the homepage, on purpose:
 //   - Weeks are calculated in UTC from the entry's date, so the answer doesn't
 //     depend on the time zone of whoever (or whatever) is asking.
 //   - Demo/sample rows (see isSampleId in lib/data.js) are left out.
 //   - Instagram handles are only included for adult player accounts. Never for
-//     Youth, never for under-18s, and never a venue's handle (a club account that
+//     Youth or 13 & Under, never for under-18s, and never a venue's handle (a club account that
 //     submits a drive for someone else would otherwise tag the club, not the player).
 
 import crypto from 'crypto';
-import { HIGH_HCP_THRESHOLD } from '../../lib/categories';
+import { viewForEntry } from '../../lib/categories';
 import { isSampleId } from '../../lib/data';
 
 const DAY_MS = 86400000;
 const TAG_MIN_AGE = 18; // keep in step with HANDLE_MIN_AGE in pages/register.jsx
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Keep in sync with CATEGORIES in pages/index.jsx.
+// Every category is defined by lib/categories.js (viewForEntry), so it always matches the site.
+const inView = id => e => viewForEntry(e).id === id;
+const NO_TAG = ['youth', 'under13']; // categories where handles are never sent
+
 const CATEGORIES = [
-  { key: 'mens',       label: 'Men',                 filter: e => e.gender === 'male'   && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) <  HIGH_HCP_THRESHOLD },
-  { key: 'mens_hcp',   label: 'Men High Handicap',   filter: e => e.gender === 'male'   && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) >= HIGH_HCP_THRESHOLD },
-  { key: 'womens',     label: 'Women',               filter: e => e.gender === 'female' && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) <  HIGH_HCP_THRESHOLD },
-  { key: 'womens_hcp', label: 'Women High Handicap', filter: e => e.gender === 'female' && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) >= HIGH_HCP_THRESHOLD },
-  { key: 'youth',      label: 'Youth (Under 16)',    filter: e => Number(e.age) < 16 },
-  { key: 'senior',     label: 'Senior (55+)',        filter: e => Number(e.age) >= 55 },
+  { key: 'mens',     label: 'Men',               filter: inView('men') },
+  { key: 'mens_hcp', label: 'Men High Handicap', filter: inView('men-hh') },
+  { key: 'womens',   label: 'Women',             filter: inView('women') },
+  { key: 'senior',   label: 'Senior (55+)',      filter: inView('senior') },
+  { key: 'youth',    label: 'Youth (14-16)',     filter: inView('youth') },
+  { key: 'under13',  label: '13 & Under',        filter: inView('under12') },
 ];
 
 function mondayOf(date) {
@@ -126,10 +130,10 @@ export default async function handler(req, res) {
       return {
         key: cat.key,
         name: cat.label,
-        tagAllowed: cat.key !== 'youth',
+        tagAllowed: !NO_TAG.includes(cat.key),
         leaders: top.map(e => {
           const org = orgById.get(e.orgId);
-          const canTag = cat.key !== 'youth' && org.accountType !== 'club' && Number(e.age) >= TAG_MIN_AGE;
+          const canTag = !NO_TAG.includes(cat.key) && org.accountType !== 'club' && Number(e.age) >= TAG_MIN_AGE;
           return {
             name: String(e.player || '').trim(),
             dist: Number(e.dist),
