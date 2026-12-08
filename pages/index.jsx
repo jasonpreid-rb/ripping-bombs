@@ -7,7 +7,7 @@ import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
 import PlayerAvatar from '../components/PlayerAvatar';
-import { HIGH_HCP_THRESHOLD } from '../lib/categories';
+import { HIGH_HCP_THRESHOLD, viewForEntry } from '../lib/categories';
 import InstantRankWidget from '../components/InstantRankWidget';
 
 // ── TeeClaw sponsor banner (all-time section) ─────────────────────────────────
@@ -21,6 +21,74 @@ const TC_LINK = 'https://teeclaw.com/rippingbombs';
 const TEECLAW_LOGO = null;
 
 // ── Instant rank widget lives in components/InstantRankWidget.jsx (replaced the old percentile calculator that was here) ──────────
+// ── Real drives: proof-photo grid ───────────────────────────────────────────────
+// Shows the latest eligible proof photos (screens showing the distance) so visitors
+// can see real, manually submitted activity. The list comes from getStaticProps
+// (lib/homepagePhotos.js decides eligibility); each image loads from
+// /api/entry-photo/[id]. Renders nothing when there are no photos.
+function DrivePhotoGrid({ items, cvt, unitLbl }) {
+  const [openId, setOpenId] = useState(null);
+  useEffect(() => {
+    if (!openId) return;
+    const onKey = e => { if (e.key === 'Escape') setOpenId(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [openId]);
+  if (!items || !items.length) return null;
+
+  const labelOf = it => viewForEntry(it).label;
+  const metaOf = it => [labelOf(it), it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
+  const open = items.find(it => it.id === openId);
+
+  return (
+    <div style={{background:'#0b0b0b',borderBottom:`1px solid ${BDR}`,padding:'clamp(36px,6vw,56px) 20px'}}>
+      <div style={{maxWidth:1100,margin:'0 auto'}}>
+        <div style={{textAlign:'center',marginBottom:26}}>
+          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:10}}>Proof</div>
+          <h2 style={{fontFamily:DISP,fontSize:'clamp(26px,4vw,38px)',color:TXT,letterSpacing:1,lineHeight:1,margin:'0 0 10px',fontWeight:400}}>REAL DRIVES, SUBMITTED BY REAL PLAYERS</h2>
+          <p style={{fontFamily:SANS,fontSize:14,color:MUT,maxWidth:520,margin:'0 auto',lineHeight:1.6}}>
+            Every drive on the leaderboard comes with a photo of the screen showing the distance. Here are the latest.
+          </p>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,300px),1fr))',gap:12}}>
+          {items.map(it => (
+            <button key={it.id} type="button" onClick={() => setOpenId(it.id)}
+              style={{position:'relative',display:'block',padding:0,border:`1px solid ${BDR}`,background:'#111',cursor:'zoom-in',overflow:'hidden',textAlign:'left',aspectRatio:'4 / 3'}}>
+              <img src={`/api/entry-photo/${it.id}`} loading="lazy" decoding="async"
+                alt={`Photo evidence of a ${cvt(it.dist)} ${unitLbl} drive`}
+                style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>
+              <div style={{position:'absolute',left:0,right:0,bottom:0,padding:'28px 12px 10px',background:'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0))'}}>
+                <div style={{display:'flex',alignItems:'baseline',gap:4}}>
+                  <span style={{fontFamily:DISP,fontSize:26,color:'#fff',letterSpacing:.5,lineHeight:1}}>{cvt(it.dist)}</span>
+                  <span style={{fontFamily:SANS,fontSize:11,color:'rgba(255,255,255,0.7)'}}>{unitLbl}</span>
+                  {it.country && <span title={it.country} style={{marginLeft:'auto',lineHeight:0}}>{cloneElement(countryFlag(it.country),{style:{width:18,height:13,objectFit:'cover',borderRadius:2,display:'block'}})}</span>}
+                </div>
+                <div style={{fontFamily:SANS,fontSize:11,color:'rgba(255,255,255,0.65)',marginTop:3}}>{metaOf(it)}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+        <div style={{textAlign:'center',marginTop:22}}>
+          <Link href="/leaderboard" style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:TXT,textDecoration:'none',borderBottom:`1px solid ${BDR}`,paddingBottom:2}}>See the full leaderboard →</Link>
+        </div>
+      </div>
+
+      {open && (
+        <div role="dialog" aria-modal="true" aria-label="Proof photo" onClick={() => setOpenId(null)}
+          style={{position:'fixed',inset:0,zIndex:500,background:'rgba(0,0,0,0.88)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:20,cursor:'zoom-out'}}>
+          <img src={`/api/entry-photo/${open.id}`} alt={`Photo evidence of a ${cvt(open.dist)} ${unitLbl} drive`}
+            style={{maxWidth:'min(94vw,900px)',maxHeight:'80vh',objectFit:'contain',border:`1px solid ${BDR}`}}/>
+          <div style={{fontFamily:SANS,fontSize:13,color:'rgba(255,255,255,0.8)',marginTop:12}}>
+            {cvt(open.dist)} {unitLbl} · {metaOf(open)}
+          </div>
+          <button type="button" onClick={() => setOpenId(null)}
+            style={{marginTop:14,background:'transparent',border:'1px solid rgba(255,255,255,0.3)',color:'#fff',fontFamily:SANS,fontSize:12,fontWeight:600,letterSpacing:1,padding:'8px 18px',cursor:'pointer',textTransform:'uppercase'}}>Close</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Hero countdown ───────────────────────────────────────────────────────────
 // Owns its own 1-second timer so only these four boxes re-render each second.
 // (Ticking in the page component re-rendered the whole homepage every second,
@@ -253,7 +321,7 @@ const VIEW_THEME = {
   all_time: { accent: ORG, border: 'rgba(255,0,144,0.28)' },
 };
 
-export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[] }) {
+export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[] }) {
   const entries = staticEntries.length ? staticEntries : propEntries;
   const orgs = staticOrgs.length ? staticOrgs : propOrgs;
   const router = useRouter();
@@ -619,6 +687,9 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             : { borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` },
         })}
 
+        {/* REAL DRIVES — latest proof photos, below both leaderboards */}
+        <DrivePhotoGrid items={drivePhotos} cvt={cvt} unitLbl={unitLbl}/>
+
         {/* WHERE DO I RANK — moved out of the hero (now the 2027 countdown) to sit below both leaderboards.
             Computed live against real entries/orgs; registering from here carries the visitor's
             answers through to the real submission form. */}
@@ -875,16 +946,25 @@ export async function getStaticProps() {
       .select('id, courseName, fullName, avatarUrl, country, location, status, badge, accountType, customSlug')
       .eq('status', 'approved');
 
+    // Latest eligible proof photos for the "Real drives" grid. Failing here (e.g. the
+    // hide_from_homepage column doesn't exist yet) must never break the homepage.
+    let drivePhotos = [];
+    try {
+      const { getHomepagePhotoEntries } = await import('../lib/homepagePhotos');
+      drivePhotos = await getHomepagePhotoEntries();
+    } catch {}
+
     return {
       props: {
         staticEntries: entries || [],
         staticOrgs: orgs || [],
+        drivePhotos,
       },
       revalidate: 600, // rebuild every 10 minutes
     };
   } catch {
     return {
-      props: { staticEntries: [], staticOrgs: [] },
+      props: { staticEntries: [], staticOrgs: [], drivePhotos: [] },
       revalidate: 60,
     };
   }

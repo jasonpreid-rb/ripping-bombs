@@ -709,12 +709,12 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
               <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
                 {isSimulator ? (
                   <>
-                    I consent to my details and drive data being submitted to the Ripping Bombs global leaderboard.
+                    I consent to my details, drive data and proof photo being submitted to the Ripping Bombs global leaderboard, and to the photo being shown on the Ripping Bombs website.
                   </>
                 ) : (
                   <>
                     <span style={{ fontWeight:700, color:TXT }}>Player Consent Confirmed</span><br/>
-                    I confirm that I have notified the player named above and have their approval to submit their personal details to the Ripping Bombs global leaderboard.
+                    I confirm that I have notified the player named above and have their approval to submit their personal details and proof photo to the Ripping Bombs global leaderboard, and for the photo to be shown on the Ripping Bombs website.
                   </>
                 )}
               </div>
