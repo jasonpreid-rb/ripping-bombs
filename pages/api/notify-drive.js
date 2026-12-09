@@ -1,5 +1,5 @@
 // pages/api/notify-drive.js
-// Receives a Supabase Database Webhook (INSERT on the drives table)
+// Receives a Supabase Database Webhook (INSERT on the `entries` table)
 // and forwards it as a push notification to your phone via ntfy.
 
 export default async function handler(req, res) {
@@ -19,15 +19,17 @@ export default async function handler(req, res) {
 
   const record = (req.body && req.body.record) || {};
 
-  // Adjust these field names to match your drives table columns
-  const player = record.playerName || record.player_name || record.name || 'Someone';
-  const distance = record.distance || record.distanceYards || record.distance_yards || '?';
-  const unit = record.unit || '';
-  const venue = record.facility || record.venue || record.clubName || '';
+  // Columns on the `entries` table: player, dist (whole yards), tournament
+  const player = record.player || 'Someone';
+  const yards = Number(record.dist);
+  const metres = Math.round(yards * 0.9144);
+  const distance = Number.isFinite(yards) && yards > 0
+    ? yards + ' yds (' + metres + ' m)'
+    : '?';
+  const venue = record.tournament || '';
 
   const message =
     player + ' submitted ' + distance +
-    (unit ? ' ' + unit : '') +
     (venue ? ' at ' + venue : '');
 
   try {
@@ -37,6 +39,7 @@ export default async function handler(req, res) {
         Title: 'New RB drive',
         Tags: 'golf',
         Click: 'https://rippingbombs.com/leaderboard',
+        Icon: 'https://rippingbombs.com/badge-icon-pink.png',
       },
       body: message,
     });
