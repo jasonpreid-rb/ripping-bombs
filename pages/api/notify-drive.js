@@ -38,8 +38,8 @@ export default async function handler(req, res) {
       headers: {
         Title: 'New RB drive',
         Tags: 'golf',
-        Click: 'https://rippingbombs.com/leaderboard',
-        Icon: 'https://rippingbombs.com/badge-icon-pink.png',
+        Click: 'https://www.rippingbombs.com/leaderboard',
+        Icon: 'https://www.rippingbombs.com/badge-icon-pink.png',
       },
       body: message,
     });
