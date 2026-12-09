@@ -7,6 +7,72 @@ import { getHomepagePhotoEntries } from '../../../lib/homepagePhotos';
 // and CDN can cache. It ONLY serves photos that are currently eligible for the
 // homepage (see lib/homepagePhotos.js), so it can't be used to browse other
 // drives' photos by guessing ids.
+//
+// CPU notes (Vercel Fluid / Active CPU):
+//  - The eligible-id list is cached in memory for 60s instead of being queried
+//    on every request. Fluid compute reuses warm instances, so this cache is
+//    shared across many requests.
+//  - The data URL is split with indexOf/slice instead of a regex over the whole
+//    (very large) base64 string, which was the most expensive part per call.
+//  - Decoded images are kept in a small in-memory cache so repeat requests skip
+//    the Supabase query and the base64 decode entirely.
+//  - Eligibility is still checked on EVERY request against the (60s-fresh)
+//    list, so hiding a drive stops it being served promptly even if its image
+//    is still cached in memory.
+
+const FEATURED_TTL_MS = 60 * 1000;
+const PHOTO_TTL_MS = 10 * 60 * 1000;
+const PHOTO_CACHE_MAX = 24;
+const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+
+let featuredCache = { ids: null, at: 0, pending: null };
+const photoCache = new Map(); // id -> { type, buf, at }
+
+async function getFeaturedIds() {
+  const now = Date.now();
+  if (featuredCache.ids && now - featuredCache.at < FEATURED_TTL_MS) {
+    return featuredCache.ids;
+  }
+  // Share one in-flight lookup between concurrent requests.
+  if (featuredCache.pending) return featuredCache.pending;
+
+  featuredCache.pending = (async () => {
+    try {
+      const list = await getHomepagePhotoEntries();
+      const ids = new Set((list || []).map((e) => String(e.id)));
+      featuredCache.ids = ids;
+      featuredCache.at = Date.now();
+      return ids;
+    } finally {
+      featuredCache.pending = null;
+    }
+  })();
+  return featuredCache.pending;
+}
+
+function decodeDataUrl(dataUrl) {
+  if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+  const comma = dataUrl.indexOf(',');
+  if (comma === -1) return null;
+  const header = dataUrl.slice(5, comma); // e.g. "image/jpeg;base64"
+  const [type, enc] = header.split(';');
+  if (enc !== 'base64' || !ALLOWED_TYPES.has(type)) return null;
+  return { type, buf: Buffer.from(dataUrl.slice(comma + 1), 'base64') };
+}
+
+function remember(id, type, buf) {
+  if (photoCache.size >= PHOTO_CACHE_MAX) {
+    // Map keeps insertion order, so the first key is the oldest.
+    photoCache.delete(photoCache.keys().next().value);
+  }
+  photoCache.set(id, { type, buf, at: Date.now() });
+}
+
+function notFound(res) {
+  // Short cache so repeated probing / stale links don't run the function each time.
+  res.setHeader('Cache-Control', 'public, s-maxage=60');
+  return res.status(404).end();
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(405).end();
@@ -15,25 +81,38 @@ export default async function handler(req, res) {
   if (typeof id !== 'string' || !/^[0-9]{6,20}$/.test(id)) return res.status(400).end();
 
   try {
-    const featured = await getHomepagePhotoEntries();
-    if (!featured.some(e => e.id === id)) return res.status(404).end();
+    const featured = await getFeaturedIds();
+    if (!featured.has(id)) {
+      photoCache.delete(id);
+      return notFound(res);
+    }
 
-    const { data, error } = await supabaseAdmin
-      .from('entries')
-      .select('photo')
-      .eq('id', id)
-      .maybeSingle();
-    if (error || !data || !data.photo) return res.status(404).end();
+    let hit = photoCache.get(id);
+    if (hit && Date.now() - hit.at > PHOTO_TTL_MS) {
+      photoCache.delete(id);
+      hit = null;
+    }
 
-    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/.exec(data.photo);
-    if (!m) return res.status(404).end();
-    const buf = Buffer.from(m[2], 'base64');
+    if (!hit) {
+      const { data, error } = await supabaseAdmin
+        .from('entries')
+        .select('photo')
+        .eq('id', id)
+        .maybeSingle();
+      if (error || !data || !data.photo) return notFound(res);
 
-    res.setHeader('Content-Type', m[1]);
+      const decoded = decodeDataUrl(data.photo);
+      if (!decoded) return notFound(res);
+
+      remember(id, decoded.type, decoded.buf);
+      hit = { type: decoded.type, buf: decoded.buf };
+    }
+
+    res.setHeader('Content-Type', hit.type);
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Short cache so a drive you hide stops being served within minutes.
     res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=60');
-    return res.status(200).send(buf);
+    return res.status(200).send(hit.buf);
   } catch {
     return res.status(500).end();
   }
