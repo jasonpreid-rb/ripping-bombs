@@ -61,7 +61,7 @@ function calcAge(dob, atDateStr) {
   return age;
 }
 
-export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateProfileConsent, cvt, unitLbl, unit, setUnit, entries=[], approvedOrgs=[] }) {
+export default function SubmitPage({ loggedOrg, authReady = true, form, setForm, doSubmit, updateProfileConsent, cvt, unitLbl, unit, setUnit, entries=[], approvedOrgs=[] }) {
   const [consent, setConsent] = useState(false);
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [rankResult, setRankResult] = useState(null);
@@ -245,6 +245,17 @@ export default function SubmitPage({ loggedOrg, form, setForm, doSubmit, updateP
   }, [rankResult]);
 
   if (!loggedOrg) {
+    // Still working out whether this browser has a saved or Google session.
+    // Showing the login gate before that finishes made signed-in players
+    // look logged out. authReady defaults to true, so nothing changes if
+    // the prop is ever missing.
+    if (!authReady) {
+      return (
+        <div style={{ padding:'80px 18px', textAlign:'center' }}>
+          <div style={{ fontFamily:SANS, fontSize:14, color:MUT }}>Checking your account…</div>
+        </div>
+      );
+    }
     const venueParam = router.query.venue;
     // Keep the venue (QR flow) and the GPS tracker's drive details through
     // login/registration so the player comes back to a pre-filled form.

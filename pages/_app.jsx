@@ -29,6 +29,9 @@ export default function App({ Component, pageProps }) {
   const [loading, setLoading] = useState(true);
   const [unit, setUnit] = useState('yds');
   const [loggedOrg, setLoggedOrg] = useState(null);
+  // False until the saved-session / Google-session check on first load has
+  // finished, so pages can tell "not logged in" apart from "still checking".
+  const [authReady, setAuthReady] = useState(false);
   const [toastMsg, setToastMsg] = useState(null);
   const [showAdmin, setShowAdmin] = useState(false);
   const [adminPw, setAdminPw] = useState({ show:false, val:'' });
@@ -130,9 +133,14 @@ export default function App({ Component, pageProps }) {
       // Google-authenticated players: an rb_club (password-based) session
       // always takes priority if one's already active on this initial load.
       if (!raw) {
-        supabase.auth.getSession().then(({ data }) => {
-          hydrateFromSupabaseSession(data?.session);
-        });
+        supabase.auth.getSession()
+          .then(({ data }) => hydrateFromSupabaseSession(data?.session))
+          .catch(() => {})
+          .finally(() => setAuthReady(true));
+        // Safety net: a slow network must never leave pages waiting forever.
+        setTimeout(() => setAuthReady(true), 5000);
+      } else {
+        setAuthReady(true);
       }
 
       // The OAuth redirect (Google → Supabase → /auth/callback → back here)
@@ -406,7 +414,7 @@ export default function App({ Component, pageProps }) {
 
   const sharedProps = {
     orgs, setOrgs, entries, setEntries, loading, unit, setUnit, cvt, unitLbl,
-    approvedOrgs, orgFor, pendingCount, loggedOrg, setLoggedOrg,
+    approvedOrgs, orgFor, pendingCount, loggedOrg, setLoggedOrg, authReady,
     toast, shareEnt, setShareEnt, detEnt, setDetEnt,
     reg, setReg, lgn, setLgn, form, setForm,
     doRegister, doLogin, doSubmit, updateProfileConsent,
