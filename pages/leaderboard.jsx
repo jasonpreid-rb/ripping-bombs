@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, useMemo, cloneElement } from 'react';
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, profileSlugFor } from '../lib/constants';
 import { fmtDate, tier, nowWeek, weekLabel, prevWeek, nextWeek, sameWeek } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD, playerKeyOf } from '../lib/categories';
-import { countryFlag, BadgePill } from '../components/UI';
+import { countryFlag, BadgePill, FoundingStar } from '../components/UI';
 import EntryModal from '../components/EntryModal';
 import ShareModal from '../components/ShareModal';
 import PlayerAvatar from '../components/PlayerAvatar';
@@ -246,7 +246,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.is_founding_member&&<span title="Founding Member" style={{marginLeft:6,color:ORG,fontSize:13,cursor:'default'}}>✦</span>}{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
+                <td style={{padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.is_founding_member&&<FoundingStar/>}{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:10,fontWeight:600,color:ORG}}>{tier(e.dist)}</td>

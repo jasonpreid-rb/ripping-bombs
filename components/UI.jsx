@@ -49,6 +49,28 @@ export function BadgePill({badge,small}){
   return <span style={{fontFamily:SANS,fontSize:small?9:10,fontWeight:600,color:b.color,background:b.bg,border:`1px solid ${b.border}`,borderRadius:0,padding:small?"1px 6px":"2px 9px",whiteSpace:"nowrap",letterSpacing:.5}}>{b.icon} {b.label}</span>;
 }
 
+// Founding Member badge: pink star on a black disc with a glowing pink ring.
+// One shared component so every place that shows a founding member looks the same.
+// size = diameter in px. Usage: {org?.is_founding_member && <FoundingStar />}
+const STAR_POINTS = (() => {
+  const cx = 12, cy = 12.8, outer = 7.7, inner = 3.25, pts = [];
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (-90 + i * 36) * Math.PI / 180;
+    pts.push(`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`);
+  }
+  return pts.join(' ');
+})();
+
+export function FoundingStar({size=18,style:sx={}}){
+  return <span title="Founding Member" style={{display:"inline-flex",marginLeft:6,verticalAlign:"middle",cursor:"default",lineHeight:0,...sx}}>
+    <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="Founding Member" style={{display:"block",overflow:"visible",filter:`drop-shadow(0 0 2px ${ORG}) drop-shadow(0 0 6px ${ORG}) drop-shadow(0 0 12px rgba(255,0,144,0.5))`}}>
+      <circle cx="12" cy="12" r="10.5" fill="#000" stroke={ORG} strokeWidth="1.4"/>
+      <polygon points={STAR_POINTS} fill={ORG} stroke={ORG} strokeWidth="0.6" strokeLinejoin="round"/>
+    </svg>
+  </span>;
+}
+
 export function Overlay({children,onClose}){
   return <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.8)",zIndex:700,display:"flex",alignItems:"center",justifyContent:"center",padding:20,backdropFilter:"blur(4px)"}}>
     <div onClick={e=>e.stopPropagation()} style={{background:BG2,border:`1px solid rgba(255,255,255,0.1)`,borderRadius:0,width:"100%",maxWidth:520,padding:30,position:"relative",boxShadow:"0 32px 100px rgba(0,0,0,0.15)",maxHeight:"92vh",overflowY:"auto"}}>
