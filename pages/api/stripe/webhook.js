@@ -24,7 +24,12 @@ function getSupabase() {
 }
 
 async function notifyOwner(order) {
-  if (!process.env.RESEND_API_KEY || !process.env.AD_NOTIFY_EMAIL) return;
+  if (!process.env.RESEND_API_KEY || !process.env.AD_NOTIFY_EMAIL) {
+    console.warn(
+      'Ad order email skipped: RESEND_API_KEY or AD_NOTIFY_EMAIL is not set in the environment.'
+    );
+    return;
+  }
 
   const money = `${(order.amount_total / 100).toFixed(2)} ${String(order.currency).toUpperCase()}`;
   const text = [
@@ -41,7 +46,7 @@ async function notifyOwner(order) {
   ].join('\n');
 
   try {
-    await fetch('https://api.resend.com/emails', {
+    const resendRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
@@ -54,6 +59,12 @@ async function notifyOwner(order) {
         text,
       }),
     });
+
+    if (!resendRes.ok) {
+      console.error('Resend rejected the ad order email:', resendRes.status, await resendRes.text());
+    } else {
+      console.log('Ad order email sent to', process.env.AD_NOTIFY_EMAIL);
+    }
   } catch (err) {
     // A failed notification must never make Stripe retry the webhook.
     console.error('Ad order notification email failed:', err);

@@ -49,10 +49,6 @@ export default function Advertise() {
           content="Put your brand on the Ripping Bombs homepage. Choose a banner package and pay securely by card with Stripe."
         />
         <link rel="canonical" href="https://rippingbombs.com/advertise" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <main className="wrap">

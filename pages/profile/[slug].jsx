@@ -306,19 +306,97 @@ function PeerGroupColumn({ label, rank, total, tag, muted }) {
   );
 }
 
-function SocialHandle({ handle, href, icon }) {
+// ——— Social follow buttons ———
+// Handles are free text on the dashboard: people type "@name", "name" or a full
+// profile URL. resolveSocial() turns any of those into a safe https link plus a
+// clean display handle, and returns null for anything that isn't on the
+// expected domain (so a pasted "javascript:" or unrelated link never renders).
+const SOCIAL_PLATFORMS = [
+  { key: 'instagram', label: 'Instagram', domains: ['instagram.com'], base: 'https://instagram.com/', prefix: '' },
+  { key: 'tiktok',    label: 'TikTok',    domains: ['tiktok.com'],    base: 'https://tiktok.com/@',    prefix: '' },
+  { key: 'twitter',   label: 'X',         domains: ['x.com', 'twitter.com'], base: 'https://x.com/',   prefix: '' },
+  { key: 'youtube',   label: 'YouTube',   domains: ['youtube.com'],   base: 'https://youtube.com/@',   prefix: '' },
+];
+
+function resolveSocial(platform, raw) {
+  const value = (raw || '').trim();
+  if (!value) return null;
+  const looksLikeUrl = /^https?:\/\//i.test(value) || /^(www\.)?[a-z0-9-]+\.[a-z]{2,}\//i.test(value);
+  if (looksLikeUrl) {
+    try {
+      const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+      const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '');
+      if (!platform.domains.some((d) => host === d)) return null;
+      const last = url.pathname.split('/').filter(Boolean).pop() || '';
+      const handle = last.replace(/^@/, '');
+      return { href: `https://${url.hostname}${url.pathname}`, handle: handle || platform.label };
+    } catch (e) {
+      return null;
+    }
+  }
+  const handle = value.replace(/^@/, '').replace(/[^\w.\-]/g, '');
   if (!handle) return null;
-  const clean = handle.replace(/^@/, '');
+  return { href: `${platform.base}${handle}`, handle };
+}
+
+const SOCIAL_ICONS = {
+  instagram: (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+    </svg>
+  ),
+  tiktok: (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.3a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .7.1V9.6a5.7 5.7 0 1 0 5 5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3a4.3 4.3 0 0 1-3.2-1.5z" />
+    </svg>
+  ),
+  twitter: (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+      <path d="M17.8 3h3.1l-6.8 7.7L22 21h-6.3l-4.9-6.4L5.2 21H2.1l7.3-8.3L2 3h6.4l4.4 5.9L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" />
+    </svg>
+  ),
+  youtube: (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+      <path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8c.4-1.6.4-4.8.4-4.8s0-3.2-.4-4.8zM10 15V9l5.2 3L10 15z" />
+    </svg>
+  ),
+};
+
+function SocialFollowButtons({ org }) {
+  const links = SOCIAL_PLATFORMS
+    .map((p) => ({ platform: p, resolved: resolveSocial(p, org[p.key]) }))
+    .filter((l) => l.resolved);
+  if (!links.length) return null;
+
+  const firstName = (org.fullName || '').trim().split(/\s+/)[0];
   return (
-    <a
-      href={`${href}${clean}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: SANS, fontSize: 12, color: MUT, textDecoration: 'none', border: `1px solid ${BDR}`, padding: '6px 12px', borderRadius: 4 }}
-    >
-      <span>{icon}</span>
-      <span>@{clean}</span>
-    </a>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+      <style>{`
+        .rb-follow-btn { display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border:1px solid ${ORG}; border-radius:4px; background:rgba(255,0,144,0.08); color:${TXT}; font-family:${SANS}; font-size:13px; font-weight:700; letter-spacing:0.3px; text-decoration:none; white-space:nowrap; transition:background .15s, color .15s, transform .15s; }
+        .rb-follow-btn svg { color:${ORG}; transition:color .15s; }
+        .rb-follow-btn:hover, .rb-follow-btn:focus-visible { background:${ORG}; color:#000; transform:translateY(-1px); outline:none; }
+        .rb-follow-btn:hover svg, .rb-follow-btn:focus-visible svg { color:#000; }
+      `}</style>
+      <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: MUT }}>
+        Follow {firstName || 'me'}
+      </span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
+        {links.map(({ platform, resolved }) => (
+          <a
+            key={platform.key}
+            className="rb-follow-btn"
+            href={resolved.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={`${platform.label} — @${resolved.handle}`}
+            aria-label={`Follow ${org.fullName} on ${platform.label}`}
+          >
+            {SOCIAL_ICONS[platform.key]}
+            <span>{platform.label}</span>
+          </a>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -340,15 +418,10 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
 
   const profileName = org.fullName;
   const metaDesc = `${profileName}'s golf drive stats on Ripping Bombs. Personal best: ${best ? best.dist + ' yds' : 'N/A'}. ${playerEntries.length} recorded drives.`;
-  const hasSocials = org.instagram || org.tiktok || org.twitter || org.youtube;
+  const hasSocials = SOCIAL_PLATFORMS.some((p) => resolveSocial(p, org[p.key]));
   const canonicalUrl = `https://www.rippingbombs.com/profile/${org.customSlug || nameToSlug(org.fullName)}`;
 
-  const sameAs = [
-    org.instagram ? `https://instagram.com/${org.instagram.replace(/^@/,'')}` : null,
-    org.twitter   ? `https://x.com/${org.twitter.replace(/^@/,'')}` : null,
-    org.youtube   ? `https://youtube.com/@${org.youtube.replace(/^@/,'')}` : null,
-    org.tiktok    ? `https://tiktok.com/@${org.tiktok.replace(/^@/,'')}` : null,
-  ].filter(Boolean);
+  const sameAs = SOCIAL_PLATFORMS.map((p) => resolveSocial(p, org[p.key])?.href).filter(Boolean);
 
   const personSchema = {
     '@context': 'https://schema.org',
@@ -439,7 +512,8 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
               )}
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 14 }}>
+            {hasSocials && <SocialFollowButtons org={org} />}
             <Link href="/leaderboard" style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '10px 16px', fontFamily: SANS, fontSize: 13, textDecoration: 'none' }}>
               View Leaderboard
             </Link>
@@ -459,15 +533,6 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
           hcpGroupTotal={hcpGroupTotal}
           hcpGroupLabel={hcpGroupLabel}
         />
-
-        {hasSocials && (
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 32 }}>
-            <SocialHandle handle={org.instagram} href="https://instagram.com/" icon="Instagram" />
-            <SocialHandle handle={org.tiktok}    href="https://tiktok.com/@"   icon="TikTok" />
-            <SocialHandle handle={org.twitter}   href="https://x.com/"         icon="X" />
-            <SocialHandle handle={org.youtube}   href="https://youtube.com/@"  icon="YouTube" />
-          </div>
-        )}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10, marginBottom: 32 }}>
           <StatCard label="Personal Best" value={best ? `${best.dist} yds` : '-'} accent />

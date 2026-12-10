@@ -9,10 +9,6 @@ export default function AdvertiseSuccess() {
       <Head>
         <title>Payment received | Ripping Bombs</title>
         <meta name="robots" content="noindex, nofollow" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap"
-          rel="stylesheet"
-        />
       </Head>
 
       <main className="wrap">
