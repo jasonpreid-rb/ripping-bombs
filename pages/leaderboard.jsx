@@ -100,6 +100,7 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
       <div style={{flex:1,minWidth:0}}>
         <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0}}>
           <span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}><PlayerName e={e} org={org} size={15} /></span>
+          {org?.is_founding_member&&<span style={{flexShrink:0,lineHeight:0,marginLeft:2}}><FoundingStar style={{marginLeft:0}}/></span>}
           {org?.country&&<span title={org.country} style={{flexShrink:0,lineHeight:0}}>{cloneElement(countryFlag(org.country),{style:{width:18,height:13,objectFit:'cover',borderRadius:2,display:'block'}})}</span>}
         </div>
         {meta&&<div style={{fontFamily:SANS,fontSize:12,color:MUT,marginTop:3,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{meta}</div>}
@@ -236,7 +237,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                   <div style={{display:'flex',alignItems:'center',gap:8}}>
                     <PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={28} />
                     <div>
-                      <PlayerName e={e} org={org} />
+                      <div style={{display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><PlayerName e={e} org={org} />{org?.is_founding_member&&<FoundingStar/>}</div>
                       {org?.country&&<span title={org.country} style={{display:'block',lineHeight:0,marginTop:4}}>{cloneElement(countryFlag(org.country),{style:{width:20,height:14,objectFit:'cover',borderRadius:2,display:'block'}})}</span>}
                     </div>
                   </div>
@@ -246,7 +247,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.is_founding_member&&<FoundingStar/>}{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
+                <td style={{padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
                 <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:10,fontWeight:600,color:ORG}}>{tier(e.dist)}</td>
