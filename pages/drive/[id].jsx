@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const { data: entry, error: entryErr } = await supabase
     .from('entries')
-    .select('id, orgId, player, dist, club, hcp, age, date, tournament, gender, is_simulator')
+    .select('id, orgId, player, dist, club, hcp, age, date, tournament, gender, is_simulator, evidence_required')
     .eq('id', params.id)
     .single();
 
@@ -77,6 +77,7 @@ export default function DrivePage({ staticEntry, staticOrg, entries, orgs, cvt, 
     </div>
   );
 
+  const flagged = !!entry.evidence_required;
   const distDisplay = cvt ? cvt(entry.dist) : entry.dist;
   const unit = unitLbl || 'yds';
 
@@ -84,6 +85,7 @@ export default function DrivePage({ staticEntry, staticOrg, entries, orgs, cvt, 
     <>
       <Head>
         <title>{`${entry.player} — ${distDisplay} ${unit} | Ripping Bombs`}</title>
+        {flagged && <meta name="robots" content="noindex" />}
         <meta name="description" content={`${entry.player} hit ${distDisplay} ${unit} at ${org?.courseName||'a course'} on ${fmtDate(entry.date)}. Verified competition drive on Ripping Bombs.`}/>
         <meta property="og:title" content={`${entry.player} — ${distDisplay} ${unit} | Ripping Bombs`}/>
         <meta property="og:description" content={`${entry.player} hit ${distDisplay} ${unit} at ${org?.courseName||'a course'}. Verified competition drive.`}/>
@@ -97,7 +99,9 @@ export default function DrivePage({ staticEntry, staticOrg, entries, orgs, cvt, 
 
         <div style={{ background:BG2, border:'1px solid rgba(255,0,144,0.25)', padding:'32px 28px', marginBottom:20, position:'relative', overflow:'hidden' }}>
           <div style={{ position:'absolute', top:0, right:0, width:200, height:200, background:'rgba(255,0,144,0.03)', borderRadius:'0 0 0 200px' }}/>
-          <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase', marginBottom:12 }}>Verified Competition Drive</div>
+          {flagged
+            ? <div style={{ display:'inline-block', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:1, textTransform:'uppercase', padding:'4px 10px', marginBottom:12 }}>More evidence required</div>
+            : <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase', marginBottom:12 }}>Verified Competition Drive</div>}
           <h1 style={{ fontFamily:DISP, fontSize:'clamp(28px,6vw,42px)', color:TXT, letterSpacing:.5, lineHeight:1.1, marginBottom:6, fontWeight:400 }}>
             {entry.player}
             {org?.country && countryFlag(org.country)}
@@ -130,10 +134,10 @@ export default function DrivePage({ staticEntry, staticOrg, entries, orgs, cvt, 
             </button>
           )}
 
-          <button onClick={()=>setShareOpen(true)}
+          {!flagged && <button onClick={()=>setShareOpen(true)}
             style={{ background:`linear-gradient(135deg,#FF0090,#ff66c4)`, border:'none', color:'#fff', fontFamily:SANS, fontWeight:700, fontSize:13, padding:'14px 24px', cursor:'pointer', letterSpacing:.5, width:'100%' }}>
             ↗ SHARE THIS DRIVE
-          </button>
+          </button>}
         </div>
 
         {org && (

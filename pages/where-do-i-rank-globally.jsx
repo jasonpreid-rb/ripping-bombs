@@ -52,9 +52,10 @@ export async function getServerSideProps() {
 
   const { data: allEntries } = await supabase
     .from('entries')
-    .select('orgId, dist, hcp, age, gender, player');
+    .select('orgId, dist, hcp, age, gender, player, evidence_required');
 
-  const entries = (allEntries || []).filter((e) => approvedIds.has(e.orgId));
+  // Drives flagged "more evidence required" don't count toward these figures.
+  const entries = (allEntries || []).filter((e) => approvedIds.has(e.orgId) && !e.evidence_required);
 
   const totalGolfers = new Set(entries.map((e) => e.orgId)).size;
   const totalDrives = entries.length;

@@ -1947,7 +1947,8 @@ export default function DashboardPage({ onImpersonate }) {
         .catch(() => { /* non-critical */ });
     }
 
-    const clubEntries = entriesRes.data || [];
+    // Drives flagged "more evidence required" are not counted in the dashboard's stats or ranks.
+    const clubEntries = (entriesRes.data || []).filter((e) => !e.evidence_required);
     const sorted = clubEntries.slice().sort((a, b) => Number(b.dist) - Number(a.dist));
     setEntries(sorted);
 
@@ -1974,12 +1975,12 @@ export default function DashboardPage({ onImpersonate }) {
     const weeklyP = (async () => {
       const wk = await q(
         supabase.from('entries')
-          .select('orgId, dist, age, hcp, gender, date, player, club')
+          .select('orgId, dist, age, hcp, gender, date, player, club, evidence_required')
           .gte('date', weekStart.toISOString())
           .lt('date', weekEnd.toISOString()),
         'weekly entries'
       );
-      const rows = wk.data || [];
+      const rows = (wk.data || []).filter((e) => !e.evidence_required);
       const ids = [...new Set(rows.map((e) => e.orgId))];
       const orgs = ids.length
         ? (await q(supabase.from('clubs').select('id, courseName, fullName, avatarUrl, country').in('id', ids), 'weekly orgs')).data || []
@@ -1988,15 +1989,15 @@ export default function DashboardPage({ onImpersonate }) {
     })();
 
     const [allRes, countryRes, venueRes, venueRowsRes, weekly] = await Promise.all([
-      needAll ? q(supabase.from('entries').select('orgId, dist, age, hcp, gender'), 'all entries') : Promise.resolve({ data: null }),
+      needAll ? q(supabase.from('entries').select('orgId, dist, age, hcp, gender, evidence_required'), 'all entries') : Promise.resolve({ data: null }),
       sorted.length > 0 && myCountry ? q(supabase.from('clubs').select('id').eq('country', myCountry), 'country accounts') : Promise.resolve({ data: null }),
-      sorted.length > 0 && myVenue ? q(supabase.from('entries').select('orgId, dist').eq('courseName', myVenue), 'venue entries') : Promise.resolve({ data: null }),
+      sorted.length > 0 && myVenue ? q(supabase.from('entries').select('orgId, dist, evidence_required').eq('courseName', myVenue), 'venue entries') : Promise.resolve({ data: null }),
       isClubAcct ? q(supabase.from('clubs').select('id').eq('accountType', 'club'), 'venue accounts') : Promise.resolve({ data: null }),
       weeklyP,
     ]);
     if (stale()) return;
 
-    const allEntries = allRes.data;
+    const allEntries = allRes.data ? allRes.data.filter((e) => !e.evidence_required) : allRes.data;
 
     // Global / country / venue / age-group / handicap-group rank
     if (allEntries && sorted.length > 0) {
@@ -2023,7 +2024,7 @@ export default function DashboardPage({ onImpersonate }) {
 
       if (myVenue && venueRes.data) {
         const bestPerVenueAccount = {};
-        venueRes.data.forEach((e) => {
+        venueRes.data.filter((e) => !e.evidence_required).forEach((e) => {
           const d = Number(e.dist);
           if (!bestPerVenueAccount[e.orgId] || d > bestPerVenueAccount[e.orgId]) bestPerVenueAccount[e.orgId] = d;
         });
