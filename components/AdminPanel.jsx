@@ -658,6 +658,14 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
     toast('Drive deleted');
   }
 
+  async function toggleEvidence(entry) {
+    const next = !entry.evidence_required;
+    const r = await db.setEvidenceRequired(entry.id, next);
+    if (!r.ok) { toast('Could not update: ' + (r.error || 'unknown error')); return; }
+    setEntries(prev => prev.map(x => x.id===entry.id ? { ...x, evidence_required: next } : x));
+    toast(next ? 'Marked: more evidence required' : 'Flag cleared');
+  }
+
   async function resetData() {
     await db.set(ORGS_KEY, SEED_ORGS);
     await db.set(ENT_KEY, SEED_ENTRIES);
@@ -836,7 +844,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
             <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, background:BG2 }}>
               <table style={{ width:'100%', borderCollapse:'collapse', minWidth:640 }}>
                 <thead>
-                  <tr>{['Player','Distance','Course','Club Brand','HCP','Date','Type','Delete'].map(h=>(
+                  <tr>{['Player','Distance','Course','Club Brand','HCP','Date','Type','Evidence','Delete'].map(h=>(
                     <th key={h} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:1.2, color:DIM, textTransform:'uppercase', textAlign:'left', borderBottom:`2px solid ${BDR}`, whiteSpace:'nowrap' }}>{h}</th>
                   ))}</tr>
                 </thead>
@@ -844,7 +852,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
                   {filteredEntries.map(e=>{
                     const org = orgs.find(o=>o.id===e.orgId);
                     return (
-                      <tr key={e.id} style={{ borderBottom:`1px solid ${BDR}` }}>
+                      <tr key={e.id} style={{ borderBottom:`1px solid ${BDR}`, background:e.evidence_required?'rgba(255,0,144,0.08)':'transparent' }}>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontWeight:700, fontSize:13, color:TXT, whiteSpace:'nowrap' }}>{e.player}</td>
                         <td style={{ padding:'10px 14px', fontFamily:DISP, fontSize:18, color:ORG, whiteSpace:'nowrap' }}>{cvt(e.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span></td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{org?.courseName||'—'}</td>
@@ -852,11 +860,14 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.hcp}</td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:DIM, whiteSpace:'nowrap' }}>{fmtDate(e.date)}</td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:e.is_simulator?MUT:ORG }}>{e.is_simulator?'🖥️ Sim':'🏌️ Official'}</td>
+                        <td style={{ padding:'10px 14px', whiteSpace:'nowrap' }}>
+                          <button onClick={()=>toggleEvidence(e)} style={{ background:e.evidence_required?ORG:'transparent', border:`1px solid ${ORG}`, color:e.evidence_required?'#111':ORG, fontFamily:SANS, fontWeight:700, fontSize:10, padding:'5px 10px', cursor:'pointer', letterSpacing:.5, textTransform:'uppercase' }}>{e.evidence_required?'Clear flag':'Request evidence'}</button>
+                        </td>
                         <td style={{ padding:'10px 14px' }}><Btn variant="danger" small onClick={()=>{ if(confirm('Delete this drive?')) deleteEntry(e.id); }}>Delete</Btn></td>
                       </tr>
                     );
                   })}
-                  {filteredEntries.length===0&&<tr><td colSpan={8} style={{ padding:'40px', textAlign:'center', fontFamily:SANS, fontSize:13, color:DIM }}>No drives found</td></tr>}
+                  {filteredEntries.length===0&&<tr><td colSpan={9} style={{ padding:'40px', textAlign:'center', fontFamily:SANS, fontSize:13, color:DIM }}>No drives found</td></tr>}
                 </tbody>
               </table>
             </div>

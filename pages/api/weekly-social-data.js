@@ -17,6 +17,7 @@
 //   - Weeks are calculated in UTC from the entry's date, so the answer doesn't
 //     depend on the time zone of whoever (or whatever) is asking.
 //   - Demo/sample rows (see isSampleId in lib/data.js) are left out.
+//   - Drives flagged "more evidence required" by an admin are left out.
 //   - Instagram handles are only included for adult player accounts. Never for
 //     Youth or 13 & Under, never for under-18s, and never a venue's handle (a club account that
 //     submits a drive for someone else would otherwise tag the club, not the player).
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
 
     const { data: entries, error: eErr } = await supabase
       .from('entries')
-      .select('id, orgId, player, dist, hcp, age, gender, is_simulator, date')
+      .select('id, orgId, player, dist, hcp, age, gender, is_simulator, date, evidence_required')
       .gte('date', iso(start))
       .lt('date', iso(end))
       .order('dist', { ascending: false })
@@ -121,7 +122,7 @@ export default async function handler(req, res) {
     }
     const orgById = new Map(orgs.map(o => [o.id, o]));
 
-    const approved = (entries || []).filter(e => orgById.has(e.orgId) && !isSampleId(e.id) && !isSampleId(e.orgId));
+    const approved = (entries || []).filter(e => orgById.has(e.orgId) && !isSampleId(e.id) && !isSampleId(e.orgId) && !e.evidence_required);
 
     const categories = CATEGORIES.map(cat => {
       const top = bestPerPlayer(approved.filter(cat.filter))

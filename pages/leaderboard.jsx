@@ -51,6 +51,16 @@ function VideoBadge({ e }) {
   );
 }
 
+// Shown on a drive an admin has flagged while the player is asked for more
+// evidence. The drive stays visible but is not ranked or counted anywhere.
+function EvidenceTag() {
+  return (
+    <span title="This drive is not ranked or counted while more evidence is requested" style={{display:'inline-block',marginTop:4,padding:'2px 7px',border:`1px solid ${ORG}`,background:'rgba(0,0,0,0.6)',color:ORG,fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:.8,textTransform:'uppercase',whiteSpace:'nowrap',lineHeight:1.4}}>
+      More evidence required
+    </span>
+  );
+}
+
 function ShareButton({ e, onShare, hit = 30 }) {
   return (
     <button
@@ -74,7 +84,9 @@ function ShareButton({ e, onShare, hit = 30 }) {
 // leaves almost nothing to scroll on a phone. Under 640px each drive becomes a
 // compact tappable card instead (tap = the same detail modal the table opens).
 function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
-  const medal = rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
+  const fl = !!e.evidence_required;
+  const dimS = fl ? { opacity: 0.4 } : null;
+  const medal = fl ? null : rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
   const meta = [
     e.club,
     e.hcp!=null && e.hcp!=='' ? `HCP ${e.hcp}` : null,
@@ -95,9 +107,9 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
       onClick={()=>onView(e)}
       style={{display:'flex',alignItems:'center',gap:10,padding:'12px 14px',borderBottom:`1px solid ${BDR}`,cursor:'pointer',background:highlight?'rgba(255,0,144,0.14)':'transparent',boxShadow:highlight?`inset 3px 0 0 ${ORG}`:'none'}}
     >
-      <div style={{width:32,flexShrink:0,textAlign:'center',fontFamily:SANS,fontSize:medal?20:12,color:DIM}}>{medal||`#${rank}`}</div>
-      <PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={36} />
-      <div style={{flex:1,minWidth:0}}>
+      <div style={{...dimS,width:32,flexShrink:0,textAlign:'center',fontFamily:SANS,fontSize:medal?20:12,color:DIM}}>{fl?'—':(medal||`#${rank}`)}</div>
+      <div style={{...dimS,flexShrink:0,lineHeight:0}}><PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={36} /></div>
+      <div style={{...dimS,flex:1,minWidth:0}}>
         <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0}}>
           <span style={{minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}><PlayerName e={e} org={org} size={15} /></span>
           {org?.is_founding_member&&<span style={{flexShrink:0,lineHeight:0,marginLeft:2}}><FoundingStar style={{marginLeft:0}}/></span>}
@@ -107,9 +119,9 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
         <div style={{fontFamily:SANS,fontSize:11,color:DIM,marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{where}</div>
       </div>
       <div style={{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-end',gap:0}}>
-        <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
-        <VideoBadge e={e} />
-        <ShareButton e={e} onShare={onShare} hit={40} />
+        <div style={{...dimS,display:'flex',alignItems:'center',justifyContent:'flex-end',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
+        {fl ? <EvidenceTag /> : <VideoBadge e={e} />}
+        {!fl && <ShareButton e={e} onShare={onShare} hit={40} />}
       </div>
     </div>
   );
@@ -215,7 +227,9 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
             // otherwise sorting by age/date would hand the medals to whoever
             // happens to be in the first three rows.
             const rank=rankOf(e);
-            const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
+            const fl=!!e.evidence_required;
+            const dimS=fl?{opacity:0.4}:null;
+            const medal=fl?null:rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
             const isHl = !!highlightKey && playerKeyOf(e)===highlightKey;
             const tdSticky = (left) => ({...STICKY, left, background:isHl?'#2a1220':BG2, borderRight:`1px solid ${BDR}`});
             return (
@@ -231,10 +245,10 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                   [...el.currentTarget.querySelectorAll('td[data-sticky]')].forEach(td=>td.style.background=isHl?'#2a1220':BG2);
                 }}>
                 <td data-sticky="1" style={{...tdSticky(0),padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM,minWidth:RANK_W}}>
-                  {medal||`#${rank}`}
+                  <span style={dimS||undefined}>{fl?'—':(medal||`#${rank}`)}</span>
                 </td>
                 <td data-sticky="1" style={{...tdSticky(RANK_W),padding:'12px 14px',minWidth:PLAYER_W}}>
-                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                  <div style={{...dimS,display:'flex',alignItems:'center',gap:8}}>
                     <PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={28} />
                     <div>
                       <div style={{display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><PlayerName e={e} org={org} />{org?.is_founding_member&&<FoundingStar/>}</div>
@@ -242,16 +256,16 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                     </div>
                   </div>
                 </td>
-                <td style={{padding:'12px 14px'}}><div style={{display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></div></td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
-                <td style={{padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
-                <td style={{padding:'12px 14px',fontFamily:SANS,fontSize:10,fontWeight:600,color:ORG}}>{tier(e.dist)}</td>
-                <td style={{padding:'12px 14px'}}><ShareButton e={e} onShare={onShare} /></td>
+                <td style={{padding:'12px 14px'}}>{fl&&<EvidenceTag />}<div style={{...dimS,display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></div></td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
+                <td style={{...dimS,padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
+                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:10,fontWeight:600,color:ORG}}>{tier(e.dist)}</td>
+                <td style={{padding:'12px 14px'}}>{!fl&&<ShareButton e={e} onShare={onShare} />}</td>
               </tr>
             );
           })}
@@ -436,13 +450,15 @@ export default function LeaderboardPage(props) {
   // repeat submissions from the same account/player without merging two
   // different real people who happen to share a name at different clubs.
   const bestByPlayer = new Map();
-  baseRows.forEach(e => {
+  baseRows.filter(e => !e.evidence_required).forEach(e => {
     const key = `${e.orgId}::${(e.player||'').trim().toLowerCase()}`;
     const existing = bestByPlayer.get(key);
     if (!existing || Number(e.dist) > Number(existing.dist)) bestByPlayer.set(key, e);
   });
 
-  const tableRows = Array.from(bestByPlayer.values())
+  // Drives flagged "more evidence required" stay on the board, in place by distance,
+  // but are not ranked and never replace a player's best counted drive.
+  const tableRows = [...Array.from(bestByPlayer.values()), ...baseRows.filter(e => e.evidence_required)]
     .filter(e=>{
       if(!fCountry) return true;
       const org=orgFor(e.orgId);
@@ -479,7 +495,7 @@ export default function LeaderboardPage(props) {
 
   // Rank by distance within the current filters, independent of the sort order.
   const distRank = new Map();
-  [...tableRows].sort((a,b)=>Number(b.dist)-Number(a.dist)).forEach((e,i)=>distRank.set(e.id,i+1));
+  [...tableRows].filter(e=>!e.evidence_required).sort((a,b)=>Number(b.dist)-Number(a.dist)).forEach((e,i)=>distRank.set(e.id,i+1));
   const rankOf = e => distRank.get(e.id) || 0;
 
   // Arriving from a fresh submission (?highlight=<entry id>): mark that player's row,
@@ -661,7 +677,7 @@ export async function getStaticProps() {
     // do the fuller server-side-paginated-filters rework instead.
     const { data: entries } = await supabase
       .from('entries')
-      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification, compVerified')
+      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification, compVerified, evidence_required')
       .order('dist', { ascending: false })
       .limit(1000);
 
