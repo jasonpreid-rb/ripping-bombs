@@ -400,7 +400,10 @@ export default function App({ Component, pageProps }) {
       setLoggedOrg(null);
       localStorage.removeItem('rb_club');
     }
-    setShowAdmin(true);
+    // Admins go back to the admin panel. Anyone else was managing one of
+    // their own leaderboards, so send them back to their own dashboard.
+    if (localStorage.getItem('rb_admin_auth') === '1') setShowAdmin(true);
+    else router.push('/dashboard');
   }
 
   async function updateProfileConsent(orgId, consent) {
@@ -422,6 +425,7 @@ export default function App({ Component, pageProps }) {
     fCountry, setFCountry, fHcp, setFHcp, fAge, setFAge,
     fClub, setFClub, fPlayer, setFPlayer, fGender, setFGender,
     sortBy, setSortBy,
+    onImpersonate: startImpersonation,
   };
 
   // Full-screen TV/kiosk pages render on their own, with no site nav,

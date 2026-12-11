@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import { ORG, TXT, MUT, BDR, BG3, SANS } from '../lib/constants';
 
-export default function GoogleLoginButton({ redirectTo = '/', label = 'Continue with Google' }) {
+export default function GoogleLoginButton({ redirectTo = '/', label = 'Continue with Google', showDivider = true }) {
   const handleLogin = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -14,11 +14,13 @@ export default function GoogleLoginButton({ redirectTo = '/', label = 'Continue 
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0' }}>
-        <div style={{ flex: 1, height: 1, background: BDR }} />
-        <span style={{ fontFamily: SANS, fontSize: 10, color: MUT, textTransform: 'uppercase', letterSpacing: 1 }}>or</span>
-        <div style={{ flex: 1, height: 1, background: BDR }} />
-      </div>
+      {showDivider && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '18px 0' }}>
+          <div style={{ flex: 1, height: 1, background: BDR }} />
+          <span style={{ fontFamily: SANS, fontSize: 10, color: MUT, textTransform: 'uppercase', letterSpacing: 1 }}>or</span>
+          <div style={{ flex: 1, height: 1, background: BDR }} />
+        </div>
+      )}
 
       <button
         type="button"

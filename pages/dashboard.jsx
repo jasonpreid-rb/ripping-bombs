@@ -1745,7 +1745,58 @@ function VenueQuickActions({ club, onSetLink }) {
   );
 }
 
-export default function DashboardPage() {
+// Individual/simulator accounts: the leaderboards this person runs (friends,
+// family, colleagues, a committee...). Each one is its own `clubs` row owned
+// by this account — "Manage" opens it in the normal leaderboard dashboard.
+function MyLeaderboardsCard({ club, onManage }) {
+  const [boards, setBoards] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    q(supabase.from('clubs').select(CLUBS_SAFE_COLUMNS).eq('ownerId', club.id), 'my leaderboards')
+      .then(({ data }) => { if (alive) setBoards(data || []); });
+    return () => { alive = false; };
+  }, [club.id]);
+
+  const hasBoards = boards && boards.length > 0;
+  const card = { background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1rem 1.1rem', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 };
+  const smallBtn = { background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.35rem 0.8rem', borderRadius: 6, fontSize: '0.78rem', textDecoration: 'none', cursor: 'pointer' };
+
+  return (
+    <div style={card}>
+      <div style={{ fontSize: '0.95rem', fontWeight: 800, color: TXT }}>
+        {hasBoards ? 'Your leaderboards' : 'Run your own leaderboard'}
+      </div>
+      {!hasBoards && (
+        <p style={{ margin: 0, fontSize: '0.78rem', color: MUT, lineHeight: 1.45 }}>
+          Set one up for your friends, family, work colleagues or an event. It&apos;s free to start and takes about a minute.
+        </p>
+      )}
+
+      {hasBoards && boards.map((b) => {
+        const slug = b.customSlug || nameToSlug(b.courseName);
+        return (
+          <div key={b.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ color: TXT, fontSize: '0.88rem', fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.courseName}</div>
+              <div style={{ color: DIM, fontSize: '0.72rem' }}>{b.location}</div>
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {slug && <a href={`/clubs/${slug}`} target="_blank" rel="noopener noreferrer" style={smallBtn}>View</a>}
+              {typeof onManage === 'function' && <button type="button" onClick={() => onManage(b)} style={{ ...smallBtn, borderColor: ORG, color: ORG }}>Manage</button>}
+            </div>
+          </div>
+        );
+      })}
+
+      <a href="/setup-leaderboard" style={{ display: 'block', boxSizing: 'border-box', textAlign: 'center', background: hasBoards ? 'transparent' : ORG, color: hasBoards ? TXT : '#000', fontWeight: 800, fontSize: '0.88rem', padding: '0.7rem 1rem', borderRadius: 8, textDecoration: 'none', border: `1px solid ${hasBoards ? BDR : ORG}` }}>
+        {hasBoards ? 'Create another leaderboard' : 'Create a leaderboard →'}
+      </a>
+    </div>
+  );
+}
+
+export default function DashboardPage({ onImpersonate }) {
   const router = useRouter();
   const [club, setClub] = useState(null);
   const [entries, setEntries] = useState([]);
@@ -2394,6 +2445,11 @@ export default function DashboardPage() {
         {/* Event invites — individual/simulator accounts only */}
         {club?.accountType === 'simulator' && (
           <PlayerEventInvites orgId={club.id} />
+        )}
+
+        {/* Leaderboards this player runs, plus a way to start one — individual/simulator accounts only */}
+        {club?.accountType === 'simulator' && (
+          <MyLeaderboardsCard club={club} onManage={onImpersonate} />
         )}
 
         {/* League — individual/simulator accounts only. Live: where you stand and the

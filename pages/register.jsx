@@ -39,26 +39,31 @@ function ageFromDob(dob) {
   return age < 0 ? null : age;
 }
 
-// Venue tier copy — kept in sync with the Free / TV Display comparison on the dashboard.
+// Leaderboard-owner tier copy — kept in sync with the Free / TV Display comparison on the dashboard.
 // Players don't get a tier box: Premium isn't live yet, so there's nothing for them to decide.
 const VENUE_TIER = {
-  freeLabel: 'Free Venue Account',
+  freeLabel: 'Free Leaderboard',
   freeItems: [
-    'Venue listed on Ripping Bombs, selectable by players',
+    'Your own leaderboard page — categories, ages, divisions',
+    'Listed on Ripping Bombs, selectable by players',
     'Appears on the global leaderboard',
-    'Public venue leaderboard page — categories, ages, divisions',
   ],
   paidLabel: 'TV Display & Sponsors',
   paidBadge: 'Free for 3 months',
   paidPrice: '$49/mo after',
   paidItems: [
-    'Live leaderboard on your venue\u2019s TV, always up to date',
+    'Live leaderboard on a TV or big screen, always up to date',
     'Add a sponsor\u2019s logo to your screen',
     'Sell the sponsor slot to a local business — it typically covers the subscription with margin left over',
     'Run your own branded competitions — e.g. a youth long-drive night — with a shareable link, QR code and entry criteria',
   ],
-  note: 'Every venue starts on the free tier — upgrade to TV Display & Sponsors anytime from your dashboard, no card required to register.',
+  note: 'Every leaderboard starts on the free tier — upgrade to TV Display & Sponsors anytime from your dashboard, no card required to register.',
 };
+
+// ?type= values that open the leaderboard-owner form. The backend type stays
+// 'club' for everyone who runs a leaderboard — venues, friends, workplaces,
+// event committees — only the wording in the UI differs.
+const CLUB_TYPES = ['club', 'venue', 'leaderboard', 'group'];
 
 // Only ever follow a redirect that stays on this site.
 const safeRedirect = v =>
@@ -198,7 +203,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
   const typeParam = router.isReady && typeof router.query.type === 'string' ? router.query.type.toLowerCase() : '';
   const urlType = playerFlow || ['player', 'simulator'].includes(typeParam)
     ? 'simulator'
-    : ['club', 'venue'].includes(typeParam) ? 'club' : null;
+    : CLUB_TYPES.includes(typeParam) ? 'club' : null;
   const showForm = stage === 'form' || (stage === 'auto' && urlType !== null);
 
   const [showPw, setShowPw] = useState(false);
@@ -226,7 +231,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
     const { name, country, gender, dist, type } = router.query;
     const rd = safeRedirect(router.query.redirect);
     const fromPlayerFlow = typeof dist === 'string' || (rd || '').startsWith('/submit');
-    const wantsVenue = typeof type === 'string' && ['club', 'venue'].includes(type.toLowerCase());
+    const wantsVenue = typeof type === 'string' && CLUB_TYPES.includes(type.toLowerCase());
     const wantsPlayer = typeof type === 'string' && ['player', 'simulator'].includes(type.toLowerCase());
     setReg(r => ({
       ...r,
@@ -286,7 +291,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
       if (isNaN(d.getTime()) || d.getFullYear() < 1900 || d > new Date()) return 'That date of birth doesn\'t look right — please check it.';
       if (!reg.country) return 'Please select your country.';
     } else {
-      if (!(reg.courseName || '').trim()) return 'Please enter your venue name.';
+      if (!(reg.courseName || '').trim()) return 'Please give your leaderboard a name.';
       if (!(reg.location || '').trim()) return 'Please enter your city.';
       if (!reg.country) return 'Please select your country.';
     }
@@ -347,6 +352,8 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
     const optTitle = { fontFamily: DISP, fontSize: 22, letterSpacing: .5, color: TXT, marginBottom: 6 };
     const optBody = { fontSize: 12.5, color: MUT, lineHeight: 1.55, marginBottom: 14 };
     const optGo = { fontSize: 12, fontWeight: 700, color: ORG, letterSpacing: .3 };
+    // The leaderboard option is the one we want people to pick, so it gets the accent border.
+    const optStyleFeatured = { ...optStyle, border: `1px solid ${ORG}` };
     return (
       <>
         <Head>
@@ -357,19 +364,19 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
           {router.isReady && (
             <>
               <div style={{ fontFamily: DISP, fontSize: 30, color: TXT, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>
-                Who are you registering as?
+                What would you like to do?
               </div>
               <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, lineHeight: 1.5, marginBottom: 22, textAlign: 'center' }}>
-                Venue and player accounts are set up differently, so please choose the right one.
+                Run your own leaderboard, or jump on one and start competing.
               </div>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                <button type="button" onClick={() => pickType('club')} style={optStyle}>
-                  <div style={optTitle}>A venue</div>
-                  <div style={optBody}>For simulator venues, driving ranges and golf clubs. Get your venue listed with its own leaderboard page.</div>
-                  <div style={optGo}>Register my venue →</div>
+                <button type="button" onClick={() => pickType('club')} style={optStyleFeatured}>
+                  <div style={optTitle}>Run a leaderboard</div>
+                  <div style={optBody}>For venues, clubs and ranges — and just as much for friends, family, work colleagues or an event committee. Set one up in a minute and get everyone playing.</div>
+                  <div style={optGo}>Start my leaderboard →</div>
                 </button>
                 <button type="button" onClick={() => pickType('simulator')} style={optStyle}>
-                  <div style={optTitle}>A player</div>
+                  <div style={optTitle}>Play &amp; compete</div>
                   <div style={optBody}>For individual golfers. Submit your longest drives and see where you rank.</div>
                   <div style={optGo}>Create a player account →</div>
                 </button>
@@ -389,10 +396,10 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
     <>
       <Head>
         <title>Register | Ripping Bombs</title>
-        <meta name="description" content="Register your venue or simulator account on Ripping Bombs. Free to join. Submit verified longest drives to the global leaderboard." />
+        <meta name="description" content="Start your own longest drive leaderboard for your venue, club, friends or workplace — or create a player account to compete. Free to join." />
         <meta name="robots" content="noindex, follow" />
         <meta key="og:title" property="og:title" content="Register | Ripping Bombs" />
-        <meta key="og:description" property="og:description" content="Register your venue or simulator account on Ripping Bombs. Free to join. Submit verified longest drives to the global leaderboard." />
+        <meta key="og:description" property="og:description" content="Start your own longest drive leaderboard for your venue, club, friends or workplace — or create a player account to compete. Free to join." />
         <meta key="og:url" property="og:url" content="https://www.rippingbombs.com/register" />
         <meta key="og:image" property="og:image" content="https://www.rippingbombs.com/og-default.png" />
         <meta key="og:image:width" property="og:image:width" content="1200" />
@@ -408,7 +415,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
         {!playerFlow && (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${BDR}`, background: BG3, padding: '10px 14px', marginBottom: 22, fontFamily: SANS, fontSize: 12.5 }}>
             <span style={{ color: MUT }}>
-              Registering as <strong style={{ color: TXT }}>{isSimulator ? 'a player' : 'a venue'}</strong>
+              Signing up to <strong style={{ color: TXT }}>{isSimulator ? 'play & compete' : 'run a leaderboard'}</strong>
             </span>
             <button type="button" onClick={changeType} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: ORG, textDecoration: 'underline' }}>
               Change
@@ -417,7 +424,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
         )}
 
         <div style={{ fontFamily: DISP, fontSize: 28, color: TXT, letterSpacing: .5, marginBottom: 6 }}>
-          {isSimulator ? 'Create your free account' : 'Register your venue'}
+          {isSimulator ? 'Create your free account' : 'Start your own leaderboard'}
         </div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 6, lineHeight: 1.5 }}>
           {redirectTo
@@ -429,12 +436,22 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
           <Link href={loginHref} style={{ color: ORG, textDecoration: 'underline' }}>Log in</Link>
         </div>
 
-        {/* Google sign-up is for players only. Kept outside the <form> so its
-            button can never submit the email form by accident. */}
-        {isSimulator && (
+        {/* Google sign-up. Players land on their dashboard; people starting a
+            leaderboard land on the "name your leaderboard" step. Kept outside
+            the <form> so its button can never submit the email form by accident. */}
+        {(
           <div style={{ marginBottom: 18 }}>
             <div style={{ maxWidth: 340, margin: '0 auto' }}>
-              <GoogleLoginButton redirectTo={redirectTo || '/dashboard'} label="Sign up with Google" />
+              <GoogleLoginButton
+                showDivider={false}
+                redirectTo={isSimulator ? (redirectTo || '/dashboard') : '/setup-leaderboard'}
+                label="Sign up with Google"
+              />
+              {!isSimulator && (
+                <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 8, textAlign: 'center', lineHeight: 1.5 }}>
+                  Creates your account, then you name your leaderboard.
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '18px 0 0', fontFamily: SANS, fontSize: 11, color: DIM }}>
               <span style={{ flex: 1, height: 1, background: BDR }} />
@@ -604,18 +621,21 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
               </>
             ) : (
               <>
-                <div style={sectionStyle}>Your venue</div>
+                <div style={sectionStyle}>Your leaderboard</div>
 
                 <Field
-                  label="Venue Name"
+                  label="Leaderboard Name"
                   autoComplete="organization"
                   value={reg.courseName}
                   onChange={e => set('courseName', e.target.value)}
-                  placeholder="Augusta National Golf Club"
+                  placeholder="e.g. The Hargreaves Cup, Acme Long Drive, Augusta Simulators"
                   required
                 />
+                <div style={helperStyle}>
+                  A venue, club, group of friends, workplace or event — whatever you're running.
+                </div>
                 <Field
-                  label="City"
+                  label="City / Town"
                   autoComplete="address-level2"
                   value={reg.location}
                   onChange={e => set('location', e.target.value)}
@@ -639,10 +659,10 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                       autoComplete="organization-title"
                       value={reg.position}
                       onChange={e => set('position', e.target.value)}
-                      placeholder="e.g. Club Secretary, Tournament Director, Head Pro"
+                      placeholder="e.g. Organiser, Club Secretary, Head Pro"
                     />
                     <div style={{ marginBottom: 14 }}>
-                      <label style={labelStyle}>Venue Logo</label>
+                      <label style={labelStyle}>Logo</label>
                       <div style={{ border: '1px dashed rgba(255,0,144,0.3)', padding: 16, background: 'rgba(255,0,144,0.03)', textAlign: 'center' }}>
                         {reg.logo
                           ? <><img src={reg.logo} alt="" style={{ maxHeight: 80, maxWidth: '100%', marginBottom: 6, objectFit: 'contain' }}/><div style={{ fontFamily: SANS, fontSize: 11, color: ORG }}>Logo added</div></>
@@ -684,7 +704,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
             )}
 
             <Btn full onClick={handleSubmit} disabled={submitting}>
-              {submitting ? 'Creating account…' : (isSimulator ? 'Create Account →' : 'Submit Registration →')}
+              {submitting ? 'Creating account…' : (isSimulator ? 'Create Account →' : 'Create My Leaderboard →')}
             </Btn>
             {/* Guarantees Enter-to-submit even if Btn doesn't render a real submit button */}
             <button type="submit" tabIndex={-1} aria-hidden style={{ display: 'none' }} />
