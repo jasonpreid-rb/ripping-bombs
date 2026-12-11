@@ -1,13 +1,11 @@
 import { useEffect, useState, useRef, cloneElement } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { supabase } from '../lib/supabaseClient';
 import { db, CLUBS_SAFE_COLUMNS } from '../lib/data';
 import PlayerAvatar from '../components/PlayerAvatar';
-import AvatarUploader from '../components/AvatarUploader';
-import SponsorLogoUploader from '../components/SponsorLogoUploader';
-import VenueEventsSection from '../components/VenueEventsSection';
-import PlayerEventInvites from '../components/PlayerEventInvites';
+import RBLoader from '../components/RBLoader';
 import { getVenueEvents } from '../lib/events';
 import { countryFlag } from '../components/UI';
 import { DISP, COUNTRIES } from '../lib/constants';
@@ -18,6 +16,14 @@ import {
   buildChampionships, currentChampionshipIndex, computeStandings,
 } from '../lib/championship';
 import { buildChase, toMs } from '../lib/playerChase';
+
+// Loaded only when they're actually shown, so they stay out of the first
+// download: the edit-profile uploaders, the events section (venues, collapsed)
+// and the invites list.
+const AvatarUploader = dynamic(() => import('../components/AvatarUploader'), { ssr: false });
+const SponsorLogoUploader = dynamic(() => import('../components/SponsorLogoUploader'), { ssr: false });
+const VenueEventsSection = dynamic(() => import('../components/VenueEventsSection'), { ssr: false });
+const PlayerEventInvites = dynamic(() => import('../components/PlayerEventInvites'), { ssr: false });
 
 const ORG = '#FF0090';
 const TXT = '#f0f0f0';
@@ -1745,6 +1751,35 @@ function VenueQuickActions({ club, onSetLink }) {
   );
 }
 
+// A titled row that shows its content only when clicked. Content isn't built
+// until the first open (so closed sections cost nothing on load), then stays
+// mounted, so it keeps its state and doesn't refetch on every open.
+function Collapsible({ title, hint, defaultOpen = false, children }) {
+  const [open, setOpen] = useState(defaultOpen);
+  // Content mounts the first time the section is opened, then stays mounted.
+  const [seen, setSeen] = useState(defaultOpen);
+  const toggle = () => { if (!open) setSeen(true); setOpen(!open); };
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={open}
+        style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, background: 'transparent', border: 'none', borderBottom: `1px solid ${BDR}`, color: TXT, padding: '0.75rem 0.1rem', cursor: 'pointer', textAlign: 'left', fontFamily: 'inherit' }}
+      >
+        <span style={{ fontSize: '0.9rem', fontWeight: 700 }}>{title}</span>
+        <span style={{ display: 'flex', alignItems: 'center', gap: 10, color: DIM, fontSize: '0.75rem' }}>
+          {hint && <span>{hint}</span>}
+          <span aria-hidden style={{ display: 'inline-block', transition: 'transform .15s', transform: open ? 'rotate(180deg)' : 'none', fontSize: '0.7rem' }}>▾</span>
+        </span>
+      </button>
+      <div style={{ display: open ? 'flex' : 'none', flexDirection: 'column', gap: '0.85rem', paddingTop: '0.85rem' }}>
+        {seen && children}
+      </div>
+    </div>
+  );
+}
+
 // Individual/simulator accounts: the leaderboards this person runs (friends,
 // family, colleagues, a committee...). Each one is its own `clubs` row owned
 // by this account — "Manage" opens it in the normal leaderboard dashboard.
@@ -2352,9 +2387,7 @@ export default function DashboardPage({ onImpersonate }) {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: MUT }}>
-        Loading your dashboard…
-      </div>
+      <RBLoader label="Loading your dashboard" />
     );
   }
 
@@ -2498,7 +2531,8 @@ export default function DashboardPage({ onImpersonate }) {
         {/* Peer-group ranks — narrower, more attainable cuts (age band, handicap
             band) than the global/country/venue ranks above. Individual/simulator
             accounts only, same reasoning as the strip above. */}
-        {club?.accountType !== 'club' && (
+        {club?.accountType !== 'club' && !!rank && (
+          <Collapsible title="More rankings" hint="Age & handicap groups">
           <PeerGroupRankStrip
             show={!!rank}
             ageGroupRank={ageGroupRank}
@@ -2508,12 +2542,15 @@ export default function DashboardPage({ onImpersonate }) {
             hcpGroupTotal={hcpGroupTotal}
             hcpGroupLabel={hcpGroupLabel}
           />
+          </Collapsible>
         )}
 
         {/* Share profile link — individual/simulator accounts only, since that's
             the public page (/profile/[slug]) their followers should land on. */}
         {club?.accountType === 'simulator' && (
-          <ShareProfileCard club={club} rank={rank} percentile={percentile} />
+          <Collapsible title="Share your profile" hint="Link & social">
+            <ShareProfileCard club={club} rank={rank} percentile={percentile} />
+          </Collapsible>
         )}
 
         {/* Stat cards */}
@@ -2524,14 +2561,16 @@ export default function DashboardPage({ onImpersonate }) {
           {globalAvgBest && <StatCard label="Global Avg Best" value={fmt(globalAvgBest)} />}
         </div>
 
-        {/* vs global average bar */}
-        {longest && globalCatAvg && (
-          <VsAverageBar myBest={longest} globalAvg={globalCatAvg} label={getCategoryLabel(bestCategory)} />
-        )}
-
-        {/* vs all-club average */}
-        {longest && globalAvgBest && globalAvgBest !== globalCatAvg && (
-          <VsAverageBar myBest={longest} globalAvg={globalAvgBest} label="All Clubs on Platform" />
+        {/* vs global average bar(s) */}
+        {longest && (globalCatAvg || globalAvgBest) && (
+          <Collapsible title="How you compare" hint="vs the average">
+            {globalCatAvg && (
+              <VsAverageBar myBest={longest} globalAvg={globalCatAvg} label={getCategoryLabel(bestCategory)} />
+            )}
+            {globalAvgBest && globalAvgBest !== globalCatAvg && (
+              <VsAverageBar myBest={longest} globalAvg={globalAvgBest} label="All Clubs on Platform" />
+            )}
+          </Collapsible>
         )}
 
         {/* Weekly leaderboard — club/venue accounts see every category, horizontal-scrolling,
@@ -2539,6 +2578,8 @@ export default function DashboardPage({ onImpersonate }) {
             If we can't determine a category at all (no submissions, no profile gender/dob —
             most common right after a Google sign-up), prompt to complete the profile instead
             of showing an ambiguous all-categories view. */}
+        {weeklyData && (
+        <Collapsible title="This week" hint="Weekly leaderboard" defaultOpen={club?.accountType === 'club' || !weeklyData?.category}>
         {club?.accountType === 'club' && weeklyData ? (
           <WeeklyCategoryScroll categories={weeklyCategoryLeaders} weekStart={weeklyData.weekStart} weekEnd={weeklyData.weekEnd} />
         ) : club?.accountType === 'simulator' && weeklyData && !weeklyData.category ? (
@@ -2546,13 +2587,18 @@ export default function DashboardPage({ onImpersonate }) {
         ) : (
           weeklyData && <WeeklyLeaderboard weeklyData={weeklyData} />
         )}
+        </Collapsible>
+        )}
 
         {/* Player breakdown (club accounts with multiple players) */}
         {club?.accountType === 'club' && entries.length > 0 && (
-          <PlayerBreakdown entries={entries} />
+          <Collapsible title="Players" hint={`${entries.length} drives`}>
+            <PlayerBreakdown entries={entries} />
+          </Collapsible>
         )}
 
         {/* Drive history */}
+        <Collapsible title="Drive history" hint={totalDrives ? `${totalDrives} drives` : undefined} defaultOpen={!totalDrives}>
         <DriveHistory
           entries={
             club?.accountType === 'simulator' && primaryCategory
@@ -2562,30 +2608,40 @@ export default function DashboardPage({ onImpersonate }) {
           lastDriveDate={lastDriveDate}
           isClub={club?.accountType === 'club'}
         />
+        </Collapsible>
 
         {/* Club distances — individual/simulator accounts only */}
         {club?.accountType === 'simulator' && (
-          <ClubDistancesCard club={club} onSave={handleClubDistancesSave} />
+          <Collapsible title="Club distances" hint="Your yardages">
+            <ClubDistancesCard club={club} onSave={handleClubDistancesSave} />
+          </Collapsible>
         )}
 
         {/* Custom Events & Competitions — club accounts only. */}
         {club?.accountType === 'club' && (
-          <VenueEventsSection venueId={club.id} initialEvents={venueEvents} isPaid={true} />
+          <Collapsible title="Events & competitions">
+            <VenueEventsSection venueId={club.id} initialEvents={venueEvents} isPaid={true} />
+          </Collapsible>
         )}
 
         {/* Embeddable leaderboard badge — club accounts only. A real backlink
             to the venue's own leaderboard page, plus live content (current
             top drive) that gives the venue a reason to actually add it. */}
         {club?.accountType === 'club' && (
-          <VenueBadgeCard club={club} />
+          <Collapsible title="Embeddable badge" hint="For your website">
+            <VenueBadgeCard club={club} />
+          </Collapsible>
         )}
 
         {/* TV Display & Sponsors — club accounts only */}
         {club?.accountType === 'club' && (
-          <TvDisplayPromo club={club} onManageClick={() => setShowModal(true)} />
+          <Collapsible title="TV display & sponsors">
+            <TvDisplayPromo club={club} onManageClick={() => setShowModal(true)} />
+          </Collapsible>
         )}
 
         {/* Danger Zone */}
+        <Collapsible title="Account settings" hint="Delete account">
         <div style={{ border: '1px solid rgba(239,68,68,0.25)', borderRadius: 10, padding: '1.25rem 1.5rem' }}>
           <h2 style={{ margin: '0 0 6px', fontSize: '0.9rem', fontWeight: 700, color: '#f87171' }}>Danger Zone</h2>
           <p style={{ margin: '0 0 14px', fontSize: '0.82rem', color: MUT, lineHeight: 1.6 }}>
@@ -2599,6 +2655,7 @@ export default function DashboardPage({ onImpersonate }) {
             Delete Account →
           </button>
         </div>
+        </Collapsible>
 
       </div>
 
