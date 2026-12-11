@@ -81,12 +81,13 @@ export async function getServerSideProps({ params }) {
 
   const { data: entries } = await supabase
     .from('entries')
-    .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, facility')
+    .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, facility, evidence_required')
     .eq('orgId', org.id)
     .eq('is_simulator', true)
     .order('date', { ascending: false });
 
-  const playerEntries = entries || [];
+  // Drives flagged "more evidence required" are not counted on the profile (stats, best drive, ranks).
+  const playerEntries = (entries || []).filter(e => !e.evidence_required);
   const personalBest = playerEntries.length
     ? [...playerEntries].sort((a, b) => Number(b.dist) - Number(a.dist))[0]
     : null;
@@ -101,11 +102,12 @@ export async function getServerSideProps({ params }) {
   if (personalBest) {
     const { data: allEntries } = await supabase
       .from('entries')
-      .select('orgId, dist, gender, age, hcp');
+      .select('orgId, dist, gender, age, hcp, evidence_required');
 
-    if (allEntries && allEntries.length) {
+    const countedEntries = (allEntries || []).filter(e => !e.evidence_required);
+    if (countedEntries.length) {
       const bestByOrg = new Map();
-      for (const e of allEntries) {
+      for (const e of countedEntries) {
         const cur = bestByOrg.get(e.orgId);
         if (!cur || Number(e.dist) > Number(cur.dist)) bestByOrg.set(e.orgId, e);
       }

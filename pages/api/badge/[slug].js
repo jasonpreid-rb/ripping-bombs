@@ -79,17 +79,18 @@ export default async function handler(req) {
   // pages/clubs/[slug].jsx.
   const { data: ownEntries } = await supabase
     .from('entries')
-    .select('id, dist, player')
+    .select('id, dist, player, evidence_required')
     .eq('orgId', org.id);
 
   const { data: venueEntries } = await supabase
     .from('entries')
-    .select('id, dist, player')
+    .select('id, dist, player, evidence_required')
     .eq('venueId', org.id);
 
   const seen = new Set();
   const entries = [...(ownEntries || []), ...(venueEntries || [])].filter((e) => {
-    if (isSampleId(e.id) || seen.has(e.id)) return false;
+    // Drives flagged "more evidence required" never show as the venue's best.
+    if (isSampleId(e.id) || e.evidence_required || seen.has(e.id)) return false;
     seen.add(e.id);
     return true;
   });

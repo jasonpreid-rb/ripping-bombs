@@ -134,6 +134,7 @@ export default async function handler(req) {
     let query = supabase
       .from('entries')
       .select('player, dist, date, gender, hcp, age, facility, orgId, clubs(country)')
+      .eq('evidence_required', false)
       .gte('date', weekStart.toISOString().slice(0, 10))
       .lt('date', weekEnd.toISOString().slice(0, 10))
       .order('dist', { ascending: false });

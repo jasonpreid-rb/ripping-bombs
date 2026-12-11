@@ -174,6 +174,15 @@ export async function getServerSideProps({ params }) {
   return { props: { org: publicOrg, clubEntries: entries, simOrgs } };
 }
 
+// Shown on a drive an admin has flagged while the player is asked for more evidence.
+function EvidenceTag() {
+  return (
+    <span title="This drive is not ranked or counted while more evidence is requested" style={{ display: 'inline-block', marginTop: 4, padding: '2px 7px', border: `1px solid ${ORG}`, background: 'rgba(0,0,0,0.6)', color: ORG, fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: .8, textTransform: 'uppercase', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
+      More evidence required
+    </span>
+  );
+}
+
 function drawRBLogo(ctx, x, y, w) {
   const h = w * (595.28 / 841.89);
   const scaleX = w / 841.89;
@@ -480,7 +489,8 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
       return Number(b.dist) - Number(a.dist);
     });
 
-  const allSorted = [...clubEntries].sort((a, b) => Number(b.dist) - Number(a.dist));
+  // Flagged drives stay in the table but never count as the venue's best drive.
+  const allSorted = [...clubEntries].filter(e => !e.evidence_required).sort((a, b) => Number(b.dist) - Number(a.dist));
   const best = allSorted[0];
   const totalPlayers = new Set(clubEntries.map(e => e.player)).size;
   const simCount = clubEntries.filter(e => e.is_simulator).length;
@@ -553,6 +563,9 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
     ],
   };
 
+  // Rank position skips flagged drives (they show "—" instead of a rank).
+  let rankCounter = 0;
+  const rankIndex = sorted.map(e => (e.evidence_required ? null : rankCounter++));
   const rankLabel = i => i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? '3rd' : `#${i + 1}`;
 
   return (
@@ -732,10 +745,13 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
                 // are not registered accounts and have no profile page.
                 const simOrg = (e.is_simulator && e.orgId !== org.id) ? simOrgMap[e.orgId] : null;
                 const profileSlug = profileSlugFor(simOrg);
+                const fl = !!e.evidence_required;
+                const dimS = fl ? { opacity: 0.4 } : null;
+                const rk = rankIndex[i];
                 return (
                   <tr key={e.id} data-hl={String(e.id) === highlightId ? '1' : undefined} style={{ borderBottom: `1px solid ${BDR}`, background: String(e.id) === highlightId ? 'rgba(255,0,144,0.14)' : undefined, boxShadow: String(e.id) === highlightId ? `inset 3px 0 0 ${ORG}` : undefined }}>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: i < 3 ? ORG : DIM, fontWeight: i < 3 ? 700 : 400 }}>{rankLabel(i)}</td>
-                    <td style={{ padding: '11px 14px' }}>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: rk !== null && rk < 3 ? ORG : DIM, fontWeight: rk !== null && rk < 3 ? 700 : 400 }}>{fl ? '—' : rankLabel(rk)}</td>
+                    <td style={{ ...dimS, padding: '11px 14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <PlayerAvatar fullName={simOrg?.fullName || e.player} avatarUrl={simOrg?.avatarUrl} size={28} />
                         <div>
@@ -752,14 +768,15 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
                       </div>
                     </td>
                     <td style={{ padding: '11px 14px', fontFamily: DISP, fontSize: 20, color: ORG, whiteSpace: 'nowrap' }}>
-                      {e.dist} <span style={{ fontFamily: SANS, fontSize: 10, color: DIM }}>{ul}</span>
+                      <div style={dimS || undefined}>{e.dist} <span style={{ fontFamily: SANS, fontSize: 10, color: DIM }}>{ul}</span></div>
+                      {fl && <EvidenceTag />}
                     </td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.club}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.hcp}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.age}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.gender === 'female' ? 'Female' : 'Male'}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 11, color: DIM, whiteSpace: 'nowrap' }}>{fmtDate(e.date)}</td>
-                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 10, fontWeight: 600, color: ORG }}>{tier(e.dist)}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.club}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.hcp}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.age}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.gender === 'female' ? 'Female' : 'Male'}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 11, color: DIM, whiteSpace: 'nowrap' }}>{fmtDate(e.date)}</td>
+                    <td style={{ ...dimS, padding: '11px 14px', fontFamily: SANS, fontSize: 10, fontWeight: 600, color: ORG }}>{tier(e.dist)}</td>
                   </tr>
                 );
               })}

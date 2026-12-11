@@ -173,14 +173,14 @@ export default async function handler(req, res) {
     const { supabase } = await import('../../lib/supabaseClient');
 
     const entries = await fetchAll(() =>
-      supabase.from('entries').select('id, orgId, player, dist, hcp, age, gender, date').order('id', { ascending: true })
+      supabase.from('entries').select('id, orgId, player, dist, hcp, age, gender, date, evidence_required').order('id', { ascending: true })
     );
     const orgs = await fetchAll(() =>
       supabase.from('clubs').select('id, status, accountType, instagram').eq('status', 'approved').order('id', { ascending: true })
     );
     const orgById = new Map(orgs.map(o => [o.id, o]));
 
-    const approved = entries.filter(e => orgById.has(e.orgId) && !isSampleId(e.id) && !isSampleId(e.orgId));
+    const approved = entries.filter(e => orgById.has(e.orgId) && !isSampleId(e.id) && !isSampleId(e.orgId) && !e.evidence_required);
     const beforeEntries = approved.filter(e => !e.date || String(e.date).slice(0, 10) < cutoffStr);
 
     const changes = [];
