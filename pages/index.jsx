@@ -376,7 +376,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   const weekEnd = getWeekEnd(weekStart);
   // Display label, e.g. "Week of 10 Aug" — replaces the old arbitrary week-number scheme
   const currentWeekLabel = `Week of ${weekStart.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
-  const approved = entries.filter(e => approvedOrgs.find(o => o.id === e.orgId));
+  // Drives flagged "more evidence required" are left out of the leaders, records and counts.
+  const approved = entries.filter(e => !e.evidence_required && approvedOrgs.find(o => o.id === e.orgId));
 
   // One row per player (their best drive), so the same player can't fill two
   // of the top three places. Key is orgId + player name, matching the
@@ -703,7 +704,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                 Think your sim number might be inflated?
               </a>
             </p>
-            <InstantRankWidget entries={entries} orgs={orgs}/>
+            <InstantRankWidget entries={entries.filter(e => !e.evidence_required)} orgs={orgs}/>
           </div>
         </div>
 
@@ -937,7 +938,7 @@ export async function getStaticProps() {
     // there for the full explanation.
     const { data: entries } = await supabase
       .from('entries')
-      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament')
+      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, evidence_required')
       .order('dist', { ascending: false })
       .limit(1000);
 

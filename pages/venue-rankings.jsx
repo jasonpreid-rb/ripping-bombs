@@ -49,9 +49,10 @@ export async function getServerSideProps() {
 
   const { data: allEntries } = await supabase
     .from('entries')
-    .select('orgId, dist, age, hcp, gender');
+    .select('orgId, dist, age, hcp, gender, evidence_required');
 
-  const venueEntries = (allEntries || []).filter((e) => venueIds.has(e.orgId));
+  // Drives flagged "more evidence required" don't count toward venue rankings.
+  const venueEntries = (allEntries || []).filter((e) => venueIds.has(e.orgId) && !e.evidence_required);
 
   // Best distance + submission count per venue, per category
   const perCategory = {};
