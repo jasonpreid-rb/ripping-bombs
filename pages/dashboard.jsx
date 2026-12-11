@@ -2411,25 +2411,34 @@ export default function DashboardPage({ onImpersonate }) {
         <meta name="theme-color" content="#FF0090" />
       </Head>
 
-      {/* Mobile-only tightening: the flag now sits inline next to the name at
-          all sizes (see below), so this just removes the redundant nav-style
-          "View Leaderboard" link (the dashboard already shows a leaderboard
-          section further down), keeping the mobile dashboard closer to a
-          simplified, app-like single column. */}
+      {/* Mobile-only tightening of the header spacing. */}
       <style dangerouslySetInnerHTML={{ __html: `
         @media (max-width: 680px) {
           .db-header { gap: 0.6rem !important; padding-top: 0 !important; }
-          .db-leaderboard-link { display: none !important; }
         }
       ` }} />
 
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '2rem 1rem', color: TXT, display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
         {/* Header */}
-        <div className="db-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-            <PlayerAvatar fullName={club?.fullName} avatarUrl={club?.avatarUrl} size={56} />
-            <div>
+        <div className="db-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', minWidth: 0, flex: 1 }}>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              aria-label="Change profile photo"
+              title="Change profile photo"
+              style={{ position: 'relative', flexShrink: 0, background: 'none', border: 'none', padding: 0, margin: 0, cursor: 'pointer', lineHeight: 0, borderRadius: '50%' }}
+            >
+              <PlayerAvatar fullName={club?.fullName} avatarUrl={club?.avatarUrl} size={56} />
+              <span aria-hidden="true" style={{ position: 'absolute', right: -3, bottom: -3, width: 22, height: 22, borderRadius: '50%', background: ORG, color: '#000', border: `2px solid ${BG2}`, display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box' }}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+              </span>
+            </button>
+            <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: 4 }}>
                 <h1 style={{ margin: 0, fontSize: 'clamp(1.4rem, 4vw, 2rem)', fontWeight: 800, letterSpacing: '-0.02em' }}>
                   {club?.accountType === 'club' ? (club?.courseName || 'My Dashboard') : (club?.fullName || 'My Dashboard')}
@@ -2458,13 +2467,10 @@ export default function DashboardPage({ onImpersonate }) {
               </p>
             </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, flexShrink: 0 }}>
             <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
             {club?.accountType === 'club' && (
               <a href="/venue-qr" style={{ background: 'transparent', border: `1px solid ${ORG}`, color: ORG, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', fontWeight: 700 }}>Get QR Poster</a>
-            )}
-            {club?.accountType !== 'club' && (
-              <a href="/leaderboard" target="_blank" rel="noopener noreferrer" className="db-leaderboard-link" style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none' }}>Global Leaderboard</a>
             )}
           </div>
         </div>
