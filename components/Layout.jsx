@@ -56,10 +56,74 @@ function nameToSlug(name) {
     .replace(/\s+/g, '-');
 }
 
+// ───────────────────────────────────────────────────────────────────────────
+// TEMPORARY CHRISTMAS TOUCH — a Santa hat on the logo and a string of lights
+// under the header. Shows itself from 1 Dec to 6 Jan (visitor's local date).
+// Preview any time with ?xmas=1 (turn off with ?xmas=0); the choice is
+// remembered for the browser tab. To remove it for good, delete everything
+// between these two banner comments plus the three `xmas` lines in Layout.
+// ───────────────────────────────────────────────────────────────────────────
+function isChristmasSeason(date = new Date()) {
+  const m = date.getMonth(); // 0 = Jan
+  return m === 11 || (m === 0 && date.getDate() <= 6);
+}
+
+const XMAS_COLORS = ['#ff3b3b', '#ffd23f', '#3ddc84', ORG, '#4aa8ff'];
+
+const XMAS_CSS = `
+.xmas-lights{position:absolute;left:0;right:0;top:calc(100% - 1px);height:28px;overflow:hidden;display:flex;pointer-events:none;z-index:1}
+.xmas-bulb{position:relative;flex:0 0 38px;height:28px}
+.xmas-bulb::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;border-bottom:1.5px solid rgba(255,255,255,.22);border-radius:0 0 50% 50% / 0 0 100% 100%}
+.xmas-bulb::after{content:"";position:absolute;left:50%;top:11px;width:7px;height:12px;margin-left:-3.5px;box-sizing:border-box;border-top:3px solid #3a3a3a;border-radius:45% 45% 55% 55% / 30% 30% 70% 70%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:xmas-twinkle 2.2s ease-in-out infinite;animation-delay:inherit}
+@keyframes xmas-twinkle{0%,100%{opacity:1}50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.xmas-bulb::after{animation:none}}
+`;
+
+function ChristmasLights() {
+  return (
+    <div className="xmas-lights" aria-hidden="true">
+      <style dangerouslySetInnerHTML={{ __html: XMAS_CSS }} />
+      {Array.from({ length: 70 }, (_, i) => (
+        <span key={i} className="xmas-bulb" style={{ '--c': XMAS_COLORS[i % XMAS_COLORS.length], animationDelay: `${((i * 7) % 11) * 0.2}s` }} />
+      ))}
+    </div>
+  );
+}
+
+function ChristmasHat() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="30"
+      height="26"
+      viewBox="0 0 44 38"
+      style={{ position: 'absolute', right: -9, top: -15, transform: 'rotate(12deg)', pointerEvents: 'none' }}
+    >
+      <path d="M7 28 C9 14 20 4 36 8 C31 12 32 20 37 28 Z" fill="#d6262b" />
+      <path d="M7 28 C9 14 20 4 36 8 C23 10 15 18 13 28 Z" fill="#8f1519" opacity=".35" />
+      <rect x="3" y="26" width="38" height="10" rx="5" fill="#fff" />
+      <rect x="4" y="33" width="36" height="2.4" rx="1.2" fill="#000" opacity=".1" />
+      <circle cx="37" cy="9" r="5.4" fill="#fff" />
+    </svg>
+  );
+}
+// ─── end temporary Christmas touch ─────────────────────────────────────────
+
 export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, onAdminClick, pendingCount, onExitImpersonation }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  // Temporary Christmas touch — see the banner comment above ChristmasLights.
+  const [xmas, setXmas] = useState(false);
+  useEffect(() => {
+    if (!router.isReady) return;
+    let force = router.query.xmas;
+    try {
+      if (force === '1' || force === '0') sessionStorage.setItem('rb_xmas', force);
+      else force = sessionStorage.getItem('rb_xmas');
+    } catch {}
+    setXmas(force === '1' ? true : force === '0' ? false : isChristmasSeason());
+  }, [router.isReady, router.query.xmas]);
   const isM = unit === 'm';
   const isActive = path => router.pathname === path;
   // Admin "view as" vs. an owner managing one of their own leaderboards.
@@ -206,7 +270,11 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
 
       {/* HEADER */}
       <header className="site-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(14,14,14,0.97)', position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', padding: '14px 22px' }}>
-        <Link href="/" style={{ display: 'inline-flex' }}><RBLogoWhite height={30}/></Link>
+        {xmas && <ChristmasLights />}
+        <Link href="/" style={{ display: 'inline-flex', position: 'relative' }}>
+          <RBLogoWhite height={30}/>
+          {xmas && <ChristmasHat />}
+        </Link>
         <nav aria-label="Primary" className="desktop-nav" style={{ gap: 10, alignItems: 'center' }}>
           <NavBtn href="/how-it-works" label="How It Works"/>
           <NavBtn href="/leaderboard" label="Leaderboard"/>
