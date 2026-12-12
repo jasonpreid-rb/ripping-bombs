@@ -62,6 +62,8 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const isM = unit === 'm';
   const isActive = path => router.pathname === path;
+  // Admin "view as" vs. an owner managing one of their own leaderboards.
+  const adminView = !!loggedOrg?._impersonating && typeof window !== 'undefined' && window.localStorage.getItem('rb_admin_auth') === '1';
 
   // Close the menu with Escape (the click-away overlay handles mouse/touch).
   useEffect(() => {
@@ -117,13 +119,15 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
         <meta key="twitter:image" name="twitter:image" content={DEFAULT_OG_IMAGE} />
       </Head>
 
-      {/* Impersonation banner — shown whenever an admin is viewing as another account */}
+      {/* Impersonation banner — an admin viewing as another account, or an owner managing one of their leaderboards */}
       {loggedOrg?._impersonating && (
-        <div style={{ background: '#f59e0b', padding: '9px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, position: 'relative', zIndex: 102, flexWrap: 'wrap' }}>
+        <div style={{ background: adminView ? '#f59e0b' : ORG, padding: '9px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, position: 'relative', zIndex: 102, flexWrap: 'wrap' }}>
           <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 700, color: '#111', letterSpacing: .5, textTransform: 'uppercase' }}>
-            👁 Viewing as {loggedOrg.courseName || loggedOrg.fullName} — Admin Mode
+            {adminView
+              ? <>👁 Viewing as {loggedOrg.courseName || loggedOrg.fullName} — Admin Mode</>
+              : <>Managing {loggedOrg.courseName || loggedOrg.fullName}</>}
           </span>
-          <button onClick={onExitImpersonation} style={{ background: '#111', border: 'none', color: '#f59e0b', fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '5px 12px', cursor: 'pointer' }}>Exit to Admin</button>
+          <button onClick={onExitImpersonation} style={{ background: '#111', border: 'none', color: adminView ? '#f59e0b' : ORG, fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '5px 12px', cursor: 'pointer' }}>{adminView ? 'Exit to Admin' : 'Back to my account'}</button>
         </div>
       )}
 
@@ -339,7 +343,7 @@ function SiteFooter() {
           <div>
             <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: DIM, marginBottom: 12, textTransform: 'uppercase' }}>Leaderboards</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-              {[['Global Leaderboard','/leaderboard'],['Hall of Fame','/hall-of-fame'],['Biggest Hitters By Country','/biggest-hitters-by-country'],["Longest Men's Drives",'/longest-mens-drive'],["Longest Women's Drives",'/longest-womens-drive'],['Low Handicap','/longest-drive-low-handicap'],['Mid Handicap','/longest-drive-mid-handicap'],['High Handicap','/longest-drive-high-handicap'],['Seniors (55+)','/longest-drive-seniors'],['Juniors (U12)','/longest-drive-juniors-u12'],['Youth (13-16)','/longest-drive-juniors-13-16'],['Cadets (17-18)','/longest-drive-juniors-17-18']].map(([l,h]) => (
+              {[['Global Leaderboard','/leaderboard'],['Hall of Fame','/hall-of-fame'],['Biggest Hitters By Country','/biggest-hitters-by-country'],["Longest Men's Drives",'/longest-mens-drive'],["Longest Women's Drives",'/longest-womens-drive'],['Low Handicap','/longest-drive-low-handicap'],['Mid Handicap','/longest-drive-mid-handicap'],['High Handicap','/longest-drive-high-handicap'],['Seniors (55+)','/longest-drive-seniors'],['Under 12','/longest-drive-juniors-u12'],['Youth (13-16)','/longest-drive-juniors-13-16']].map(([l,h]) => (
                 <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.4)'}>{l}</Link>
               ))}
             </div>
