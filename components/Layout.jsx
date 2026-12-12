@@ -56,154 +56,10 @@ function nameToSlug(name) {
     .replace(/\s+/g, '-');
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// TEMPORARY CHRISTMAS TOUCH — a Santa hat on the logo and a tinsel garland
-// draped under the header. Shows itself from 1 Dec to 6 Jan (visitor's local
-// date). Preview any time with ?xmas=1 (turn off with ?xmas=0); the choice is
-// remembered for the browser tab. To remove it for good, delete everything
-// between these two banner comments plus the `xmas` lines in Layout.
-// ───────────────────────────────────────────────────────────────────────────
-function isChristmasSeason(date = new Date()) {
-  const m = date.getMonth(); // 0 = Jan
-  return m === 11 || (m === 0 && date.getDate() <= 6);
-}
-
-// Deterministic pseudo-random numbers, so the tinsel looks identical on every load.
-function seededRandom(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-
-const TINSEL_W = 300; // one repeat of the garland
-const TINSEL_H = 44;
-
-// Each strand is a swag drooping from the top edge, covered in short bristles.
-const TINSEL_STRANDS = [
-  { swags: 1, sag: 24, count: 300, len: [5, 11], core: '#c98a1c', colors: ['#fff1bd', '#f8d572', '#e9b13a', '#c98a1c'] },
-  { swags: 2, sag: 13, count: 190, len: [4, 8], core: '#c4006f', colors: ['#ffd0ea', '#ff7cc6', '#ff2da4', '#e00084'] },
-];
-
-function buildTinsel() {
-  const rnd = seededRandom(11);
-  return TINSEL_STRANDS.map((st) => {
-    const sw = TINSEL_W / st.swags;
-    const byColor = st.colors.map(() => []);
-    const core = [];
-    for (let k = 0; k < st.swags; k++) {
-      const x0 = k * sw, y0 = 2;
-      const cx = x0 + sw / 2, cy = y0 + 2 * st.sag, x2 = x0 + sw;
-      core.push(`M${x0} ${y0}Q${cx} ${cy} ${x2} ${y0}`);
-      const n = Math.round(st.count / st.swags);
-      for (let i = 0; i < n; i++) {
-        const t = (i + rnd() * 0.9) / n;
-        const mt = 1 - t;
-        const px = mt * mt * x0 + 2 * mt * t * cx + t * t * x2;
-        const py = mt * mt * y0 + 2 * mt * t * cy + t * t * y0;
-        const tx = 2 * mt * (cx - x0) + 2 * t * (x2 - cx);
-        const ty = 2 * mt * (cy - y0) + 2 * t * (y0 - cy);
-        const ang = Math.atan2(ty, tx) + (rnd() < 0.5 ? -1 : 1) * (Math.PI / 2 + (rnd() - 0.5) * 1.5);
-        const len = st.len[0] + rnd() * (st.len[1] - st.len[0]);
-        byColor[Math.min(st.colors.length - 1, Math.floor(rnd() * st.colors.length))]
-          .push(`M${px.toFixed(1)} ${py.toFixed(1)}l${(Math.cos(ang) * len).toFixed(1)} ${(Math.sin(ang) * len).toFixed(1)}`);
-      }
-    }
-    return { core: core.join(''), coreColor: st.core, bristles: st.colors.map((color, i) => ({ color, d: byColor[i].join('') })) };
-  });
-}
-
-let tinselCache = null;
-const getTinsel = () => (tinselCache = tinselCache || buildTinsel());
-
-const XMAS_CSS = `
-.xmas-tinsel{position:absolute;left:0;right:0;top:calc(100% - 1px);height:${TINSEL_H}px;overflow:hidden;pointer-events:none;z-index:1}
-.xmas-tinsel svg{display:block;width:100%;height:100%}
-.xmas-shine{animation:xmas-shine 6s ease-in-out infinite}
-@keyframes xmas-shine{0%{transform:translateX(0)}55%,100%{transform:translateX(115vw)}}
-@media (prefers-reduced-motion:reduce){.xmas-shine{display:none}}
-`;
-
-function ChristmasTinsel() {
-  const layers = getTinsel();
-  return (
-    <div className="xmas-tinsel" aria-hidden="true">
-      <style dangerouslySetInnerHTML={{ __html: XMAS_CSS }} />
-      <svg width="100%" height={TINSEL_H}>
-        <defs>
-          <pattern id="xmas-tinsel-pattern" width={TINSEL_W} height={TINSEL_H} patternUnits="userSpaceOnUse">
-            {layers.map((l, i) => (
-              <g key={i} fill="none" strokeLinecap="round">
-                <path d={l.core} stroke={l.coreColor} strokeWidth="2.2" />
-                {l.bristles.map((b) => <path key={b.color} d={b.d} stroke={b.color} strokeWidth="1.15" />)}
-              </g>
-            ))}
-          </pattern>
-          <mask id="xmas-tinsel-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height={TINSEL_H}>
-            <rect width="100%" height={TINSEL_H} fill="url(#xmas-tinsel-pattern)" />
-          </mask>
-          <linearGradient id="xmas-shine-grad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="#fff" stopOpacity="0" />
-            <stop offset=".5" stopColor="#fff" stopOpacity=".95" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <rect width="100%" height={TINSEL_H} fill="url(#xmas-tinsel-pattern)" />
-        {/* A soft glint that sweeps along the tinsel now and then */}
-        <g mask="url(#xmas-tinsel-mask)">
-          <rect className="xmas-shine" x="-240" y="0" width="240" height={TINSEL_H} fill="url(#xmas-shine-grad)" />
-        </g>
-      </svg>
-    </div>
-  );
-}
-
-function ChristmasHat() {
-  return (
-    <svg
-      aria-hidden="true"
-      width="27"
-      height="24"
-      viewBox="0 0 60 54"
-      style={{ position: 'absolute', right: -1, top: -15, transform: 'rotate(26deg)', transformOrigin: '45% 90%', pointerEvents: 'none' }}
-    >
-      <defs>
-        <linearGradient id="xmas-hat-red" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#e8343b" />
-          <stop offset="1" stopColor="#b8181e" />
-        </linearGradient>
-        <radialGradient id="xmas-hat-pom" cx=".4" cy=".35" r=".7">
-          <stop offset="0" stopColor="#fff" />
-          <stop offset="1" stopColor="#d9dce4" />
-        </radialGradient>
-      </defs>
-      <path d="M8 42 C9 27 20 11 35 6 C44 3 52 9 55 21 L49 23 C44 17 40 19 40 25 C40 32 46 38 56 42 Z" fill="url(#xmas-hat-red)" />
-      <path d="M8 42 C9 28 17 15 28 9 C22 20 20 31 21 42 Z" fill="#7d0f14" opacity=".25" />
-      <g fill="#fff">
-        <rect x="3" y="39" width="56" height="9" rx="4.5" />
-        <circle cx="7" cy="43.5" r="5" /><circle cx="16" cy="44.5" r="4.8" /><circle cx="26" cy="45" r="4.8" />
-        <circle cx="36" cy="45" r="4.8" /><circle cx="46" cy="44.5" r="4.8" /><circle cx="55" cy="43.5" r="5" />
-      </g>
-      <rect x="4" y="39" width="54" height="2.4" rx="1.2" fill="#000" opacity=".09" />
-      <circle cx="53.5" cy="23" r="6.2" fill="url(#xmas-hat-pom)" />
-    </svg>
-  );
-}
-// ─── end temporary Christmas touch ─────────────────────────────────────────
-
 export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, onAdminClick, pendingCount, onExitImpersonation }) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  // Temporary Christmas touch — see the banner comment above isChristmasSeason.
-  const [xmas, setXmas] = useState(false);
-  useEffect(() => {
-    if (!router.isReady) return;
-    let force = router.query.xmas;
-    try {
-      if (force === '1' || force === '0') sessionStorage.setItem('rb_xmas', force);
-      else force = sessionStorage.getItem('rb_xmas');
-    } catch {}
-    setXmas(force === '1' ? true : force === '0' ? false : isChristmasSeason());
-  }, [router.isReady, router.query.xmas]);
   const isM = unit === 'm';
   const isActive = path => router.pathname === path;
   // Admin "view as" vs. an owner managing one of their own leaderboards.
@@ -350,11 +206,7 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
 
       {/* HEADER */}
       <header className="site-header" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(14,14,14,0.97)', position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(16px)', padding: '14px 22px' }}>
-        {xmas && <ChristmasTinsel />}
-        <Link href="/" style={{ display: 'inline-flex', position: 'relative' }}>
-          <RBLogoWhite height={30}/>
-          {xmas && <ChristmasHat />}
-        </Link>
+        <Link href="/" style={{ display: 'inline-flex' }}><RBLogoWhite height={30}/></Link>
         <nav aria-label="Primary" className="desktop-nav" style={{ gap: 10, alignItems: 'center' }}>
           <NavBtn href="/how-it-works" label="How It Works"/>
           <NavBtn href="/leaderboard" label="Leaderboard"/>
