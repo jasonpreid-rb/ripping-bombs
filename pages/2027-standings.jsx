@@ -223,6 +223,9 @@ export default function Standings2027Page() {
         .rb-chip:hover { transform: translateY(-1px); border-color: ${ORG} !important; }
         .rb-pod { transition: transform .15s ease; }
         .rb-pod:hover { transform: translateY(-3px); }
+        .rb-rank-row { animation: rbRow .45s ease backwards; }
+        @keyframes rbRow { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .rb-rank-row, .rb-champ, .rb-chip, .rb-pod { animation: none !important; transition: none !important; } }
       `}</style>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '40px 0 80px' }}>
 
@@ -320,7 +323,7 @@ export default function Standings2027Page() {
                 {!entries && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
 
                 {/* Podium: top 3, only once the selected championship has finished */}
-                {entries && rows.length > 0 && champStatus(tour) === 'done' && <Podium rows={rows} handleOf={handleOf} avatarOf={avatarOf} onOpen={openPlayer} />}
+                {entries && rows.length > 0 && champStatus(tour) === 'done' && <div key={`${tIndex}|${cat}`} className="rb-rank-row"><Podium rows={rows} handleOf={handleOf} avatarOf={avatarOf} onOpen={openPlayer} /></div>}
 
                 {entries && (
                   <div style={{ border: `1px solid ${BDR}` }}>
@@ -333,7 +336,8 @@ export default function Standings2027Page() {
                     {rows.map((r, i) => {
                       const handle = handleOf(r)
                       return (
-                        <div key={r.key} onClick={() => openPlayer(r.key)} style={{
+                        <div key={`${tIndex}|${cat}|${r.key}`} className="rb-rank-row" onClick={() => openPlayer(r.key)} style={{
+                          animationDelay: `${Math.min(i, 10) * 70}ms`,
                           display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', alignItems: 'center', cursor: 'pointer',
                           borderBottom: i < rows.length - 1 ? `1px solid ${BDR}` : 'none',
                           borderLeft: `3px solid ${r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
