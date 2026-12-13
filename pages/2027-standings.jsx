@@ -319,8 +319,8 @@ export default function Standings2027Page() {
                 {error && <div style={{ fontFamily: SANS, fontSize: 13, color: ORG }}>{error}</div>}
                 {!entries && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
 
-                {/* Podium: top 3 */}
-                {entries && rows.length > 0 && <Podium rows={rows} handleOf={handleOf} avatarOf={avatarOf} onOpen={openPlayer} />}
+                {/* Podium: top 3, only once the selected championship has finished */}
+                {entries && rows.length > 0 && champStatus(tour) === 'done' && <Podium rows={rows} handleOf={handleOf} avatarOf={avatarOf} onOpen={openPlayer} />}
 
                 {entries && (
                   <div style={{ border: `1px solid ${BDR}` }}>
