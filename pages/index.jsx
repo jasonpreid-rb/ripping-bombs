@@ -9,6 +9,10 @@ import { countryFlag } from '../components/UI';
 import PlayerAvatar from '../components/PlayerAvatar';
 import { HIGH_HCP_THRESHOLD, viewForEntry } from '../lib/categories';
 import InstantRankWidget from '../components/InstantRankWidget';
+import {
+  SEASON_YEAR, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
+  buildChampionships, currentChampionshipIndex, computeStandings,
+} from '../lib/championship';
 
 // ── TeeClaw sponsor banner (all-time section) ─────────────────────────────────
 // Colours sampled by eye from the Tee Claw lanyard-pack bag — tweak here if needed.
@@ -294,6 +298,115 @@ function EmptySlot({ weekly }) {
         style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:TXT,background:'transparent',border:'1px solid rgba(255,255,255,0.22)',borderRadius:999,padding:'8px 16px',textDecoration:'none',transition:'border-color .15s'}}>
         Post a drive
       </Link>
+    </div>
+  );
+}
+
+// ── Points standings (appears by itself at launch) ───────────────────────────
+// Loads the same data and uses the same scoring as /2027-standings, so the two
+// pages always agree. Before launch, /?preview=1 shows it with this year's entries.
+async function fetchAllRows(supabase, table, cols) {
+  let all = [], from = 0;
+  for (;;) {
+    const { data, error } = await supabase.from(table).select(cols).range(from, from + 999);
+    if (error) throw error;
+    all = all.concat(data || []);
+    if (!data || data.length < 1000) return all;
+    from += 1000;
+  }
+}
+
+function HomeStandings({ year }) {
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [cat, setCat] = useState('men');
+  const [name, setName] = useState('');
+
+  useEffect(() => {
+    (async () => {
+      const { supabase } = await import('../lib/supabaseClient');
+      const [entries, clubs] = await Promise.all([
+        fetchAllRows(supabase, 'entries', '*'),
+        fetchAllRows(supabase, 'clubs', 'id,courseName,fullName,country,instagram'),
+      ]);
+      setData({ entries, clubs: clubs.map(c => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '', instagram: c.instagram || '' })) });
+    })().catch(() => setFailed(true));
+  }, []);
+
+  const champs = buildChampionships(year);
+  const index = currentChampionshipIndex(champs);
+  const tour = champs.find(t => t.index === index);
+  const live = tour && Date.now() >= tour.start && Date.now() <= tour.end;
+  const rows = data ? computeStandings({ ...data, championships: champs, championshipIndex: index, categoryId: cat }) : [];
+  const query = name.trim().toLowerCase();
+  const matches = query.length < 2 ? [] : rows.filter(r => String(r.player).toLowerCase().includes(query)).slice(0, 3);
+
+  const standing = r => {
+    const above = rows.filter(x => x.position < r.position).pop();
+    if (!above) return 'leading the category';
+    const gap = above.points - r.points;
+    return gap > 0 ? `${gap} points behind the next place` : 'level on points with the next place';
+  };
+  const row = { display: 'flex', gap: 12, padding: '14px 0', borderTop: `1px solid ${BDR}`, fontFamily: SANS, fontSize: 16, color: TXT };
+
+  return (
+    <div style={{ padding: `${SECTION_TOP} 0 0` }}>
+      <div style={WRAP}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontFamily: SANS, fontSize: 14, fontWeight: 600, color: MUT, marginBottom: 8 }}>
+          {live && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10, border: `1px solid ${ORG}`, borderRadius: 999, padding: '6px 14px', color: TXT, fontWeight: 800 }}>
+              <span className="rb-live-dot" />Live
+            </span>
+          )}
+          <span>{index === 1 ? 'The first ever Ripping Bombs competition. ' : ''}{tour ? `Championship ${index}, ${tour.months}.` : ''}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+          <h2 style={H2}>Points standings</h2>
+          <Link href={year === SEASON_YEAR ? '/2027-standings' : '/2027-standings?preview=1'} style={{ color: ORG, fontFamily: SANS, fontWeight: 600, fontSize: 15 }}>View full standings</Link>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+          {CHAMPIONSHIP_CATEGORIES.map(c => (
+            <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}
+              style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '12px 16px', borderRadius: 999, cursor: 'pointer', background: cat === c.id ? ORG : 'transparent', color: cat === c.id ? '#000' : TXT, border: `1px solid ${cat === c.id ? ORG : BDR}` }}>
+              {c.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ background: BG2, border: `1px solid ${ORG}`, borderRadius: R_CARD, padding: '8px 20px 20px' }}>
+          <div style={{ ...row, borderTop: 'none', fontSize: 13, fontWeight: 600, color: MUT }}>
+            <span style={{ width: 32 }}>Pos</span><span style={{ flex: 1 }}>Player</span><span>Points</span>
+          </div>
+          {rows.slice(0, 5).map(r => (
+            <div key={r.key} style={row}>
+              <b style={{ width: 32, color: ORG }}>{r.position}</b><span style={{ flex: 1, minWidth: 0 }}>{r.player}</span><b>{r.points}</b>
+            </div>
+          ))}
+          {!rows.length && (
+            <div style={{ ...row, color: MUT }}>
+              {failed ? 'Standings could not load. Open the full standings to try again.' : !data ? 'Loading standings…' : 'No points yet in this category. Submit the first simulator drive.'}
+            </div>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, border: `2px dashed ${ORG}`, borderRadius: 8, padding: 16, margin: '4px 0 16px', fontFamily: SANS }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 18, color: TXT }}>Your name could be here</div>
+              <div style={{ fontSize: 14, color: MUT, marginTop: 4 }}>Win your category’s week for {POINTS_TABLE[0]} points. Every week you submit a simulator drive earns at least {POINTS_FLOOR}.</div>
+            </div>
+            <Link href="/register" style={{ ...btnPrimary, textDecoration: 'none' }}
+              onClick={() => { if (window.gtag) window.gtag('event', 'homepage_register_click', { event_category: 'engagement', location: 'standings' }); }}>
+              Join the league free
+            </Link>
+          </div>
+          <label style={{ display: 'block', fontFamily: SANS, fontWeight: 700, fontSize: 14, color: TXT }}>
+            Where do you stand?
+            <input value={name} onChange={e => setName(e.target.value)} placeholder="Type your name"
+              style={{ display: 'block', width: '100%', maxWidth: 360, boxSizing: 'border-box', marginTop: 8, padding: 12, borderRadius: 8, border: `1px solid ${BDR}`, background: 'transparent', color: TXT, fontFamily: SANS, fontSize: 16 }} />
+          </label>
+          <div aria-live="polite" style={{ fontFamily: SANS, fontSize: 14, color: MUT, marginTop: 8 }}>
+            {matches.map(r => <div key={r.key}>{r.player}: position {r.position}, {r.points} points, {standing(r)}</div>)}
+            {data && query.length >= 2 && !matches.length && 'No one by that name has points in this category yet.'}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -660,6 +773,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           </div>
         </div>
 
+        {/* POINTS STANDINGS — from launch, or before it with ?preview=1 */}
+        {(leagueLive || router.query.preview === '1') && (
+          <HomeStandings year={leagueLive ? SEASON_YEAR : new Date().getFullYear()}/>
+        )}
+
         {/* WEEKLY LEADERS — set SHOW_WEEKLY_LEADERS to false to hide */}
         {SHOW_WEEKLY_LEADERS && leaderSection({
           view: 'weekly',
@@ -913,6 +1031,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
       <style jsx global>{`
         .rb-feat-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: clamp(32px,6vw,80px); align-items: center; }
         .rb-feat-row.rev .rb-feat-visual { order: -1; }
+        .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; background: ${ORG}; animation: rbLive 1.4s ease-in-out infinite; }
+        @keyframes rbLive { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

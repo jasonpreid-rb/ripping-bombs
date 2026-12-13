@@ -126,7 +126,10 @@ function Podium({ rows, handleOf, onOpen }) {
 export default function Standings2027Page() {
   const router = useRouter()
   const preview = router.isReady && router.query.preview === '1'
-  const allowed = CHAMPIONSHIP_LIVE || preview
+  // Opens by itself at 1 Jan 2027 00:00 UTC, the same moment as the homepage.
+  const [launched, setLaunched] = useState(false)
+  useEffect(() => { setLaunched(Date.now() >= Date.UTC(2027, 0, 1)) }, [])
+  const allowed = CHAMPIONSHIP_LIVE || launched || preview
   // In preview the page runs on the CURRENT year so it uses today's real entries.
   // Add &year=2027 to see the actual 2027 calendar (empty until launch).
   const year = preview ? (Number(router.query.year) || new Date().getFullYear()) : SEASON_YEAR
@@ -208,7 +211,7 @@ export default function Standings2027Page() {
 
         {allowed && (
           <>
-            {!CHAMPIONSHIP_LIVE && (
+            {preview && !launched && !CHAMPIONSHIP_LIVE && (
               <div style={{ fontFamily: SANS, fontSize: 11, color: ORG, border: '1px solid rgba(255,255,255,0.14)', padding: '8px 12px', marginBottom: 20 }}>
                 PREVIEW — not public, not linked in navigation. Using {year} entries.
               </div>
