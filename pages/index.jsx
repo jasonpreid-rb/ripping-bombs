@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useState, useRef, useEffect, cloneElement } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, cloneElement } from 'react';
 import { useRouter } from 'next/router';
 import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
 import { fmtDate } from '../lib/constants';
@@ -322,16 +322,40 @@ function HomeStandings({ year }) {
   const [cat, setCat] = useState('men');
   const [name, setName] = useState('');
 
+  // Loads on arrival, then checks for new drives every minute while the tab is visible.
   useEffect(() => {
-    (async () => {
+    let stopped = false;
+    const load = async () => {
       const { supabase } = await import('../lib/supabaseClient');
       const [entries, clubs] = await Promise.all([
-        fetchAllRows(supabase, 'entries', '*'),
-        fetchAllRows(supabase, 'clubs', 'id,courseName,fullName,country,instagram'),
+        // Only the columns scoring needs: proof photos are what make '*' slow.
+        fetchAllRows(supabase, 'entries', 'id,orgId,player,dist,hcp,age,gender,is_simulator,date,evidence_required,eventId'),
+        fetchAllRows(supabase, 'clubs', 'id,courseName,fullName,country'),
       ]);
-      setData({ entries, clubs: clubs.map(c => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '', instagram: c.instagram || '' })) });
-    })().catch(() => setFailed(true));
+      if (!stopped) setData({ entries, clubs: clubs.map(c => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '' })) });
+    };
+    const run = () => load().catch(() => { if (!stopped) setFailed(true); });
+    run();
+    const timer = setInterval(() => { if (!document.hidden) run(); }, 60000);
+    return () => { stopped = true; clearInterval(timer); };
   }, []);
+
+  // When the order changes, slide each player from their old place to the new one.
+  const rowEls = useRef({});
+  const lastTops = useRef({});
+  useLayoutEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const tops = {};
+    Object.entries(rowEls.current).forEach(([key, el]) => {
+      if (!el) return;
+      tops[key] = el.offsetTop;
+      const from = lastTops.current[key];
+      if (!still && from != null && from !== tops[key] && el.animate) {
+        el.animate([{ transform: `translateY(${from - tops[key]}px)` }, { transform: 'none' }], { duration: 600, easing: 'ease-in-out' });
+      }
+    });
+    lastTops.current = tops;
+  });
 
   const champs = buildChampionships(year);
   const index = currentChampionshipIndex(champs);
@@ -367,7 +391,7 @@ function HomeStandings({ year }) {
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
           {CHAMPIONSHIP_CATEGORIES.map(c => (
             <button key={c.id} type="button" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}
-              style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '12px 16px', borderRadius: 999, cursor: 'pointer', background: cat === c.id ? ORG : 'transparent', color: cat === c.id ? '#000' : TXT, border: `1px solid ${cat === c.id ? ORG : BDR}` }}>
+              style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '12px 16px', borderRadius: 999, cursor: 'pointer', background: cat === c.id ? ORG : 'transparent', color: cat === c.id ? '#000' : TXT, transition: 'background .25s, color .25s, border-color .25s', border: `1px solid ${cat === c.id ? ORG : BDR}` }}>
               {c.label}
             </button>
           ))}
@@ -376,9 +400,11 @@ function HomeStandings({ year }) {
           <div style={{ ...row, borderTop: 'none', fontSize: 13, fontWeight: 600, color: MUT }}>
             <span style={{ width: 32 }}>Pos</span><span style={{ flex: 1 }}>Player</span><span>Points</span>
           </div>
-          {rows.slice(0, 5).map(r => (
-            <div key={r.key} style={row}>
-              <b style={{ width: 32, color: ORG }}>{r.position}</b><span style={{ flex: 1, minWidth: 0 }}>{r.player}</span><b>{r.points}</b>
+          {rows.slice(0, 5).map((r, i) => (
+            <div key={`${cat}|${r.key}`} ref={el => { rowEls.current[`${cat}|${r.key}`] = el; }}>
+              <div className="rb-rank-row" style={{ ...row, animationDelay: `${i * 70}ms` }}>
+                <b style={{ width: 32, color: ORG }}>{r.position}</b><span style={{ flex: 1, minWidth: 0 }}>{r.player}</span><b>{r.points}</b>
+              </div>
             </div>
           ))}
           {!rows.length && (
@@ -1033,6 +1059,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .rb-feat-row.rev .rb-feat-visual { order: -1; }
         .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; background: ${ORG}; animation: rbLive 1.4s ease-in-out infinite; }
         @keyframes rbLive { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+        .rb-rank-row { animation: rbRow .45s ease both; }
+        @keyframes rbRow { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

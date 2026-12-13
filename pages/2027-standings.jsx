@@ -148,7 +148,7 @@ export default function Standings2027Page() {
   useEffect(() => {
     if (!router.isReady || !allowed) return
     setTIndex(i => i ?? currentChampionshipIndex(champs))
-    Promise.all([fetchAll('entries', '*'), fetchAll('clubs', CLUB_COLUMNS)])
+    Promise.all([fetchAll('entries', 'id,orgId,player,dist,hcp,age,gender,is_simulator,date,evidence_required,eventId'), fetchAll('clubs', CLUB_COLUMNS)])
       .then(([e, c]) => { setEntries(e); setClubs(c.map(normalizeClub)) })
       .catch(err => setError(err.message || 'Could not load standings'))
   }, [router.isReady, allowed, champs])
@@ -174,6 +174,15 @@ export default function Standings2027Page() {
 
   const selected = selectedKey ? rows.find(r => r.key === selectedKey) : null
   const tour = champs.find(t => t.index === tIndex)
+
+  // Proof photos are heavy, so they load only for the player being viewed.
+  const [photos, setPhotos] = useState({})
+  const photoIds = selected ? selected.weeks.map(w => w.best.id).join(',') : ''
+  useEffect(() => {
+    if (!photoIds) return
+    supabase.from('entries').select('id,photo').in('id', photoIds.split(','))
+      .then(({ data }) => setPhotos(p => ({ ...p, ...Object.fromEntries((data || []).map(x => [x.id, x.photo])) })))
+  }, [photoIds])
 
   const openPlayer = key => router.push({ pathname: router.pathname, query: { ...router.query, p: key } }, undefined, { shallow: true })
   const closePlayer = () => { const q = { ...router.query }; delete q.p; router.push({ pathname: router.pathname, query: q }, undefined, { shallow: true }) }
@@ -375,8 +384,8 @@ export default function Standings2027Page() {
                         </div>
                         <div style={{ padding: '12px', fontFamily: SANS, fontSize: 13, color: TXT, textAlign: 'right' }}>
                           {w.best.dist}
-                          {typeof w.best.photo === 'string' && /^https?:/.test(w.best.photo) && (
-                            <div><a href={w.best.photo} target="_blank" rel="noreferrer" style={{ fontSize: 10, color: ORG }}>proof</a></div>
+                          {typeof photos[w.best.id] === 'string' && /^https?:/.test(photos[w.best.id]) && (
+                            <div><a href={photos[w.best.id]} target="_blank" rel="noreferrer" style={{ fontSize: 10, color: ORG }}>proof</a></div>
                           )}
                         </div>
                         <div style={{ padding: '12px', fontFamily: SANS, fontSize: 13, color: MUT, textAlign: 'right' }}>{w.rank}<span style={{ color: DIM }}>/{w.fieldSize}</span></div>
