@@ -3,7 +3,7 @@ import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
 import { supabase } from '../lib/supabaseClient'
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP } from '../lib/constants'
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, DIST_UNIT, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
   buildChampionships, currentChampionshipIndex, computeStandings,
@@ -45,7 +45,7 @@ const fmtDate = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric',
 const fmtShort = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function Flag({ code }) {
-  if (!code) return <div style={{ width: 28, height: 19, background: BG3, border: `1px solid ${BDR}` }} />
+  if (!code) return <div style={{ width: 28, height: 19, background: BG3, border: `1px solid ${BDR}`, borderRadius: 8 }} />
   return <img src={`https://flagcdn.com/w40/${code}.png`} width={28} height={19} alt={code.toUpperCase()} style={{ display: 'block', objectFit: 'cover' }} />
 }
 
@@ -105,8 +105,8 @@ function Podium({ rows, handleOf, onOpen }) {
                 <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>
               )}
               <div>
-                <div style={{ fontFamily: DISP, fontSize: slot.ptsSize, lineHeight: 1, color: first ? ORG : TXT }}>{r.points}</div>
-                <div style={{ fontFamily: SANS, fontSize: 9, letterSpacing: 2, color: DIM, textTransform: 'uppercase', marginTop: 2 }}>pts</div>
+                <div style={{ fontFamily: SANS, fontSize: slot.ptsSize, lineHeight: 1, color: first ? ORG : TXT, fontWeight: 700, letterSpacing: -0.2 }}>{r.points}</div>
+                <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginTop: 2 }}>pts</div>
               </div>
             </div>
             <div style={{
@@ -114,7 +114,7 @@ function Podium({ rows, handleOf, onOpen }) {
               background: first ? `linear-gradient(135deg, ${ORG} 0%, #ff4db8 100%)` : `linear-gradient(180deg, ${BG3} 0%, ${BG2} 100%)`,
               borderTop: `3px solid ${slot.accent}`,
             }}>
-              <span style={{ fontFamily: DISP, fontSize: first ? 54 : 40, lineHeight: 1, color: first ? '#000' : slot.accent, letterSpacing: 1 }}>{slot.pos}</span>
+              <span style={{ fontFamily: SANS, fontSize: first ? 54 : 40, lineHeight: 1, color: first ? '#000' : slot.accent, fontWeight: 700, letterSpacing: -0.2 }}>{slot.pos}</span>
             </div>
           </button>
         )
@@ -175,11 +175,7 @@ export default function Standings2027Page() {
   const openPlayer = key => router.push({ pathname: router.pathname, query: { ...router.query, p: key } }, undefined, { shallow: true })
   const closePlayer = () => { const q = { ...router.query }; delete q.p; router.push({ pathname: router.pathname, query: q }, undefined, { shallow: true }) }
 
-  const pill = active => ({
-    fontFamily: SANS, fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', cursor: 'pointer',
-    padding: '9px 14px', background: active ? ORG : 'transparent', color: active ? '#000' : MUT,
-    border: `1px solid ${active ? ORG : BDR}`, borderRadius: 0,
-  })
+  const pill = active => ({fontFamily:SANS,fontSize:13,fontWeight:600,cursor:'pointer',padding:'9px 14px',background:active ? ORG : 'transparent',color:active ? '#000' : MUT,border:`1px solid ${active ? ORG : BDR}`,borderRadius:8})
 
   const champStatus = t => {
     if (now == null) return null
@@ -187,10 +183,7 @@ export default function Standings2027Page() {
     return now > t.end ? 'done' : 'soon'
   }
 
-  const sectionLabel = {
-    fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 3, color: DIM,
-    textTransform: 'uppercase', marginBottom: 8,
-  }
+  const sectionLabel = {fontFamily:SANS,fontSize:13,fontWeight:600,color:DIM,marginBottom:8}
 
   return (
     <SeoPage title="2027 Championship Standings | Ripping Bombs" description="Ripping Bombs 2027 Golf Simulator League standings.">
@@ -208,7 +201,7 @@ export default function Standings2027Page() {
 
         {router.isReady && !allowed && (
           <div style={{ textAlign: 'center', padding: '80px 20px' }}>
-            <div style={{ fontFamily: DISP, fontSize: 36, color: TXT, letterSpacing: 1 }}>STANDINGS OPEN <span style={{ color: ORG }}>JANUARY 2027</span></div>
+            <div style={{ fontFamily: SANS, fontSize: 36, color: TXT, fontWeight: 700, letterSpacing: -0.5 }}>STANDINGS OPEN January 2027</div>
             <div style={{ fontFamily: SANS, fontSize: 14, color: MUT, marginTop: 12 }}>The 2027 Golf Simulator League launches January 1.</div>
           </div>
         )}
@@ -216,15 +209,15 @@ export default function Standings2027Page() {
         {allowed && (
           <>
             {!CHAMPIONSHIP_LIVE && (
-              <div style={{ fontFamily: SANS, fontSize: 11, color: ORG, border: `1px dashed ${ORG}`, padding: '8px 12px', marginBottom: 20 }}>
+              <div style={{ fontFamily: SANS, fontSize: 11, color: ORG, border: '1px solid rgba(255,255,255,0.14)', padding: '8px 12px', marginBottom: 20 }}>
                 PREVIEW — not public, not linked in navigation. Using {year} entries.
               </div>
             )}
 
             {!selected && (
               <>
-                <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 3, color: ORG, textTransform: 'uppercase', marginBottom: 10 }}>{year} Golf Simulator League · 4 Championships</div>
-                <div style={{ fontFamily: DISP, fontSize: 'clamp(32px,6vw,48px)', color: TXT, letterSpacing: 1, lineHeight: 1, marginBottom: 28 }}>CHAMPIONSHIP STANDINGS</div>
+                <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 10 }}>{year} Golf Simulator League · 4 Championships</div>
+                <div style={{ fontFamily: SANS, fontSize: 'clamp(32px,6vw,48px)', color: TXT, lineHeight: 1, marginBottom: 28, fontWeight: 700, letterSpacing: -0.5 }}>Championship standings</div>
 
                 {/* Championships: angled race cards */}
                 <div style={sectionLabel}>Championship</div>
@@ -249,17 +242,17 @@ export default function Standings2027Page() {
                       >
                         <span style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 3, background: active ? '#000' : BDR }} />
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                          <span style={{ fontFamily: SANS, fontSize: 10, fontWeight: 800, letterSpacing: 2, textTransform: 'uppercase', opacity: active ? .75 : 1, color: active ? '#000' : DIM }}>
+                          <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 800, opacity: active ? .75 : 1, color: active ? '#000' : DIM }}>
                             Champ {t.index}
                           </span>
                           {status && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: SANS, fontSize: 9, fontWeight: 800, letterSpacing: 1.5, textTransform: 'uppercase', color: active ? '#000' : status === 'live' ? ORG : DIM }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontFamily: SANS, fontSize: 13, fontWeight: 800, color: active ? '#000' : status === 'live' ? ORG : DIM }}>
                               {status === 'live' && <span style={{ width: 6, height: 6, borderRadius: '50%', background: active ? '#000' : ORG, animation: 'rbPulse 1.4s ease-in-out infinite' }} />}
                               {status === 'live' ? 'Live' : status === 'done' ? 'Done' : 'Soon'}
                             </span>
                           )}
                         </div>
-                        <div style={{ fontFamily: DISP, fontSize: 26, letterSpacing: 1, lineHeight: 1 }}>{t.months.replace(/ – /g, '–').toUpperCase()}</div>
+                        <div style={{ fontFamily: SANS, fontSize: 26, lineHeight: 1, fontWeight: 700, letterSpacing: -0.5 }}>{t.months.replace(/ – /g, '–')}</div>
                       </button>
                     )
                   })}
@@ -277,16 +270,7 @@ export default function Standings2027Page() {
                         key={c.id}
                         className="rb-chip"
                         onClick={() => setCat(c.id)}
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer',
-                          fontFamily: SANS, fontSize: 12, fontWeight: 700, letterSpacing: .8, textTransform: 'uppercase',
-                          padding: '6px 6px 6px 16px', borderRadius: 999,
-                          background: active ? ORG : 'rgba(255,255,255,0.03)',
-                          color: active ? '#000' : empty ? DIM : TXT,
-                          border: `1px solid ${active ? ORG : BDR}`,
-                          opacity: empty && !active ? .55 : 1,
-                          boxShadow: active ? '0 0 18px rgba(255,0,144,0.4)' : 'none',
-                        }}
+                        style={{display:'inline-flex',alignItems:'center',gap:10,cursor:'pointer',fontFamily:SANS,fontSize:13,fontWeight:600,padding:'6px 6px 6px 16px',borderRadius:999,background:active ? ORG : 'rgba(255,255,255,0.03)',color:active ? '#000' : empty ? DIM : TXT,border:`1px solid ${active ? ORG : BDR}`,opacity:empty && !active ? .55 : 1,boxShadow:active ? '0 0 18px rgba(255,0,144,0.4)' : 'none'}}
                       >
                         {c.label}
                         {count != null && (
@@ -315,7 +299,7 @@ export default function Standings2027Page() {
                   <div style={{ border: `1px solid ${BDR}` }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', background: BG3, borderBottom: `2px solid ${BDR}` }}>
                       {['Pos', '', 'Player', 'Pts'].map((h, i) => (
-                        <div key={i} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 2, color: ORG, textTransform: 'uppercase', textAlign: i === 3 ? 'right' : 'left' }}>{h}</div>
+                        <div key={i} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, textAlign: i === 3 ? 'right' : 'left' }}>{h}</div>
                       ))}
                     </div>
                     {rows.length === 0 && <div style={{ padding: 24, fontFamily: SANS, fontSize: 13, color: DIM }}>No qualifying drives in this championship and category yet.</div>}
@@ -328,13 +312,13 @@ export default function Standings2027Page() {
                           borderLeft: `3px solid ${r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
                           background: r.position === 1 ? 'rgba(255,0,144,0.05)' : 'transparent',
                         }}>
-                          <div style={{ padding: '14px', fontFamily: DISP, fontSize: 22, color: posColor(r.position) }}>{r.position}</div>
+                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 22, color: posColor(r.position), fontWeight: 700, letterSpacing: -0.2 }}>{r.position}</div>
                           <div style={{ padding: '14px 0' }}><Flag code={r.country} /></div>
                           <div style={{ padding: '12px 14px', minWidth: 0 }}>
                             <DriverName name={r.player} />
                             {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
                           </div>
-                          <div style={{ padding: '14px', fontFamily: DISP, fontSize: 24, color: r.position === 1 ? ORG : TXT, textAlign: 'right' }}>{r.points}</div>
+                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
                         </div>
                       )
                     })}
@@ -351,7 +335,7 @@ export default function Standings2027Page() {
               <>
                 <button onClick={closePlayer} style={{ ...pill(false), marginBottom: 20 }}>← Standings</button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 6 }}>
-                  <div style={{ fontFamily: DISP, fontSize: 44, color: posColor(selected.position) }}>P{selected.position}</div>
+                  <div style={{ fontFamily: SANS, fontSize: 44, color: posColor(selected.position), fontWeight: 800, letterSpacing: -1.5 }}>P{selected.position}</div>
                   <Flag code={selected.country} />
                   <div style={{ minWidth: 0 }}>
                     <DriverName name={selected.player} size={22} />
@@ -364,8 +348,8 @@ export default function Standings2027Page() {
                     </div>
                   </div>
                   <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
-                    <div style={{ fontFamily: DISP, fontSize: 40, color: ORG, lineHeight: 1 }}>{selected.points}</div>
-                    <div style={{ fontFamily: SANS, fontSize: 10, letterSpacing: 2, color: DIM, textTransform: 'uppercase' }}>pts</div>
+                    <div style={{ fontFamily: SANS, fontSize: 40, color: ORG, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>{selected.points}</div>
+                    <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>pts</div>
                   </div>
                 </div>
                 <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, margin: '10px 0 20px' }}>
@@ -375,7 +359,7 @@ export default function Standings2027Page() {
                 <div style={{ border: `1px solid ${BDR}` }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 90px 64px 64px', background: BG3, borderBottom: `2px solid ${BDR}` }}>
                     {['Week', 'Drive date', 'Distance', 'Rank', 'Pts'].map((h, i) => (
-                      <div key={i} style={{ padding: '10px 12px', fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 2, color: ORG, textTransform: 'uppercase', textAlign: i >= 2 ? 'right' : 'left' }}>{h}</div>
+                      <div key={i} style={{ padding: '10px 12px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, textAlign: i >= 2 ? 'right' : 'left' }}>{h}</div>
                     ))}
                   </div>
                   {selected.weeks.map((w, i) => (
@@ -393,7 +377,7 @@ export default function Standings2027Page() {
                           )}
                         </div>
                         <div style={{ padding: '12px', fontFamily: SANS, fontSize: 13, color: MUT, textAlign: 'right' }}>{w.rank}<span style={{ color: DIM }}>/{w.fieldSize}</span></div>
-                        <div style={{ padding: '12px', fontFamily: DISP, fontSize: 20, color: w.rank === 1 ? ORG : TXT, textAlign: 'right' }}>{w.points}</div>
+                        <div style={{ padding: '12px', fontFamily: SANS, fontSize: 20, color: w.rank === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.2 }}>{w.points}</div>
                       </div>
                       {w.extras.map((x, j) => (
                         <div key={j} style={{ padding: '0 12px 8px 76px', fontFamily: SANS, fontSize: 11, color: DIM }}>
@@ -403,8 +387,8 @@ export default function Standings2027Page() {
                     </div>
                   ))}
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 64px', background: BG2, borderTop: `2px solid ${BDR}` }}>
-                    <div style={{ padding: '12px', fontFamily: SANS, fontSize: 11, fontWeight: 700, letterSpacing: 2, color: DIM, textTransform: 'uppercase' }}>Championship total</div>
-                    <div style={{ padding: '12px', fontFamily: DISP, fontSize: 22, color: ORG, textAlign: 'right' }}>{selected.points}</div>
+                    <div style={{ padding: '12px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM }}>Championship total</div>
+                    <div style={{ padding: '12px', fontFamily: SANS, fontSize: 22, color: ORG, textAlign: 'right', fontWeight: 700, letterSpacing: -0.2 }}>{selected.points}</div>
                   </div>
                 </div>
               </>

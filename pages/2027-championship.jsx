@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP } from '../lib/constants'
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
 
 const POINTS = [
-  { pos: '1st',  pts: 100, medal: '🥇' },
-  { pos: '2nd',  pts: 70,  medal: '🥈' },
-  { pos: '3rd',  pts: 50,  medal: '🥉' },
+  { pos: '1st',  pts: 100, medal: '' },
+  { pos: '2nd',  pts: 70,  medal: '' },
+  { pos: '3rd',  pts: 50,  medal: '' },
   { pos: '4th',  pts: 40,  medal: null },
   { pos: '5th',  pts: 30,  medal: null },
   { pos: '6th',  pts: 20,  medal: null },
@@ -60,24 +60,24 @@ export default function Championship2027Page() {
           <div style={{position:'absolute',inset:0,background:'linear-gradient(rgba(0,0,0,0.6),rgba(0,0,0,0.5))'}}/>
           <div style={{position:'relative',zIndex:2,padding:'clamp(72px,12vw,120px) 20px clamp(72px,12vw,100px)',maxWidth:640}}>
             <div style={{display:'flex',gap:8,justifyContent:'center',flexWrap:'wrap',marginBottom:14}}>
-              <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',background:'rgba(255,0,144,0.15)',border:'1px solid rgba(255,0,144,0.4)',padding:'5px 16px',display:'inline-block'}}>
+              <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,background:'rgba(255,0,144,0.15)',border:'1px solid rgba(255,255,255,0.14)',padding:'5px 16px',display:'inline-block',borderRadius:999}}>
                 Launching January 2027
               </div>
-              <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:'rgba(255,255,255,0.75)',textTransform:'uppercase',background:'rgba(255,255,255,0.08)',border:'1px solid rgba(255,255,255,0.25)',padding:'5px 16px',display:'inline-block'}}>
+              <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:'rgba(255,255,255,0.75)',background:'rgba(255,255,255,0.08)',border:'1px solid rgba(255,255,255,0.25)',padding:'5px 16px',display:'inline-block',borderRadius:16}}>
                 4 Tournaments · 13 Weeks Each
               </div>
             </div>
-            <h1 style={{fontFamily:DISP,fontSize:'clamp(48px,8vw,80px)',color:'#fff',letterSpacing:1,lineHeight:.95,marginBottom:20,textShadow:'0 4px 32px rgba(0,0,0,0.5)',fontWeight:400}}>
-              THE WORLD'S BIGGEST<br/><span style={{color:ORG}}>GOLF SIMULATOR</span><br/>LEAGUE
+            <h1 style={{fontFamily:SANS,fontSize:'clamp(48px,8vw,80px)',color:'#fff',lineHeight:1.05,marginBottom:20,textShadow:'0 4px 32px rgba(0,0,0,0.5)',fontWeight:800,letterSpacing:-1.5}}>
+              The world's biggest golf simulator league
             </h1>
             <div style={{fontFamily:SANS,fontSize:15,color:'rgba(255,255,255,0.75)',lineHeight:1.75,maxWidth:500,margin:'0 auto 32px'}}>
               Six categories. Four 13-week tournaments. One drive per week. The Ripping Bombs 2027 Golf Simulator League could be the largest competitive sim golf community on the planet.
             </div>
             <div style={{display:'flex',gap:10,justifyContent:'center',flexWrap:'wrap'}}>
-              <button onClick={()=>router.push('/register')} style={{background:ORG,color:'#000',fontFamily:SANS,fontWeight:700,fontSize:14,padding:'14px 32px',border:'none',cursor:'pointer',letterSpacing:.5}}>
-                REGISTER FREE →
+              <button onClick={()=>router.push('/register')} style={{background:ORG,color:'#000',fontFamily:SANS,fontWeight:700,fontSize:14,padding:'14px 32px',border:'none',cursor:'pointer',borderRadius:8}}>
+                Register free
               </button>
-              <button onClick={()=>router.push('/leaderboard')} style={{background:'transparent',border:`1px solid rgba(255,255,255,0.3)`,color:'#fff',fontFamily:SANS,fontWeight:600,fontSize:14,padding:'14px 28px',cursor:'pointer',letterSpacing:.5}}>
+              <button onClick={()=>router.push('/leaderboard')} style={{background:'transparent',border:`1px solid rgba(255,255,255,0.3)`,color:'#fff',fontFamily:SANS,fontWeight:600,fontSize:14,padding:'14px 28px',cursor:'pointer',borderRadius:8}}>
                 View Leaderboard
               </button>
             </div>
@@ -88,8 +88,8 @@ export default function Championship2027Page() {
 
         {/* WHY IT'S BIG */}
         <div style={{marginBottom:56}}>
-          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>Why this is different</div>
-          <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:16}}>A GOLF SIMULATOR LEAGUE, OPEN TO EVERYONE</div>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>Why this is different</div>
+          <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:16,fontWeight:700,letterSpacing:-0.5}}>A golf simulator league, open to everyone</div>
           <div style={{fontFamily:SANS,fontSize:14,color:MUT,lineHeight:1.85,marginBottom:16}}>
             Most golf competitions are one-day events. You show up, you hit, you go home. The 2027 Ripping Bombs Golf Simulator League is different — it runs across four 13-week tournaments throughout the year, each with its own weekly leaderboard resetting every Monday. Every drive you submit earns points toward that tournament's title, and every week is a chance to climb.
           </div>
@@ -100,8 +100,8 @@ export default function Championship2027Page() {
 
         {/* SEASON CALENDAR */}
         <div style={{marginBottom:56}}>
-          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>Season structure</div>
-          <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:8}}>FOUR TOURNAMENTS. ONE SEASON.</div>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>Season structure</div>
+          <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:8,fontWeight:700,letterSpacing:-0.5}}>Four tournaments. One season.</div>
           <div style={{fontFamily:SANS,fontSize:14,color:MUT,lineHeight:1.7,marginBottom:24}}>
             The 52-week season splits evenly into four tournaments of 13 weeks each (52 ÷ 4 = 13). Every tournament begins on day one of its first week and runs through the last day of its thirteenth — its own weekly leaderboards, its own champion, in every category.
           </div>
@@ -117,11 +117,11 @@ export default function Championship2027Page() {
             ))}
           </div>
 
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:2,background:BDR}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:2,background:BDR,borderRadius:16,overflow:'hidden'}}>
             {TOURNAMENTS.map((t,i)=>(
               <div key={i} style={{background:BG2,padding:'20px 20px'}}>
-                <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase',marginBottom:6}}>{t.name}</div>
-                <div style={{fontFamily:DISP,fontSize:18,color:TXT,letterSpacing:.5,marginBottom:6}}>{t.dates}</div>
+                <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:6}}>{t.name}</div>
+                <div style={{fontFamily:SANS,fontSize:18,color:TXT,marginBottom:6,fontWeight:700,letterSpacing:-0.2}}>{t.dates}</div>
                 <div style={{fontFamily:SANS,fontSize:12,color:DIM}}>{t.weeks}</div>
               </div>
             ))}
@@ -133,12 +133,12 @@ export default function Championship2027Page() {
 
         {/* POINTS TABLE */}
         <div style={{marginBottom:56}}>
-          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>Points structure</div>
-          <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:20}}>EARN POINTS EVERY WEEK</div>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>Points structure</div>
+          <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:20,fontWeight:700,letterSpacing:-0.5}}>Earn points every week</div>
           <div style={{border:`1px solid ${BDR}`,overflow:'hidden',marginBottom:16}}>
             <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',background:BG3,borderBottom:`2px solid ${BDR}`}}>
               {['Position','Points',''].map((h,i)=>(
-                <div key={i} style={{padding:'10px 20px',fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase'}}>{h}</div>
+                <div key={i} style={{padding:'10px 20px',fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT}}>{h}</div>
               ))}
             </div>
             {POINTS.map((row,i)=>(
@@ -146,7 +146,7 @@ export default function Championship2027Page() {
                 <div style={{padding:'14px 20px',fontFamily:SANS,fontWeight:700,fontSize:15,color:TXT,display:'flex',alignItems:'center',gap:8}}>
                   {row.medal&&<span>{row.medal}</span>}{row.pos}
                 </div>
-                <div style={{padding:'14px 20px',fontFamily:DISP,fontSize:22,color:i===0?ORG:MUT,letterSpacing:.5}}>{row.pts}</div>
+                <div style={{padding:'14px 20px',fontFamily:SANS,fontSize:22,color:i===0?ORG:MUT,fontWeight:700,letterSpacing:-0.2}}>{row.pts}</div>
                 <div style={{padding:'14px 20px',fontFamily:SANS,fontSize:12,color:DIM,display:'flex',alignItems:'center'}}>
                   {i===POINTS.length-1?'Every submission counts':i===0?'Weekly category winner':`Weekly category #${i+1}`}
                 </div>
@@ -160,8 +160,8 @@ export default function Championship2027Page() {
 
         {/* HOW IT WORKS */}
         <div style={{marginBottom:56}}>
-          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>How it works</div>
-          <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:24}}>THREE STEPS TO COMPETE</div>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>How it works</div>
+          <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:24,fontWeight:700,letterSpacing:-0.5}}>Three steps to compete</div>
           {[
             {num:1,title:'Register a Simulator Account',body:'Free, takes under 2 minutes, auto-approved instantly. Select "Simulator / Individual" during registration.'},
             {num:2,title:'Choose Your Championship Category',body:'When the league opens in January 2027, log in and select the one category you want to compete in for the season. This applies across all four tournaments and cannot be changed once selected.'},
@@ -169,11 +169,11 @@ export default function Championship2027Page() {
           ].map((step,i)=>(
             <div key={step.num} style={{display:'grid',gridTemplateColumns:'48px 1fr',gap:'0 20px'}}>
               <div style={{display:'flex',flexDirection:'column',alignItems:'center'}}>
-                <div style={{width:48,height:48,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:DISP,fontSize:20,color:ORG,background:'rgba(255,0,144,0.08)',border:`2px solid ${ORG}`,flexShrink:0}}>{step.num}</div>
+                <div style={{width:48,height:48,borderRadius:'50%',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:SANS,fontSize:20,color:ORG,background:'rgba(255,255,255,0.03)',border:`2px solid ${ORG}`,flexShrink:0,fontWeight:700,letterSpacing:-0.2}}>{step.num}</div>
                 {i<2&&<div style={{width:2,flex:1,background:BDR,minHeight:24}}/>}
               </div>
               <div style={{paddingBottom:36,paddingTop:10}}>
-                <div style={{fontFamily:DISP,fontSize:19,color:TXT,letterSpacing:.5,marginBottom:8}}>{step.title}</div>
+                <div style={{fontFamily:SANS,fontSize:19,color:TXT,marginBottom:8,fontWeight:700,letterSpacing:-0.2}}>{step.title}</div>
                 <div style={{fontFamily:SANS,fontSize:14,color:MUT,lineHeight:1.75}}>{step.body}</div>
               </div>
             </div>
@@ -182,15 +182,15 @@ export default function Championship2027Page() {
 
         {/* CATEGORIES */}
         <div style={{marginBottom:56}}>
-          <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:3,color:ORG,textTransform:'uppercase',marginBottom:12}}>Championships</div>
-          <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:8}}>SIX CATEGORIES. ONE FOR YOU.</div>
+          <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>Championships</div>
+          <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:8,fontWeight:700,letterSpacing:-0.5}}>Six categories. One for you.</div>
           <div style={{fontFamily:SANS,fontSize:14,color:MUT,lineHeight:1.7,marginBottom:24}}>
             Every player competes in one category for the whole season, across all four tournaments. Pick the one that fits — there's a leaderboard for everyone.
           </div>
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:2,background:BDR}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:2,background:BDR,borderRadius:16,overflow:'hidden'}}>
             {CATEGORIES.map((cat,i)=>(
               <div key={i} style={{background:BG2,padding:'20px 22px'}}>
-                <div style={{fontFamily:DISP,fontSize:17,color:TXT,letterSpacing:.5,marginBottom:4}}>{cat.label}</div>
+                <div style={{fontFamily:SANS,fontSize:17,color:TXT,marginBottom:4,fontWeight:700,letterSpacing:-0.2}}>{cat.label}</div>
                 <div style={{fontFamily:SANS,fontSize:12,color:DIM}}>{cat.desc}</div>
               </div>
             ))}
@@ -198,23 +198,23 @@ export default function Championship2027Page() {
         </div>
 
         {/* CTA STRIP */}
-        <div style={{background:'rgba(255,0,144,0.05)',border:'1px solid rgba(255,0,144,0.2)',padding:'40px 32px',textAlign:'center',marginBottom:56}}>
-          <div style={{fontFamily:DISP,fontSize:'clamp(24px,4vw,36px)',color:TXT,letterSpacing:1,lineHeight:1.1,marginBottom:12}}>
-            START BUILDING YOUR<br/><span style={{color:ORG}}>RECORD NOW</span>
+        <div style={{background:'rgba(255,255,255,0.03)',border:'1px solid rgba(255,255,255,0.14)',padding:'40px 32px',textAlign:'center',marginBottom:56,borderRadius:16}}>
+          <div style={{fontFamily:SANS,fontSize:'clamp(24px,4vw,36px)',color:TXT,lineHeight:1.1,marginBottom:12,fontWeight:700,letterSpacing:-0.5}}>
+            Start building your record now
           </div>
           <div style={{fontFamily:SANS,fontSize:14,color:MUT,maxWidth:420,margin:'0 auto 24px',lineHeight:1.7}}>
             Register today, submit weekly, and be ready when the league opens with Tournament 1 in January 2027.
           </div>
-          <button onClick={()=>router.push('/register')} style={{background:'transparent',border:`1px solid ${ORG}`,color:ORG,fontFamily:SANS,fontWeight:700,fontSize:14,padding:'14px 36px',cursor:'pointer',letterSpacing:.5}}>
-            REGISTER FREE →
+          <button onClick={()=>router.push('/register')} style={{background:ORG,border:'none',color:'#000',fontFamily:SANS,fontWeight:700,fontSize:14,padding:'14px 36px',cursor:'pointer',borderRadius:8}}>
+            Register free
           </button>
         </div>
 
         {/* FAQ */}
-        <div style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:.5,marginBottom:20}}>FAQ</div>
+        <div style={{fontFamily:SANS,fontSize:28,color:TXT,marginBottom:20,fontWeight:700,letterSpacing:-0.5}}>FAQ</div>
         <div style={{display:'flex',flexDirection:'column',gap:8}}>
           {FAQS.map(({q,a},i)=>(
-            <div key={i} style={{background:BG2,border:`1px solid ${openFaq===i?'rgba(255,0,144,0.25)':BDR}`,overflow:'hidden'}}>
+            <div key={i} style={{background:BG2,border:`1px solid ${openFaq===i?'rgba(255,0,144,0.25)':BDR}`,overflow:'hidden',borderRadius:16}}>
               <button onClick={()=>setOpenFaq(openFaq===i?null:i)} style={{width:'100%',background:'none',border:'none',padding:'16px 20px',display:'flex',justifyContent:'space-between',alignItems:'center',cursor:'pointer',gap:16}}>
                 <span style={{fontFamily:SANS,fontSize:14,fontWeight:600,color:TXT,textAlign:'left'}}>{q}</span>
                 <span style={{fontFamily:SANS,fontSize:18,color:ORG,flexShrink:0,transform:openFaq===i?'rotate(45deg)':'none',transition:'transform .2s'}}>+</span>

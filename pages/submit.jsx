@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
-import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
+import { TXT, MUT, ORG, BG3, BDR, DIM, SANS } from '../lib/constants';
 import { tier, todayStr } from '../lib/constants';
 import { toCompressedB64 } from '../lib/image';
 
@@ -271,7 +271,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
     const redirectQS = `?redirect=${encodeURIComponent(currentPath)}`;
     return (
       <div style={{ padding:'80px 18px', textAlign:'center' }}>
-        <div style={{ fontFamily:DISP, fontSize:28, color:TXT, marginBottom:12 }}>{fromGps ? 'One Step Left' : 'Not Logged In'}</div>
+        <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 12, fontWeight: 700, letterSpacing: -0.5 }}>{fromGps ? 'One Step Left' : 'Not Logged In'}</div>
         <div style={{ fontFamily:SANS, fontSize:14, color:MUT, marginBottom:24 }}>
           {fromGps
             ? "Your GPS-tracked drive is ready. Log in or create a free account to submit it — you'll come right back here."
@@ -280,8 +280,8 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             : 'Please log in to submit a drive.'}
         </div>
         <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap' }}>
-          <Btn onClick={()=>router.push(`/login${redirectQS}`)}>Log In →</Btn>
-          <Btn variant="subtle" onClick={()=>router.push(`/register${redirectQS}`)}>Create Free Account →</Btn>
+          <Btn onClick={()=>router.push(`/login${redirectQS}`)}>Log In</Btn>
+          <Btn variant="subtle" onClick={()=>router.push(`/register${redirectQS}`)}>Create Free Account</Btn>
         </div>
       </div>
     );
@@ -433,7 +433,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   if (eventError) {
     return (
       <div style={{ padding: '80px 18px', textAlign: 'center' }}>
-        <div style={{ fontFamily: DISP, fontSize: 26, color: TXT, marginBottom: 10 }}>Event Not Found</div>
+        <div style={{ fontFamily: SANS, fontSize: 26, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.5 }}>Event Not Found</div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>{eventError}</div>
       </div>
     );
@@ -442,7 +442,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   if (eventData && eventStatus && eventStatus !== 'active') {
     return (
       <div style={{ padding: '80px 18px', textAlign: 'center' }}>
-        <div style={{ fontFamily: DISP, fontSize: 26, color: TXT, marginBottom: 10 }}>
+        <div style={{ fontFamily: SANS, fontSize: 26, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.5 }}>
           {eventStatus === 'upcoming' ? 'Not Open Yet' : 'Event Ended'}
         </div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 20 }}>
@@ -450,7 +450,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             ? `Entries open ${new Date(eventData.event.startAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
             : 'This event is no longer accepting entries.'}
         </div>
-        <Btn onClick={() => router.push(`/e/${router.query.event}`)}>Back to Event →</Btn>
+        <Btn onClick={() => router.push(`/e/${router.query.event}`)}>Back to Event</Btn>
       </div>
     );
   }
@@ -458,9 +458,9 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   if (eventData && eventEligibility && !eventEligibility.eligible) {
     return (
       <div style={{ padding: '80px 18px', textAlign: 'center' }}>
-        <div style={{ fontFamily: DISP, fontSize: 26, color: TXT, marginBottom: 10 }}>Not Eligible</div>
+        <div style={{ fontFamily: SANS, fontSize: 26, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.5 }}>Not Eligible</div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 20 }}>{eventEligibility.reason}</div>
-        <Btn onClick={() => router.push(`/e/${router.query.event}`)}>Back to Event →</Btn>
+        <Btn onClick={() => router.push(`/e/${router.query.event}`)}>Back to Event</Btn>
       </div>
     );
   }
@@ -484,8 +484,8 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
           .submit-grid { grid-template-columns: 1fr !important; }
         }
       ` }} />
-      <div style={{ maxWidth:560, margin:'0 auto', padding:'28px 18px 80px' }}>
-        <div style={{ fontFamily:DISP, fontSize:28, color:TXT, letterSpacing:1, marginBottom:4 }}>Submit a Drive</div>
+      <div style={{ maxWidth:560, margin:'0 auto', padding: '40px 24px 96px' }}>
+        <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 4, fontWeight: 700, letterSpacing: -0.5 }}>Submit a Drive</div>
         <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:22 }}>
           {isSimulator
             ? `${loggedOrg.fullName}${loggedOrg.dob ? ` · ${calcAge(loggedOrg.dob, localToday())} yrs` : ''} · Today, ${new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short' })}`
@@ -497,18 +497,18 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             time. Most common right after a Google sign-up, which doesn't
             collect DOB. */}
         {isSimulator && !loggedOrg.dob && (
-          <div style={{ background:'rgba(255,0,144,0.08)', border:`1px solid ${ORG}`, padding:'16px 18px', marginBottom:20, fontFamily:SANS, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:12 }}>
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '16px 18px', marginBottom: 20, fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderRadius: 16 }}>
             <div style={{ fontSize:12, color:TXT, lineHeight:1.6 }}>
               <span style={{ fontWeight:700 }}>Add your date of birth</span> so we can place you in the right age category before you submit.
             </div>
-            <Btn onClick={()=>router.push('/dashboard?edit=1')} style={{ whiteSpace:'nowrap' }}>Complete Profile →</Btn>
+            <Btn onClick={()=>router.push('/dashboard?edit=1')} style={{ whiteSpace:'nowrap' }}>Complete Profile</Btn>
           </div>
         )}
 
         {/* Event banner — shown when arriving via an /e/[slug] "Join" link */}
         {eventData && (
-          <div style={{ background:'rgba(255,0,144,0.08)', border:`1px solid ${ORG}`, padding:'16px 18px', marginBottom:20, fontFamily:SANS }}>
-            <div style={{ fontSize:15, fontWeight:700, color:ORG, marginBottom:4 }}>🏆 {eventData.event.name}</div>
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '16px 18px', marginBottom: 20, fontFamily: SANS, borderRadius: 16 }}>
+            <div style={{ fontSize:15, fontWeight:700, color:ORG, marginBottom:4 }}>{eventData.event.name}</div>
             <div style={{ fontSize:12, color:MUT, lineHeight:1.6 }}>
               This drive will count toward the event leaderboard, hosted by {eventData.venue?.courseName}.
             </div>
@@ -517,7 +517,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
 
         {/* Post-registration welcome banner */}
         {isSimulator && router.query.welcome === '1' && (
-          <div style={{ background:'rgba(255,0,144,0.08)', border:`1px solid ${ORG}`, padding:'16px 18px', marginBottom:20, fontFamily:SANS }}>
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '16px 18px', marginBottom: 20, fontFamily: SANS, borderRadius: 16 }}>
             <div style={{ fontSize:15, fontWeight:700, color:ORG, marginBottom:4 }}>🎉 You're in! Submit your first bomb.</div>
             <div style={{ fontSize:12, color:MUT, lineHeight:1.6 }}>
               Fill in the details below — you'll be live on the global leaderboard the moment you submit.
@@ -527,14 +527,14 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
 
         {/* GPS tracker banner — distance and venue name came from /track */}
         {fromGps && (
-          <div style={{ background:'rgba(255,0,144,0.06)', border:'1px solid rgba(255,0,144,0.2)', padding:'12px 16px', marginBottom:20, fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '12px 16px', marginBottom: 20, fontFamily: SANS, fontSize: 12, color: MUT, lineHeight: 1.6, borderRadius: 16 }}>
             📍 <span style={{ fontWeight:700, color:TXT }}>GPS-tracked drive</span> — distance and venue were filled in from the tracker. Check them. Your result card is attached as evidence, or add your own photo.
           </div>
         )}
 
         {/* Weekly limit block for simulator accounts — doesn't apply during an event; see eventAttemptsBlock instead */}
         {!eventData && isSimulator && simulatorWeeklyBlock && (
-          <div style={{ background:'rgba(248,113,113,0.06)', border:'1px solid rgba(248,113,113,0.3)', padding:'20px 20px', marginBottom:20, fontFamily:SANS }}>
+          <div style={{ background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.3)', padding: '20px 20px', marginBottom: 20, fontFamily: SANS, borderRadius: 16 }}>
             <div style={{ fontSize:14, fontWeight:700, color:'#f87171', marginBottom:6 }}>⏱ Weekly Submission Limit Reached</div>
             <div style={{ fontSize:12, color:MUT, lineHeight:1.7 }}>
               You've already submitted a drive this week (<span style={{ color:TXT, fontWeight:600 }}>{simulatorWeeklyBlock.dist} yds on {simulatorWeeklyBlock.date}</span>). Simulator accounts are limited to one submission per week. Come back next Monday!
@@ -566,7 +566,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                 Club/venue accounts don't need this: they ARE the venue, so it'd just duplicate their own org. */}
             {isSimulator && !(venueLocked && form.venueId) && !showVenue && (
               <div style={{ gridColumn:'1/-1' }}>
-                <button type="button" onClick={()=>setVenueOpen(true)} style={{ background:'none', border:'none', padding:0, cursor:'pointer', color:ORG, fontFamily:SANS, fontWeight:600, fontSize:12 }}>
+                <button type="button" onClick={()=>setVenueOpen(true)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: ORG, fontFamily: SANS, fontWeight: 600, fontSize: 12, borderRadius: 8 }}>
                   + Add a venue (optional)
                 </button>
               </div>
@@ -583,13 +583,13 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             {/* Venue tag — simulator accounts can tag a club venue */}
             {isSimulator && ((venueLocked && form.venueId) || showVenue) && (
               <div style={{ gridColumn: '1/-1' }}>
-                <label style={{ display: 'block', fontFamily: SANS, fontSize: 11, fontWeight: 600, color: MUT, marginBottom: 5, textTransform: 'uppercase', letterSpacing: .8 }}>
+                <label style={{ display: 'block', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 5 }}>
                   Simulator Venue <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional)</span>
                 </label>
 
                 {venueLocked && form.venueId ? (
                   <>
-                    <div style={{ background: 'rgba(255,0,144,0.06)', border: `1px solid rgba(255,0,144,0.3)`, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid rgba(255,255,255,0.14)`, padding: '10px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', borderRadius: 16 }}>
                       <span style={{ fontFamily: SANS, fontSize: 14, color: TXT }}>
                         {'\u2713 '}
                         {approvedOrgs.find(o => o.id === form.venueId)?.courseName || eventData?.venue?.courseName || 'Venue'}
@@ -615,7 +615,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                       <select
                         value={form.venueId || ''}
                         onChange={e => setForm({ ...form, venueId: e.target.value || null })}
-                        style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: form.venueId ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box' }}
+                        style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: form.venueId ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box', borderRadius: 8 }}
                       >
                         <option value="">No venue / playing at home</option>
                         {approvedOrgs
@@ -654,11 +654,11 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             {/* Gender — only shown for club accounts, simulator uses gender from registration */}
             {!isSimulator && (
               <div>
-                <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Gender <span style={{ color:ORG }}>*</span></label>
+                <label style={{ display: 'block', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 5 }}>Gender <span style={{ color:ORG }}>*</span></label>
                 <div style={{ display:'flex', gap:8 }}>
                   {['male','female'].map(g=>(
                     <button key={g} type="button" onClick={()=>setForm({...form,gender:g})}
-                      style={{ flex:1, padding:'10px', background:form.gender===g?'transparent':BG3, border:`1px solid ${form.gender===g?ORG:BDR}`, color:form.gender===g?ORG:MUT, fontFamily:SANS, fontWeight:600, fontSize:12, cursor:'pointer', textTransform:'capitalize', letterSpacing:.5 }}>
+                      style={{ flex: 1, padding: '10px', background: form.gender===g?'transparent':BG3, border: `1px solid ${form.gender===g?ORG:BDR}`, color: form.gender===g?ORG:MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, cursor: 'pointer', textTransform: 'capitalize', borderRadius: 8 }}>
                       {g==='male'?'♂ Male':'♀ Female'}
                     </button>
                   ))}
@@ -668,11 +668,11 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
 
             <div>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:5 }}>
-                <label htmlFor="rb-dist" style={{ fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, textTransform:'uppercase', letterSpacing:.8 }}>Distance ({isMetric ? 'metres' : 'yards'})</label>
+                <label htmlFor="rb-dist" style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT }}>Distance ({isMetric ? 'metres' : 'yards'})</label>
                 <div role="group" aria-label="Distance unit" style={{ display:'flex', border:`1px solid ${BDR}` }}>
                   {[['yds','yds'],['m','m']].map(([v,l]) => (
                     <button key={v} type="button" aria-pressed={(isMetric ? 'm' : 'yds') === v} onClick={()=>setUnit && setUnit(v)}
-                      style={{ background:(isMetric ? 'm' : 'yds') === v ? ORG : 'transparent', border:'none', color:(isMetric ? 'm' : 'yds') === v ? '#111' : MUT, fontFamily:SANS, fontWeight:700, fontSize:11, padding:'4px 10px', cursor:'pointer' }}>
+                      style={{ background: (isMetric ? 'm' : 'yds') === v ? ORG : 'transparent', border: 'none', color: (isMetric ? 'm' : 'yds') === v ? '#111' : MUT, fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '4px 10px', cursor: 'pointer', borderRadius: 8 }}>
                       {l}
                     </button>
                   ))}
@@ -684,13 +684,13 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                 min={isMetric ? Math.round(MIN_YDS * M_PER_YD) : MIN_YDS}
                 max={isMetric ? Math.round(MAX_YDS * M_PER_YD) : MAX_YDS}
                 required
-                style={{ width:'100%', background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', color:TXT, fontFamily:SANS, fontSize:16, outline:'none', boxSizing:'border-box' }}/>
+                style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 14px', color: TXT, fontFamily: SANS, fontSize: 16, outline: 'none', boxSizing: 'border-box', borderRadius: 8 }}/>
             </div>
             {isSimulator && hcpField}
             {!isSimulator && (
             <div>
-              <label style={{ display:'block', fontFamily:SANS, fontSize:11, fontWeight:600, color:MUT, marginBottom:5, textTransform:'uppercase', letterSpacing:.8 }}>Date of Drive</label>
-              <div style={{ background:BG3, border:`1px solid ${BDR}`, padding:'10px 14px', fontFamily:SANS, fontSize:14, color:DIM }}>
+              <label style={{ display: 'block', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 5 }}>Date of Drive</label>
+              <div style={{ background: BG3, border: `1px solid ${BDR}`, padding: '10px 14px', fontFamily: SANS, fontSize: 14, color: DIM, borderRadius: 8 }}>
                 Today ({new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })})
               </div>
             </div>
@@ -703,7 +703,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
           </div>
 
           {form.dist&&Number(form.dist)>0&&(
-            <div style={{ background:'rgba(255,0,144,0.07)', border:'1px solid rgba(255,0,144,0.2)', padding:'9px 14px', marginBottom:14, fontFamily:SANS, fontSize:12, fontWeight:600, color:ORG }}>
+            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '9px 14px', marginBottom: 14, fontFamily: SANS, fontSize: 12, fontWeight: 600, color: ORG, borderRadius: 16 }}>
               {tier(Number(form.dist))} — {cvt(Number(form.dist))} {unitLbl}
             </div>
           )}
@@ -716,7 +716,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
           />
 
           {/* Consent */}
-          <div style={{ background:'rgba(255,0,144,0.04)', border:'1px solid rgba(255,0,144,0.2)', padding:'16px', marginBottom:16 }}>
+          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '16px', marginBottom: 16, borderRadius: 16 }}>
             <label style={{ display:'flex', alignItems:'flex-start', gap:12, cursor:'pointer' }}>
               <input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} style={{ width:18, height:18, accentColor:ORG, cursor:'pointer', flexShrink:0, marginTop:2 }}/>
               <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6 }}>
@@ -735,7 +735,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
           </div>
 
           {formError && (
-            <div style={{ background:'rgba(248,113,113,0.08)', border:'1px solid rgba(248,113,113,0.4)', padding:'10px 14px', marginBottom:14, fontFamily:SANS, fontSize:12, color:'#f87171', lineHeight:1.5 }}>
+            <div style={{ background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.4)', padding: '10px 14px', marginBottom: 14, fontFamily: SANS, fontSize: 12, color: '#f87171', lineHeight: 1.5, borderRadius: 16 }}>
               {formError}
             </div>
           )}
@@ -745,7 +745,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             onClick={handleSubmit}
             style={{ opacity:(consent && !submissionBlocked && !submitting)?1:0.5, pointerEvents: submitting ? 'none' : undefined }}
           >
-            {submitting ? 'Submitting…' : 'Submit to World Registry →'}
+            {submitting ? 'Submitting…' : 'Submit to World Registry'}
           </Btn>
         </Card>
       </div>
@@ -753,8 +753,8 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
       {/* Handicap confirmation — shown when the handicap differs from the player's last drive */}
       {hcpConfirm && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:700, display:'flex', alignItems:'center', justifyContent:'center', padding:20, backdropFilter:'blur(4px)' }}>
-          <div style={{ background:BG3, border:`1px solid ${BDR}`, width:'100%', maxWidth:420, padding:28, textAlign:'center' }}>
-            <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:.5, marginBottom:12 }}>Confirm your handicap</div>
+          <div style={{ background: BG3, border: `1px solid ${BDR}`, width: '100%', maxWidth: 420, padding: 28, textAlign: 'center', borderRadius: 8 }}>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 12, fontWeight: 700, letterSpacing: -0.2 }}>Confirm your handicap</div>
             <p style={{ fontFamily:SANS, fontSize:14, color:MUT, lineHeight:1.6, margin:'0 0 8px' }}>
               Your handicap has changed from <strong style={{ color:TXT }}>{hcpConfirm.from}</strong> to <strong style={{ color:TXT }}>{hcpConfirm.to}</strong>.
             </p>
@@ -772,8 +772,8 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
       {/* Rank reveal — shown immediately after a successful submission */}
       {rankResult && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:700, display:'flex', alignItems:'center', justifyContent:'center', padding:20, backdropFilter:'blur(4px)' }}>
-          <div style={{ background:BG3, border:`1px solid ${BDR}`, width:'100%', maxWidth:440, padding:30, textAlign:'center' }}>
-            <div style={{ fontFamily:DISP, fontSize:24, color:TXT, letterSpacing:.5, marginBottom:10 }}>
+          <div style={{ background: BG3, border: `1px solid ${BDR}`, width: '100%', maxWidth: 440, padding: 30, textAlign: 'center', borderRadius: 8 }}>
+            <div style={{ fontFamily: SANS, fontSize: 24, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.5 }}>
               🔥 You're Live!
             </div>
             <div style={{ fontFamily:SANS, fontSize:13, color:MUT, lineHeight:1.7, marginBottom:8 }}>
@@ -781,10 +781,10 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             </div>
             {rankResult.rank > 0 && (
               <>
-                <div style={{ fontFamily:DISP, fontSize:42, color:ORG, letterSpacing:1, margin:'14px 0 6px' }}>
+                <div style={{ fontFamily: SANS, fontSize: 42, color: ORG, margin: '14px 0 6px', fontWeight: 800, letterSpacing: -1.5 }}>
                   #{rankResult.rank}
                 </div>
-                <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:16, textTransform:'uppercase', letterSpacing:.6 }}>
+                <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 16 }}>
                   of {rankResult.total} in {rankResult.view.label} Longest Drive
                 </div>
               </>
@@ -824,7 +824,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                       type="button"
                       onClick={submitVideo}
                       disabled={videoState === 'saving' || !videoUrl.trim()}
-                      style={{ width:'100%', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontSize:12, fontWeight:700, letterSpacing:.5, textTransform:'uppercase', padding:'10px 12px', cursor:(videoState === 'saving' || !videoUrl.trim()) ? 'default' : 'pointer', opacity:(videoState === 'saving' || !videoUrl.trim()) ? .5 : 1 }}
+                      style={{ width: '100%', background: 'transparent', border: '1px solid rgba(255,255,255,0.14)', color: ORG, fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '10px 12px', cursor: (videoState === 'saving' || !videoUrl.trim()) ? 'default' : 'pointer', opacity: (videoState === 'saving' || !videoUrl.trim()) ? .5 : 1, borderRadius: 999 }}
                     >
                       {videoState === 'saving' ? 'Saving…' : 'Save video link'}
                     </button>
@@ -855,7 +855,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                       }
                     }}
                   >
-                    {needsProfilePrompt ? 'Continue →' : 'See it now →'}
+                    {needsProfilePrompt ? 'Continue' : 'See it now'}
                   </Btn>
                 </>
               );
@@ -867,8 +867,8 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
       {/* Post-submission profile consent prompt — framed as a reward, not a gate */}
       {showProfilePrompt && (
         <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:700, display:'flex', alignItems:'center', justifyContent:'center', padding:20, backdropFilter:'blur(4px)' }}>
-          <div style={{ background:BG3, border:`1px solid ${BDR}`, width:'100%', maxWidth:440, padding:30 }}>
-            <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:.5, marginBottom:10 }}>
+          <div style={{ background: BG3, border: `1px solid ${BDR}`, width: '100%', maxWidth: 440, padding: 30, borderRadius: 8 }}>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.2 }}>
               🎉 Nice drive!
             </div>
             <div style={{ fontFamily:SANS, fontSize:13, color:MUT, lineHeight:1.7, marginBottom:20 }}>
@@ -881,7 +881,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                 Not Now
               </Btn>
               <Btn full onClick={async () => { await updateProfileConsent(loggedOrg.id, true); setShowProfilePrompt(false); if (pendingDest) { router.push(pendingDest.path); setPendingDest(null); } }}>
-                Yes, Create It →
+                Yes, Create It
               </Btn>
             </div>
           </div>

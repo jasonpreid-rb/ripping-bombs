@@ -42,7 +42,7 @@ export default function ForVenues() {
             <div className="hero-bg-fade" />
           </div>
           <div className="hero-content">
-            <div className="eyebrow">FOR VENUES</div>
+            <div className="eyebrow">For venues</div>
             <h1>
               A leaderboard your players<br />can't stop watching
             </h1>
@@ -78,7 +78,7 @@ export default function ForVenues() {
 
         <section className="events">
           <div className="events-head">
-            <div className="eyebrow">KNOCKOUT COMPETITIONS</div>
+            <div className="eyebrow">Knockout competitions</div>
             <h2>Fill your quiet bay hours with a real event.</h2>
             <p>
               Run a head-to-head longest drive knockout at your venue. You set it up in minutes,
@@ -120,7 +120,7 @@ export default function ForVenues() {
                     <div className="mk-match"><div className="mk-r win"><span>Priya Nair</span><b>311</b></div><div className="mk-r"><span>Chloe Martin</span><b>299</b></div></div>
                   </div>
                 </div>
-                <div className="mk-champ"><span>🏆 Champion: <b>Priya Nair</b></span></div>
+                <div className="mk-champ"><span>Champion: <b>Priya Nair</b></span></div>
               </div>
               <div className="ev-cap">
                 <div className="ev-num">02</div>
@@ -152,7 +152,7 @@ export default function ForVenues() {
           </div>
 
           <div className="soon">
-            <span className="soon-tag">COMING SOON</span>
+            <span className="soon-tag">Coming soon</span>
             <div className="soon-text">
               <b>Closest to the pin competitions</b>
               <span>Another way to get players competing in your bays, on its way to Ripping Bombs.</span>
@@ -195,7 +195,7 @@ export default function ForVenues() {
               <div className="proof-body">
                 Create a branded competition to fill your quiet bay hours.{' '}
                 <Link href="/knockout-setup-guide" className="proof-link">
-                  See how it works →
+                  See how it works
                 </Link>
               </div>
             </div>
@@ -204,7 +204,7 @@ export default function ForVenues() {
 
         <section className="perks">
           <div className="perks-head">
-            <div className="eyebrow">WHAT YOUR VENUE GETS</div>
+            <div className="eyebrow">What your venue gets</div>
             <h2>Everything you need to put your bays on the board.</h2>
           </div>
           <div className="perks-card">
@@ -284,19 +284,19 @@ export default function ForVenues() {
           margin: 0 auto;
         }
         .eyebrow {
-          font-size: 12px;
-          letter-spacing: 3px;
-          font-weight: 700;
-          color: ${ORG || '#ff0090'};
+          font-size: 13px;
+          font-weight: 600;
+          color: ${MUT || '#8a8a96'};
           margin-bottom: 16px;
         }
         h1 {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 52px;
           line-height: 1.05;
-          letter-spacing: 0.5px;
           margin: 0 0 20px;
           text-shadow: 0 2px 24px rgba(0,0,0,0.55);
+          font-weight: 800;
+          letter-spacing: -1.5px;
         }
         .sub {
           font-size: 16px;
@@ -385,10 +385,12 @@ export default function ForVenues() {
           padding: 24px;
         }
         .proof-num {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 22px;
           color: ${ORG || '#ff0090'};
           margin-bottom: 10px;
+          font-weight: 700;
+          letter-spacing: -0.3px;
         }
         .proof-title {
           font-weight: 700;
@@ -417,10 +419,11 @@ export default function ForVenues() {
           margin: 0 auto 36px;
         }
         .events-head h2 {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 32px;
-          letter-spacing: 0.5px;
           margin: 0 0 12px;
+          font-weight: 700;
+          letter-spacing: -0.3px;
         }
         .events-head p {
           font-size: 15px;
@@ -452,10 +455,12 @@ export default function ForVenues() {
         }
         .ev-cap { padding: 20px 22px 24px; }
         .ev-num {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 22px;
           color: ${ORG || '#ff0090'};
           margin-bottom: 8px;
+          font-weight: 700;
+          letter-spacing: -0.3px;
         }
         .ev-title { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
         .ev-body {
@@ -542,7 +547,6 @@ export default function ForVenues() {
           font-weight: 700;
           padding: 1px 5px;
           margin-left: 6px;
-          letter-spacing: 0.5px;
         }
         .mk-toast {
           margin-top: 10px;
@@ -574,9 +578,9 @@ export default function ForVenues() {
           max-width: 640px;
           margin: 0 auto 32px;
           padding: 14px 18px;
-          border: 1px dashed ${ORG || '#ff0090'};
+          border: 1px dashed rgba(255,255,255,0.2);
           border-radius: 10px;
-          background: rgba(255,0,144,0.06);
+          background: rgba(255,255,255,0.03);
         }
         .soon-tag {
           flex: none;
@@ -584,7 +588,6 @@ export default function ForVenues() {
           color: #08080c;
           font-size: 10px;
           font-weight: 800;
-          letter-spacing: 1.5px;
           padding: 4px 8px;
         }
         .soon-text { display: flex; flex-direction: column; gap: 2px; }
@@ -604,13 +607,14 @@ export default function ForVenues() {
           margin-bottom: 36px;
         }
         .perks-head h2 {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 32px;
-          letter-spacing: 0.5px;
           margin: 0;
+          font-weight: 700;
+          letter-spacing: -0.3px;
         }
         .perks-card {
-          background: linear-gradient(160deg, ${BG3 || '#121218'}, rgba(255,0,144,0.06));
+          background: ${BG3 || '#121218'};
           border: 1px solid ${ORG || '#ff0090'};
           border-radius: 12px;
           padding: 28px 26px;
@@ -644,10 +648,11 @@ export default function ForVenues() {
           text-align: center;
         }
         .cta-block h2 {
-          font-family: ${DISP || "'Bebas Neue', sans-serif"};
+          font-family: ${SANS || "'Inter', sans-serif"};
           font-size: 30px;
-          letter-spacing: 0.5px;
           margin: 0 0 10px;
+          font-weight: 700;
+          letter-spacing: -0.3px;
         }
         .cta-block p {
           color: ${MUT || '#8a8a96'};
@@ -661,11 +666,10 @@ export default function ForVenues() {
           flex-wrap: wrap;
         }
         .btn {
-          border-radius: 0;
+          border-radius: 8px;
           padding: 14px 28px;
           font-size: 14px;
           font-weight: 700;
-          letter-spacing: 0.5px;
           cursor: pointer;
           text-decoration: none;
           display: inline-block;

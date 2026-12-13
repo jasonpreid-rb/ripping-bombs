@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { COUNTRIES, ORG, MUT, TXT, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
+import { COUNTRIES, ORG, MUT, TXT, BG3, BDR, DIM, SANS } from '../lib/constants';
 import { Card, Field, Btn } from '../components/UI';
 import GoogleLoginButton from '../components/GoogleLoginButton';
 
@@ -102,8 +102,8 @@ function shrinkImage(file, max = 512) {
   });
 }
 
-const labelStyle = { display: 'block', fontFamily: SANS, fontSize: 11, fontWeight: 600, color: MUT, marginBottom: 5, textTransform: 'uppercase', letterSpacing: .8 };
-const sectionStyle = { fontFamily: SANS, fontSize: 11, fontWeight: 700, color: ORG, textTransform: 'uppercase', letterSpacing: 1, marginTop: 6, marginBottom: 14, paddingTop: 18, borderTop: `1px solid ${BDR}` };
+const labelStyle = { display: 'block', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 5 };
+const sectionStyle = { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginTop: 6, marginBottom: 14, paddingTop: 18, borderTop: `1px solid ${BDR}` };
 const helperStyle = { fontFamily: SANS, fontSize: 11, color: DIM, marginTop: -8, marginBottom: 14, lineHeight: 1.5 };
 
 // Defined at module level (not inside the page component) so React keeps the
@@ -120,7 +120,7 @@ function CountrySelect({ value, onChange }) {
           autoComplete="country"
           value={value}
           onChange={e => onChange(e.target.value)}
-          style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: value ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box' }}
+          style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: value ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box', borderRadius: 8 }}
         >
           <option value="">Select country...</option>
           {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
@@ -135,12 +135,12 @@ function TierPreview() {
   const t = VENUE_TIER;
   const colStyle = { flex: '1 1 220px', minWidth: 0 };
   const headStyle = { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 };
-  const tierLabelStyle = { fontFamily: SANS, fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: .6 };
+  const tierLabelStyle = { fontFamily: SANS, fontSize: 13, fontWeight: 600 };
   const itemStyle = { display: 'flex', gap: 7, fontFamily: SANS, fontSize: 11.5, color: MUT, lineHeight: 1.5, marginBottom: 5 };
-  const badgeStyle = { background: 'rgba(255,0,144,0.15)', color: ORG, border: `1px solid ${ORG}`, borderRadius: 20, padding: '1px 7px', fontSize: 9, fontWeight: 700, letterSpacing: .3, whiteSpace: 'nowrap' };
+  const badgeStyle = { background: 'rgba(255,0,144,0.15)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '1px 7px', fontSize: 9, fontWeight: 700, letterSpacing: .3, whiteSpace: 'nowrap' };
 
   return (
-    <div style={{ border: `1px solid ${BDR}`, background: BG3, padding: '16px 16px 14px', marginBottom: 14 }}>
+    <div style={{ border: `1px solid ${BDR}`, background: BG3, padding: '16px 16px 14px', marginBottom: 14, borderRadius: 8 }}>
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
         <div style={colStyle}>
           <div style={headStyle}>
@@ -166,7 +166,7 @@ function TierPreview() {
           ))}
           <div style={{ fontFamily: SANS, fontSize: 11, marginBottom: 5 }}>
             <Link href="/golf-longest-drive-competition" style={{ color: ORG, textDecoration: 'underline' }}>
-              See how venues run these events →
+              See how venues run these events
             </Link>
           </div>
           <div style={{ fontFamily: SANS, fontSize: 11, color: TXT, marginTop: 4 }}>
@@ -348,8 +348,8 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
 
   // ── Landing: the one and only question ──────────────────────────────────────
   if (!showForm) {
-    const optStyle = { flex: '1 1 230px', minWidth: 0, textAlign: 'left', background: BG3, border: `1px solid ${BDR}`, padding: '20px 18px', cursor: 'pointer', fontFamily: SANS, color: TXT };
-    const optTitle = { fontFamily: DISP, fontSize: 22, letterSpacing: .5, color: TXT, marginBottom: 6 };
+    const optStyle = { flex: '1 1 230px', minWidth: 0, textAlign: 'left', background: BG3, border: `1px solid ${BDR}`, padding: '20px 18px', cursor: 'pointer', fontFamily: SANS, color: TXT, borderRadius: 8 };
+    const optTitle = { fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 6, fontWeight: 700, letterSpacing: -0.2 };
     const optBody = { fontSize: 12.5, color: MUT, lineHeight: 1.55, marginBottom: 14 };
     const optGo = { fontSize: 12, fontWeight: 700, color: ORG, letterSpacing: .3 };
     // The leaderboard option is the one we want people to pick, so it gets the accent border.
@@ -360,10 +360,10 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
           <title>Register | Ripping Bombs</title>
           <meta name="robots" content="noindex, follow" />
         </Head>
-        <div style={{ maxWidth: 540, margin: '0 auto', padding: '40px 18px 80px' }}>
+        <div style={{ maxWidth: 540, margin: '0 auto', padding: '40px 24px 96px' }}>
           {router.isReady && (
             <>
-              <div style={{ fontFamily: DISP, fontSize: 30, color: TXT, letterSpacing: .5, marginBottom: 8, textAlign: 'center' }}>
+              <div style={{ fontFamily: SANS, fontSize: 30, color: TXT, marginBottom: 8, textAlign: 'center', fontWeight: 700, letterSpacing: -0.5 }}>
                 What would you like to do?
               </div>
               <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, lineHeight: 1.5, marginBottom: 22, textAlign: 'center' }}>
@@ -373,12 +373,12 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                 <button type="button" onClick={() => pickType('club')} style={optStyleFeatured}>
                   <div style={optTitle}>Run a leaderboard</div>
                   <div style={optBody}>For venues, clubs and ranges — and just as much for friends, family, work colleagues or an event committee. Set one up in a minute and get everyone playing.</div>
-                  <div style={optGo}>Start my leaderboard →</div>
+                  <div style={optGo}>Start my leaderboard</div>
                 </button>
                 <button type="button" onClick={() => pickType('simulator')} style={optStyle}>
                   <div style={optTitle}>Play &amp; compete</div>
                   <div style={optBody}>For individual golfers. Submit your longest drives and see where you rank.</div>
-                  <div style={optGo}>Create a player account →</div>
+                  <div style={optGo}>Create a player account</div>
                 </button>
               </div>
               <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginTop: 20, textAlign: 'center' }}>
@@ -408,22 +408,22 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
         <meta key="twitter:image" name="twitter:image" content="https://www.rippingbombs.com/og-default.png" />
       </Head>
 
-      <div style={{ maxWidth: 540, margin: '0 auto', padding: '28px 18px 80px' }}>
+      <div style={{ maxWidth: 540, margin: '0 auto', padding: '40px 24px 96px' }}>
 
         {/* Shows which kind of account this is, with a way back to the chooser.
             Hidden for the player hand-offs (rank widget / GPS tracker). */}
         {!playerFlow && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${BDR}`, background: BG3, padding: '10px 14px', marginBottom: 22, fontFamily: SANS, fontSize: 12.5 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${BDR}`, background: BG3, padding: '10px 14px', marginBottom: 22, fontFamily: SANS, fontSize: 12.5, borderRadius: 8 }}>
             <span style={{ color: MUT }}>
               Signing up to <strong style={{ color: TXT }}>{isSimulator ? 'play & compete' : 'run a leaderboard'}</strong>
             </span>
-            <button type="button" onClick={changeType} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: ORG, textDecoration: 'underline' }}>
+            <button type="button" onClick={changeType} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: SANS, fontSize: 12.5, fontWeight: 700, color: ORG, textDecoration: 'underline', borderRadius: 8 }}>
               Change
             </button>
           </div>
         )}
 
-        <div style={{ fontFamily: DISP, fontSize: 28, color: TXT, letterSpacing: .5, marginBottom: 6 }}>
+        <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 6, fontWeight: 700, letterSpacing: -0.5 }}>
           {isSimulator ? 'Create your free account' : 'Start your own leaderboard'}
         </div>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 6, lineHeight: 1.5 }}>
@@ -521,7 +521,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                 <button
                   type="button"
                   onClick={() => setShowPw(s => !s)}
-                  style={{ background: 'none', border: 'none', color: DIM, fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: .3, cursor: 'pointer', padding: 0 }}
+                  style={{ background: 'none', border: 'none', color: DIM, fontFamily: SANS, fontSize: 11, fontWeight: 600, cursor: 'pointer', padding: 0, borderRadius: 8 }}
                 >
                   {showPw ? 'Hide' : 'Show'}
                 </button>
@@ -539,7 +539,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                   <div style={{ display: 'flex', gap: 8 }}>
                     {['male', 'female'].map(g => (
                       <button key={g} type="button" onClick={() => set('gender', g)}
-                        style={{ flex: 1, padding: '10px', background: reg.gender === g ? 'transparent' : BG3, border: `1px solid ${reg.gender === g ? ORG : BDR}`, color: reg.gender === g ? ORG : MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, cursor: 'pointer', textTransform: 'capitalize', letterSpacing: .5 }}>
+                        style={{ flex: 1, padding: '10px', background: reg.gender === g ? 'transparent' : BG3, border: `1px solid ${reg.gender === g ? ORG : BDR}`, color: reg.gender === g ? ORG : MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, cursor: 'pointer', textTransform: 'capitalize', borderRadius: 8 }}>
                         {g === 'male' ? '♂ Male' : '♀ Female'}
                       </button>
                     ))}
@@ -584,7 +584,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                         <select
                           value={reg.simulator}
                           onChange={e => set('simulator', e.target.value)}
-                          style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: reg.simulator ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box' }}
+                          style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '10px 36px 10px 14px', color: reg.simulator ? TXT : DIM, fontFamily: SANS, fontSize: 14, outline: 'none', appearance: 'none', boxSizing: 'border-box', borderRadius: 8 }}
                         >
                           <option value="">Select simulator...</option>
                           {SIMULATORS.map(s => <option key={s} value={s}>{s}</option>)}
@@ -663,7 +663,7 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                     />
                     <div style={{ marginBottom: 14 }}>
                       <label style={labelStyle}>Logo</label>
-                      <div style={{ border: '1px dashed rgba(255,0,144,0.3)', padding: 16, background: 'rgba(255,0,144,0.03)', textAlign: 'center' }}>
+                      <div style={{ border: '1px dashed rgba(255,255,255,0.14)', padding: 16, background: 'rgba(255,255,255,0.03)', textAlign: 'center', borderRadius: 16 }}>
                         {reg.logo
                           ? <><img src={reg.logo} alt="" style={{ maxHeight: 80, maxWidth: '100%', marginBottom: 6, objectFit: 'contain' }}/><div style={{ fontFamily: SANS, fontSize: 11, color: ORG }}>Logo added</div></>
                           : <div style={{ color: DIM, fontFamily: SANS, fontSize: 12 }}>No logo selected</div>
@@ -697,14 +697,14 @@ export default function RegisterPage({ reg, setReg, doRegister }) {
                 {error.code === 'email_exists' && (
                   <>
                     {' '}
-                    <Link href={loginHref} style={{ color: ORG, textDecoration: 'underline', fontWeight: 700 }}>Log in instead →</Link>
+                    <Link href={loginHref} style={{ color: ORG, textDecoration: 'underline', fontWeight: 700 }}>Log in instead</Link>
                   </>
                 )}
               </div>
             )}
 
             <Btn full onClick={handleSubmit} disabled={submitting}>
-              {submitting ? 'Creating account…' : (isSimulator ? 'Create Account →' : 'Create My Leaderboard →')}
+              {submitting ? 'Creating account…' : (isSimulator ? 'Create Account' : 'Create My Leaderboard')}
             </Btn>
             {/* Guarantees Enter-to-submit even if Btn doesn't render a real submit button */}
             <button type="submit" tabIndex={-1} aria-hidden style={{ display: 'none' }} />
