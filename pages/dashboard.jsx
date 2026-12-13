@@ -465,46 +465,67 @@ function VsAverageBar({ myBest, globalAvg, label }) {
 }
 
 // Standalone hero strip for global rank — sits between header and stat cards
+// Rank strips: side-by-side columns on desktop; on phones each rank becomes a
+// compact row (label + context on the left, big number on the right) so nothing
+// is squeezed into narrow columns or indented behind a divider.
+const RANK_CSS = `
+@media (max-width: 640px) {
+  .rb-rank-strip { flex-direction: column !important; flex-wrap: nowrap !important; padding: 4px 16px !important; row-gap: 0 !important; }
+  .rb-rank-col { flex: none !important; width: 100%; min-width: 0 !important; padding: 16px 0 !important; border-left: none !important; border-top: 1px solid rgba(255,255,255,0.08) !important; display: grid !important; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "label num" "meta num" "extra extra"; column-gap: 12px; row-gap: 6px; align-items: center; }
+  .rb-rank-col:first-child { border-top: none !important; }
+  .rb-rank-label { grid-area: label; }
+  .rb-rank-num { grid-area: num; justify-self: end; font-size: 1.9rem !important; }
+  .rb-rank-meta { grid-area: meta; }
+  .rb-rank-extra { grid-area: extra; flex-direction: row !important; flex-wrap: wrap; align-items: center; gap: 8px 12px !important; }
+  .rb-rank-muted { grid-column: 1 / -1; font-size: 0.85rem !important; }
+}
+`;
+function RankStyles() { return <style>{RANK_CSS}</style>; }
+
 function RankColumn({ label, rank, total, percentile, chip, sub, muted, first }) {
   return (
-    <div style={{
+    <div className="rb-rank-col" style={{
       flex: '1 1 200px',
       minWidth: 170,
       display: 'flex',
       flexDirection: 'column',
       gap: 8,
       paddingLeft: first ? 0 : '1.5rem',
-      borderLeft: first ? 'none' : '1px solid rgba(255,0,144,0.2)',
+      borderLeft: first ? 'none' : '1px solid rgba(255,255,255,0.1)',
     }}>
-      <span style={{ fontSize: '0.72rem', color: MUT, fontWeight: 600 }}>
+      <span className="rb-rank-label" style={{ fontSize: '0.78rem', color: MUT, fontWeight: 600 }}>
         {label}
       </span>
       {rank ? (
         <>
-          <span style={{ fontSize: '2rem', fontWeight: 900, color: ORG, letterSpacing: '-0.03em', lineHeight: 1 }}>
+          <span className="rb-rank-num" style={{ fontSize: '2rem', fontWeight: 900, color: ORG, letterSpacing: '-0.03em', lineHeight: 1 }}>
             #{rank}
           </span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <div className="rb-rank-meta" style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {percentile != null && (
-              <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '3px 10px', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.02em' }}>
+              <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '3px 10px', fontSize: '0.75rem', fontWeight: 700 }}>
                 Top {percentile}%
               </span>
             )}
             {total != null && (
-              <span style={{ fontSize: '0.74rem', color: MUT }}>
+              <span style={{ fontSize: '0.78rem', color: MUT }}>
                 of {total.toLocaleString()}
               </span>
             )}
           </div>
-          {chip}
-          {sub && (
-            <span style={{ fontSize: '0.72rem', color: MUT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sub}>
-              {sub}
-            </span>
+          {(chip || sub) && (
+            <div className="rb-rank-extra" style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
+              {chip}
+              {sub && (
+                <span style={{ fontSize: '0.78rem', color: MUT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={sub}>
+                  {sub}
+                </span>
+              )}
+            </div>
           )}
         </>
       ) : (
-        <span style={{ fontSize: '0.82rem', color: DIM, fontStyle: 'italic', lineHeight: 1.4 }}>
+        <span className="rb-rank-muted" style={{ fontSize: '0.82rem', color: DIM, fontStyle: 'italic', lineHeight: 1.4 }}>
           {muted || 'Not ranked yet'}
         </span>
       )}
@@ -515,10 +536,12 @@ function RankColumn({ label, rank, total, percentile, chip, sub, muted, first })
 function RankStrip({ rank, totalClubs, percentile, category, countryRank, countryTotal, countryPercentile, countryCode, myVenueRank, myVenueTotal, myVenuePercentile, myVenueName }) {
   if (!rank) return null;
   return (
-    <div style={{background:'#242424',border:'1px solid rgba(255,255,255,0.14)',borderRadius:12,padding:'1.25rem 1.5rem',display:'flex',flexWrap:'wrap',rowGap:'1.25rem'}}>
+    <>
+    <RankStyles />
+    <div className="rb-rank-strip" style={{background:'#242424',border:'1px solid rgba(255,255,255,0.14)',borderRadius:12,padding:'1.25rem 1.5rem',display:'flex',flexWrap:'wrap',rowGap:'1.25rem'}}>
       <RankColumn
         first
-        label="Global Rank"
+        label="Global rank"
         rank={rank}
         total={totalClubs}
         percentile={percentile}
@@ -529,7 +552,7 @@ function RankStrip({ rank, totalClubs, percentile, category, countryRank, countr
         )}
       />
       <RankColumn
-        label="Country Rank"
+        label="Country rank"
         rank={countryRank}
         total={countryTotal}
         percentile={countryPercentile}
@@ -542,7 +565,7 @@ function RankStrip({ rank, totalClubs, percentile, category, countryRank, countr
         muted="Add a country to your profile to see this"
       />
       <RankColumn
-        label="Venue Rank"
+        label="Venue rank"
         rank={myVenueRank}
         total={myVenueTotal}
         percentile={myVenuePercentile}
@@ -550,6 +573,7 @@ function RankStrip({ rank, totalClubs, percentile, category, countryRank, countr
         muted="Submit a drive with a venue selected to see this"
       />
     </div>
+    </>
   );
 }
 
@@ -561,7 +585,9 @@ function RankStrip({ rank, totalClubs, percentile, category, countryRank, countr
 function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, hcpGroupRank, hcpGroupTotal, hcpGroupLabel }) {
   if (!show) return null;
   return (
-    <div style={{
+    <>
+    <RankStyles />
+    <div className="rb-rank-strip" style={{
       background: BG2,
       border: `1px solid ${BDR}`,
       borderRadius: 12,
@@ -572,7 +598,7 @@ function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, 
     }}>
       <RankColumn
         first
-        label="Age Group Rank"
+        label="Age group rank"
         rank={ageGroupRank}
         total={ageGroupTotal}
         percentile={ageGroupRank && ageGroupTotal ? Math.round((ageGroupRank / ageGroupTotal) * 100) : null}
@@ -584,7 +610,7 @@ function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, 
         muted="Add your age to your profile to see this"
       />
       <RankColumn
-        label="Handicap Group Rank"
+        label="Handicap group rank"
         rank={hcpGroupRank}
         total={hcpGroupTotal}
         percentile={hcpGroupRank && hcpGroupTotal ? Math.round((hcpGroupRank / hcpGroupTotal) * 100) : null}
@@ -596,6 +622,7 @@ function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, 
         muted="Submit a drive with your handicap set to see this"
       />
     </div>
+    </>
   );
 }
 
