@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug } from '../../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, nameToSlug } from '../../lib/constants';
 import { BadgePill, countryFlag } from '../../components/UI';
 
 export async function getServerSideProps() {
@@ -49,20 +49,20 @@ export default function ClubsDirectoryPage({ orgs, entries }) {
         <title>Golf Clubs &amp; Events Directory | Ripping Bombs</title>
         <meta name="description" content="Browse all registered golf clubs and events on the Ripping Bombs global longest drive database. Find clubs by country and location." />
       </Head>
-      <div style={{ padding: '28px 18px 80px', maxWidth: 1000, margin: '0 auto' }}>
-        <h1 style={{ fontFamily: DISP, fontSize: 36, color: TXT, letterSpacing: 1, marginBottom: 6, fontWeight: 400 }}>Clubs &amp; Events</h1>
+      <div style={{ padding: '40px 24px 96px', maxWidth: 1000, margin: '0 auto' }}>
+        <h1 style={{ fontFamily: SANS, fontSize: 36, color: TXT, marginBottom: 6, fontWeight: 700, letterSpacing: -0.5 }}>Clubs &amp; Events</h1>
         <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 24 }}>All registered venues on the Ripping Bombs global database.</div>
 
         <input
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Search clubs or locations..."
-          style={{ width: '100%', background: BG2, border: `1px solid ${BDR}`, padding: '11px 16px', fontFamily: SANS, fontSize: 14, color: TXT, outline: 'none', marginBottom: 28, boxSizing: 'border-box' }}
+          style={{ width: '100%', background: BG2, border: `1px solid ${BDR}`, padding: '11px 16px', fontFamily: SANS, fontSize: 14, color: TXT, outline: 'none', marginBottom: 28, boxSizing: 'border-box', borderRadius: 8 }}
         />
 
         {letters.map(letter => (
           <div key={letter} style={{ marginBottom: 28 }}>
-            <div style={{ fontFamily: DISP, fontSize: 22, color: ORG, letterSpacing: 1, marginBottom: 10, borderBottom: `2px solid rgba(255,0,144,0.15)`, paddingBottom: 6 }}>{letter}</div>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: ORG, marginBottom: 10, borderBottom: `2px solid rgba(255,255,255,0.14)`, paddingBottom: 6, fontWeight: 700, letterSpacing: -0.2 }}>{letter}</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {grouped[letter].map(org => {
                 const clubEntries = entries.filter(e => e.orgId === org.id);
@@ -71,8 +71,8 @@ export default function ClubsDirectoryPage({ orgs, entries }) {
                   <Link
                     key={org.id}
                     href={`/clubs/${org.customSlug || nameToSlug(org.courseName)}`}
-                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 18px', background: BG2, border: `1px solid ${BDR}`, cursor: 'pointer', transition: 'all .15s', gap: 12, flexWrap: 'wrap', textDecoration: 'none' }}
-                    onMouseEnter={e => e.currentTarget.style.borderColor = ORG}
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 18px', background: BG2, border: `1px solid ${BDR}`, cursor: 'pointer', transition: 'all .15s', gap: 12, flexWrap: 'wrap', textDecoration: 'none', borderRadius: 16 }}
+                    onMouseEnter={e => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'}
                     onMouseLeave={e => e.currentTarget.style.borderColor = BDR}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -84,7 +84,7 @@ export default function ClubsDirectoryPage({ orgs, entries }) {
                       {org.is_founding_member && <span style={{ fontFamily: SANS, fontSize: 11, color: ORG }}>✦ Founding</span>}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                      {best && <span style={{ fontFamily: DISP, fontSize: 18, color: ORG }}>{best} <span style={{ fontFamily: SANS, fontSize: 11, color: DIM }}>yds best</span></span>}
+                      {best && <span style={{ fontFamily: SANS, fontSize: 18, color: ORG, fontWeight: 700, letterSpacing: -0.2 }}>{best} <span style={{ fontFamily: SANS, fontSize: 11, color: DIM }}>yds best</span></span>}
                       <span style={{ fontFamily: SANS, fontSize: 11, color: MUT }}>{clubEntries.length} drive{clubEntries.length !== 1 ? 's' : ''}</span>
                       <span style={{ color: ORG, fontSize: 14 }}>›</span>
                     </div>
@@ -96,8 +96,8 @@ export default function ClubsDirectoryPage({ orgs, entries }) {
         ))}
 
         {approved.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '64px 24px', border: `1px dashed ${BDR}`, background: BG2 }}>
-            <div style={{ fontFamily: DISP, fontSize: 22, color: ORG, letterSpacing: 1, marginBottom: 10 }}>
+          <div style={{ textAlign: 'center', padding: '64px 24px', border: `1px dashed ${BDR}`, background: BG2, borderRadius: 16 }}>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: ORG, marginBottom: 10, fontWeight: 700, letterSpacing: -0.2 }}>
               {search ? 'No clubs match your search' : 'No clubs registered yet'}
             </div>
             <div style={{ fontFamily: SANS, fontSize: 14, color: MUT, maxWidth: 420, margin: '0 auto 24px', lineHeight: 1.6 }}>
@@ -108,9 +108,9 @@ export default function ClubsDirectoryPage({ orgs, entries }) {
             {!search && (
               <Link
                 href="/for-venues"
-                style={{ display: 'inline-block', fontFamily: SANS, fontWeight: 700, fontSize: 14, color: '#000', background: ORG, padding: '12px 28px', textDecoration: 'none' }}
+                style={{ display: 'inline-block', fontFamily: SANS, fontWeight: 700, fontSize: 14, color: '#000', background: ORG, padding: '12px 28px', textDecoration: 'none', borderRadius: 8 }}
               >
-                Register Your Club
+                Register your club
               </Link>
             )}
           </div>

@@ -1,4 +1,4 @@
-import { ORG } from '../lib/constants';
+import { BG3, TXT } from '../lib/constants';
 
 function getInitials(fullName) {
   if (!fullName) return '?';
@@ -33,8 +33,8 @@ export default function PlayerAvatar({ fullName, avatarUrl, size = 48 }) {
         width: size,
         height: size,
         borderRadius: '50%',
-        background: ORG,
-        color: '#fff',
+        background: BG3,
+        color: TXT,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',

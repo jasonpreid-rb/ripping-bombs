@@ -4,7 +4,7 @@ import { useRouter } from 'next/router';
 import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../../lib/supabaseClient';
 import { isSampleId, db } from '../../lib/data';
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, profileSlugFor } from '../../lib/constants';
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, profileSlugFor } from '../../lib/constants';
 import { fmtDate, tier, nowWeek, weekLabel, prevWeek, nextWeek, sameWeek } from '../../lib/constants';
 import { BadgePill } from '../../components/UI';
 import PlayerAvatar from '../../components/PlayerAvatar';
@@ -177,7 +177,7 @@ export async function getServerSideProps({ params }) {
 // Shown on a drive an admin has flagged while the player is asked for more evidence.
 function EvidenceTag() {
   return (
-    <span title="This drive is not ranked or counted while more evidence is requested" style={{ display: 'inline-block', marginTop: 4, padding: '2px 7px', border: `1px solid ${ORG}`, background: 'rgba(0,0,0,0.6)', color: ORG, fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: .8, textTransform: 'uppercase', whiteSpace: 'nowrap', lineHeight: 1.4 }}>
+    <span title="This drive is not ranked or counted while more evidence is requested" style={{ display: 'inline-block', marginTop: 4, padding: '2px 7px', border: '1px solid rgba(255,255,255,0.14)', background: 'rgba(0,0,0,0.6)', color: MUT, fontFamily: SANS, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', lineHeight: 1.4, borderRadius: 999 }}>
       More evidence required
     </span>
   );
@@ -305,10 +305,10 @@ function ShareBar({ org, best, canonicalUrl, ul }) {
 
   return (
     <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap', alignItems: 'center' }}>
-      <button onClick={handleCopy} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: copied ? ORG : MUT, fontFamily: SANS, fontSize: 11, fontWeight: 600, padding: '7px 14px', cursor: 'pointer', letterSpacing: 0.5 }}>
+      <button onClick={handleCopy} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: copied ? ORG : MUT, fontFamily: SANS, fontSize: 11, fontWeight: 600, padding: '7px 14px', cursor: 'pointer', borderRadius: 8 }}>
         {copied ? '✓ COPIED' : '⎘ COPY LINK'}
       </button>
-      <button onClick={handleImage} disabled={generating} style={{ background: 'linear-gradient(135deg,#FF0090,#ff66c4)', border: 'none', color: '#fff', fontFamily: SANS, fontSize: 11, fontWeight: 700, padding: '7px 14px', cursor: 'pointer', letterSpacing: 0.5, opacity: generating ? 0.7 : 1 }}>
+      <button onClick={handleImage} disabled={generating} style={{ background: 'linear-gradient(135deg,#FF0090,#ff66c4)', border: 'none', color: '#fff', fontFamily: SANS, fontSize: 11, fontWeight: 700, padding: '7px 14px', cursor: 'pointer', opacity: generating ? 0.7 : 1, borderRadius: 8 }}>
         {generating ? 'GENERATING...' : '↗ SHARE IMAGE'}
       </button>
 
@@ -400,7 +400,7 @@ function HeaderPanel({ org, headerUrl, onChange }) {
   const btn = { fontFamily: SANS, fontSize: 12, fontWeight: 700, padding: '9px 16px', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 };
 
   return (
-    <div style={{ marginTop: 16, padding: '14px 16px', background: BG2, border: '1px dashed rgba(255,0,144,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
+    <div style={{ marginTop: 16, padding: '14px 16px', background: BG2, border: '1px dashed rgba(255,255,255,0.14)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', borderRadius: 16 }}>
       <div style={{ minWidth: 220, flex: '1 1 260px' }}>
         <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 3 }}>Page header</div>
         <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, lineHeight: 1.5 }}>
@@ -514,7 +514,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
           <div style={{ display: 'flex', alignItems: onHero ? 'flex-end' : 'flex-start', gap: onHero ? 14 : 12, flexWrap: 'wrap', marginBottom: onHero ? 0 : 8 }}>
             {logoSrc && <img src={logoSrc} alt={org.courseName} style={{ width: onHero ? 64 : 56, height: onHero ? 64 : 56, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: onHero ? '1px solid rgba(255,255,255,0.3)' : `1px solid ${BDR}`, background: onHero ? 'rgba(14,14,14,0.55)' : undefined }} />}
             <div>
-              <h1 style={{ fontFamily: DISP, fontSize: 'clamp(26px,5vw,40px)', color: TXT, letterSpacing: 1, lineHeight: 1.1, margin: '0 0 6px', textShadow: onHero ? '0 2px 12px rgba(0,0,0,0.7)' : 'none' }}>
+              <h1 style={{ fontFamily: SANS, fontSize: 'clamp(26px,5vw,40px)', color: TXT, lineHeight: 1.1, margin: '0 0 6px', textShadow: onHero ? '0 2px 12px rgba(0,0,0,0.7)' : 'none', fontWeight: 700, letterSpacing: -0.5 }}>
                 {org.courseName}
                 {/* Flag sized in em so it tracks the heading's clamp() size: bottom sits on the
                     text baseline, top lines up with the capital letters (0.7em ≈ cap height). */}
@@ -584,16 +584,16 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
       </Head>
 
-      <div style={{ padding: '28px 18px 80px', maxWidth: 1000, margin: '0 auto' }}>
+      <div style={{ padding: '40px 24px 96px', maxWidth: 1000, margin: '0 auto' }}>
 
-        <Link href="/clubs" style={{ fontFamily: SANS, fontSize: 12, color: DIM, textDecoration: 'none', letterSpacing: 1, textTransform: 'uppercase' }}>
+        <Link href="/clubs" style={{ fontFamily: SANS, fontSize: 13, color: DIM, textDecoration: 'none' }}>
           &larr; All Clubs
         </Link>
 
         {isOwner && <HeaderPanel org={org} headerUrl={headerUrl} onChange={setHeaderUrl} />}
 
         {safeHeader && (
-          <div style={{ position: 'relative', marginTop: 16, width: '100%', aspectRatio: '4 / 1', minHeight: 170, maxHeight: 260, background: BG2, border: `1px solid ${BDR}`, overflow: 'hidden' }}>
+          <div style={{ position: 'relative', marginTop: 16, width: '100%', aspectRatio: '4 / 1', minHeight: 170, maxHeight: 260, background: BG2, border: `1px solid ${BDR}`, overflow: 'hidden', borderRadius: 16 }}>
             <img src={safeHeader} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             {/* Multiplied dark gradient: keeps the name readable even on a pale photo */}
             <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.62) 38%, rgba(0,0,0,0.12) 100%)', mixBlendMode: 'multiply' }} />
@@ -611,7 +611,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
                 .rb-social { transition: color .15s, border-color .15s, background .15s; }
                 .rb-social:hover, .rb-social:focus-visible { color: ${ORG} !important; border-color: ${ORG} !important; background: rgba(255,0,144,0.06) !important; outline: none; }
               ` }} />
-              <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 2, color: MUT, textTransform: 'uppercase', marginBottom: 10 }}>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 10 }}>
                 Check out our socials
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -629,11 +629,11 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
             {org.is_founding_member && (
               <span style={{ fontFamily: SANS, fontSize: 12, color: ORG }}>&#10022; Founding Member</span>
             )}
-            <span style={{ fontFamily: SANS, fontSize: 11, color: MUT, background: BG3, border: `1px solid ${BDR}`, padding: '2px 9px' }}>
+            <span style={{ fontFamily: SANS, fontSize: 11, color: MUT, background: BG3, border: `1px solid ${BDR}`, padding: '2px 9px', borderRadius: 8 }}>
               {clubEntries.length} drives &middot; {totalPlayers} players
             </span>
             {simCount > 0 && (
-              <span style={{ fontFamily: SANS, fontSize: 11, color: DIM, background: BG3, border: `1px solid ${BDR}`, padding: '2px 9px' }}>
+              <span style={{ fontFamily: SANS, fontSize: 11, color: DIM, background: BG3, border: `1px solid ${BDR}`, padding: '2px 9px', borderRadius: 8 }}>
                 {officialCount} official &middot; {simCount} simulator
               </span>
             )}
@@ -642,17 +642,17 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
 
         {/* Club record */}
         {best && (
-          <div style={{ background: 'linear-gradient(135deg,rgba(255,0,144,0.1),rgba(255,0,144,0.03))', border: '1px solid rgba(255,0,144,0.2)', padding: '20px 24px', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+          <div style={{ background: '#242424', border: '1px solid rgba(255,255,255,0.14)', padding: '20px 24px', marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <div>
-              <div style={{ fontFamily: SANS, fontSize: 9, fontWeight: 700, letterSpacing: 2, color: ORG, marginBottom: 6, textTransform: 'uppercase' }}>Club Record</div>
-              <div style={{ fontFamily: DISP, fontSize: 26, color: TXT, letterSpacing: .5 }}>{best.player}</div>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 6 }}>Club Record</div>
+              <div style={{ fontFamily: SANS, fontSize: 26, color: TXT, fontWeight: 700, letterSpacing: -0.5 }}>{best.player}</div>
               <div style={{ fontFamily: SANS, fontSize: 11, color: MUT, marginTop: 3 }}>
                 {best.club} &middot; HCP {best.hcp} &middot; {fmtDate(best.date)}
                 {best.is_simulator && <span style={{ marginLeft: 6, color: DIM }}>(simulator)</span>}
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: DISP, fontSize: 48, color: ORG, letterSpacing: 1, lineHeight: 1 }}>{best.dist}</div>
+              <div style={{ fontFamily: SANS, fontSize: 48, color: ORG, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>{best.dist}</div>
               <div style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>{ul}</div>
             </div>
           </div>
@@ -665,19 +665,19 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <button onClick={() => setWeek(prevWeek(week))} disabled={allTime} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: allTime ? DIM : MUT, fontFamily: SANS, fontSize: 14, padding: '8px 13px', cursor: allTime ? 'default' : 'pointer', opacity: allTime ? 0.4 : 1 }}>‹</button>
             <div>
-              <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 2, color: allTime ? DIM : ORG, textTransform: 'uppercase', marginBottom: 3 }}>🏆 Weekly Championship</div>
-              <h2 style={{ fontFamily: DISP, fontSize: 22, color: allTime ? MUT : TXT, letterSpacing: .5, fontWeight: 400 }}>{allTime ? 'All-Time Leaderboard' : weekLabel(week)}</h2>
+              <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: allTime ? DIM : ORG, marginBottom: 3 }}>Weekly Championship</div>
+              <h2 style={{ fontFamily: SANS, fontSize: 22, color: allTime ? MUT : TXT, fontWeight: 700, letterSpacing: -0.2 }}>{allTime ? 'All-Time Leaderboard' : weekLabel(week)}</h2>
             </div>
             <button onClick={() => setWeek(nextWeek(week))} disabled={allTime} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: allTime ? DIM : MUT, fontFamily: SANS, fontSize: 14, padding: '8px 13px', cursor: allTime ? 'default' : 'pointer', opacity: allTime ? 0.4 : 1 }}>›</button>
           </div>
-          <button onClick={() => setAllTime(v => !v)} style={{ background: allTime ? ORG : 'transparent', border: `1px solid ${allTime ? ORG : BDR}`, color: allTime ? '#111' : MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '8px 16px', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-            {allTime ? 'All Time ✓' : 'View All-Time →'}
+          <button onClick={() => setAllTime(v => !v)} style={{ background: allTime ? ORG : 'transparent', border: `1px solid ${allTime ? ORG : BDR}`, color: allTime ? '#111' : MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '8px 16px', cursor: 'pointer', whiteSpace: 'nowrap', borderRadius: 8 }}>
+            {allTime ? 'All Time ✓' : 'View All-Time'}
           </button>
         </div>
 
         {/* Filter bar */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: filtersOpen ? 12 : 20, flexWrap: 'wrap' }}>
-          <button onClick={() => setFiltersOpen(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: filtersOpen ? BG3 : 'transparent', border: `1px solid ${BDR}`, color: TXT, fontFamily: SANS, fontWeight: 600, fontSize: 13, padding: '9px 14px', cursor: 'pointer' }}>
+          <button onClick={() => setFiltersOpen(v => !v)} style={{ display: 'flex', alignItems: 'center', gap: 8, background: filtersOpen ? BG3 : 'transparent', border: `1px solid ${BDR}`, color: TXT, fontFamily: SANS, fontWeight: 600, fontSize: 13, padding: '9px 14px', cursor: 'pointer', borderRadius: 8 }}>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 3, width: 14 }}>
               <span style={{ height: 2, background: TXT }} />
               <span style={{ height: 2, background: TXT }} />
@@ -690,7 +690,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
 
           <div style={{ minWidth: 160 }}>
             <div style={{ position: 'relative' }}>
-              <select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: '100%', background: BG2, border: `1px solid ${BDR}`, padding: '9px 28px 9px 12px', color: TXT, fontFamily: SANS, fontSize: 13, outline: 'none', cursor: 'pointer', appearance: 'none' }}>
+              <select value={sortBy} onChange={e => setSortBy(e.target.value)} style={{ width: '100%', background: BG2, border: `1px solid ${BDR}`, padding: '9px 28px 9px 12px', color: TXT, fontFamily: SANS, fontSize: 13, outline: 'none', cursor: 'pointer', appearance: 'none', borderRadius: 8 }}>
                 {[['dist','Sort: Distance'],['date','Sort: Date'],['hcp','Sort: Handicap'],['age','Sort: Age']].map(([v,l]) => <option key={v} value={v}>{l}</option>)}
               </select>
               <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: DIM, fontSize: 10 }}>▾</span>
@@ -705,7 +705,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
         </div>
 
         {filtersOpen && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, marginBottom: 20, padding: '16px', background: BG2, border: `1px solid ${BDR}` }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(140px,1fr))', gap: 8, marginBottom: 20, padding: '16px', background: BG2, border: `1px solid ${BDR}`, borderRadius: 16 }}>
             {[
               { label: 'Search Player', val: fPlayer, set: setFPlayer, ph: 'Player name' },
               { label: 'Gender', val: fGender, set: setFGender, ph: 'All', opts: [['','All'],['male','♂ Male'],['female','♀ Female']] },
@@ -714,27 +714,27 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
               { label: 'Club Brand', val: fClub, set: setFClub, ph: 'e.g. TaylorMade' },
             ].map(({ label, val, set, ph, opts }) => (
               <div key={label}>
-                <div style={{ fontFamily: SANS, fontSize: 9, fontWeight: 700, color: DIM, letterSpacing: 1.2, marginBottom: 5, textTransform: 'uppercase' }}>{label}</div>
+                <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, marginBottom: 5 }}>{label}</div>
                 {opts
                   ? <div style={{ position: 'relative' }}>
-                      <select value={val} onChange={e => set(e.target.value)} style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '8px 28px 8px 10px', color: val ? TXT : DIM, fontFamily: SANS, fontSize: 13, outline: 'none', cursor: 'pointer', appearance: 'none' }}>
+                      <select value={val} onChange={e => set(e.target.value)} style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '8px 28px 8px 10px', color: val ? TXT : DIM, fontFamily: SANS, fontSize: 13, outline: 'none', cursor: 'pointer', appearance: 'none', borderRadius: 8 }}>
                         {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                       </select>
                       <span style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', color: DIM, fontSize: 10 }}>▾</span>
                     </div>
-                  : <input value={val} onChange={e => set(e.target.value)} placeholder={ph} style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '8px 10px', color: TXT, fontFamily: SANS, fontSize: 13, outline: 'none' }} />
+                  : <input value={val} onChange={e => set(e.target.value)} placeholder={ph} style={{ width: '100%', background: BG3, border: `1px solid ${BDR}`, padding: '8px 10px', color: TXT, fontFamily: SANS, fontSize: 13, outline: 'none', borderRadius: 8 }} />
                 }
               </div>
             ))}
           </div>
         )}
 
-        <div style={{ overflowX: 'auto', border: `1px solid ${BDR}`, background: BG2 }}>
+        <div style={{ overflowX: 'auto', border: `1px solid ${BDR}`, background: BG2, borderRadius: 16 }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 560 }}>
             <thead>
               <tr>
                 {['Rank', 'Player', 'Distance', 'Club', 'HCP', 'Age', 'Gender', 'Date', 'Tier'].map(h => (
-                  <th key={h} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 9, fontWeight: 700, letterSpacing: 1.2, color: DIM, textTransform: 'uppercase', textAlign: 'left', borderBottom: `2px solid ${BDR}`, whiteSpace: 'nowrap' }}>{h}</th>
+                  <th key={h} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, textAlign: 'left', borderBottom: `2px solid ${BDR}`, whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -756,7 +756,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
                         <PlayerAvatar fullName={simOrg?.fullName || e.player} avatarUrl={simOrg?.avatarUrl} size={28} />
                         <div>
                           {profileSlug ? (
-                            <Link href={`/profile/${profileSlug}`} style={{ fontFamily: SANS, fontWeight: 700, fontSize: 14, color: ORG, textDecoration: 'none', borderBottom: '1px solid rgba(255,0,144,0.3)' }}>
+                            <Link href={`/profile/${profileSlug}`} style={{ fontFamily: SANS, fontWeight: 700, fontSize: 14, color: ORG, textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.14)' }}>
                               {e.player}
                             </Link>
                           ) : (
@@ -767,7 +767,7 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
                         </div>
                       </div>
                     </td>
-                    <td style={{ padding: '11px 14px', fontFamily: DISP, fontSize: 20, color: ORG, whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 20, color: ORG, whiteSpace: 'nowrap', fontWeight: 700, letterSpacing: -0.2 }}>
                       <div style={dimS || undefined}>{e.dist} <span style={{ fontFamily: SANS, fontSize: 10, color: DIM }}>{ul}</span></div>
                       {fl && <EvidenceTag />}
                     </td>
@@ -791,8 +791,8 @@ export default function ClubPage({ org, clubEntries, simOrgs = [] }) {
 
         <div style={{ marginTop: 40, borderTop: `1px solid ${BDR}`, paddingTop: 24, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
           <div style={{ fontFamily: SANS, fontSize: 12, color: DIM }}>Simulator player? Tag your drive to this venue.</div>
-          <Link href="/register" style={{ fontFamily: SANS, fontWeight: 700, fontSize: 12, color: ORG, textDecoration: 'none', border: `1px solid ${ORG}`, padding: '10px 20px', letterSpacing: 0.5 }}>
-            REGISTER FREE &rarr;
+          <Link href="/register" style={{ fontFamily: SANS, fontWeight: 700, fontSize: 12, color: ORG, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.14)', padding: '10px 20px' }}>
+            Register free
           </Link>
         </div>
 

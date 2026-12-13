@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, ORGS_KEY, ENT_KEY, SEED_KEY } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, ORGS_KEY, ENT_KEY, SEED_KEY } from '../lib/constants';
 import { fmtDate, tier } from '../lib/constants';
 import { SEED_ORGS, SEED_ENTRIES, db } from '../lib/data';
 import { Btn, Pill, BadgePill, countryFlag } from './UI';
@@ -11,28 +11,28 @@ const FOUNDING_LIMIT = 50;
 
 // ── small helpers ────────────────────────────────────────────────────────────
 const Stat = ({ val, label, accent }) => (
-  <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'20px', textAlign:'center' }}>
-    <div style={{ fontFamily:DISP, fontSize:36, color:accent||ORG, letterSpacing:1 }}>{val}</div>
-    <div style={{ fontFamily:SANS, fontSize:11, color:MUT, marginTop:4, letterSpacing:.8, textTransform:'uppercase' }}>{label}</div>
+  <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '20px', textAlign: 'center', borderRadius: 16 }}>
+    <div style={{ fontFamily: SANS, fontSize: 36, color: accent||ORG, fontWeight: 700, letterSpacing: -0.5 }}>{val}</div>
+    <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginTop: 4 }}>{label}</div>
   </div>
 );
 
 const InfoCell = ({ label, value }) => (
-  <div style={{ background:BG3, padding:'8px 12px' }}>
-    <div style={{ fontFamily:SANS, fontSize:9, color:DIM, letterSpacing:1, textTransform:'uppercase', marginBottom:2 }}>{label}</div>
+  <div style={{ background: BG3, padding: '8px 12px', borderRadius: 10 }}>
+    <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 2 }}>{label}</div>
     <div style={{ fontFamily:SANS, fontSize:12, color:TXT }}>{value||'—'}</div>
   </div>
 );
 
 const SearchBox = ({ value, onChange, placeholder }) => (
   <input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder}
-    style={{ background:BG3, border:`1px solid ${BDR}`, padding:'8px 12px', color:TXT, fontFamily:SANS, fontSize:13, outline:'none', width:'100%', boxSizing:'border-box' }}/>
+    style={{ background: BG3, border: `1px solid ${BDR}`, padding: '8px 12px', color: TXT, fontFamily: SANS, fontSize: 13, outline: 'none', width: '100%', boxSizing: 'border-box', borderRadius: 8 }}/>
 );
 
 // ── editable field ───────────────────────────────────────────────────────────
 const EditField = ({ label, value, onChange }) => (
   <div>
-    <div style={{ fontFamily:SANS, fontSize:9, color:DIM, letterSpacing:1, textTransform:'uppercase', marginBottom:4 }}>{label}</div>
+    <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginBottom: 4 }}>{label}</div>
     <input value={value||''} onChange={e=>onChange(e.target.value)}
       style={{ width:'100%', background:'#111', border:`1px solid ${BDR}`, padding:'8px 10px', color:TXT, fontFamily:SANS, fontSize:13, outline:'none', boxSizing:'border-box' }}/>
   </div>
@@ -40,14 +40,7 @@ const EditField = ({ label, value, onChange }) => (
 
 // ── founding member badge ─────────────────────────────────────────────────────
 const FoundingBadge = () => (
-  <span style={{
-    display:'inline-flex', alignItems:'center', gap:3,
-    background:'linear-gradient(135deg,#78350f,#92400e)',
-    color:'#fbbf24', border:'1px solid #b45309',
-    borderRadius:20, padding:'1px 7px',
-    fontFamily:SANS, fontSize:'0.6rem', fontWeight:700,
-    letterSpacing:'0.06em', textTransform:'uppercase', whiteSpace:'nowrap',
-  }}>
+  <span style={{display:'inline-flex',alignItems:'center',gap:3,background:'linear-gradient(135deg,#78350f,#92400e)',color:'#fbbf24',border:'1px solid #b45309',borderRadius:20,padding:'1px 7px',fontFamily:SANS,fontSize:'0.6rem',fontWeight:600,whiteSpace:'nowrap'}}>
     ★ Founding
   </span>
 );
@@ -119,14 +112,14 @@ function FoundingTab({ toast }) {
       {/* Header + counter */}
       <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:12, marginBottom:16 }}>
         <div>
-          <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1, marginBottom:4 }}>Founding Members</div>
+          <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 4, fontWeight: 700, letterSpacing: -0.2 }}>Founding Members</div>
           <div style={{ fontFamily:SANS, fontSize:12, color:MUT }}>First {FOUNDING_LIMIT} registrants receive lifetime recognition. Toggle on/off per club.</div>
         </div>
         <div style={{ textAlign:'right' }}>
-          <div style={{ fontFamily:DISP, fontSize:36, letterSpacing:1, color: foundingCount >= FOUNDING_LIMIT ? '#f59e0b' : ORG, lineHeight:1 }}>
+          <div style={{ fontFamily: SANS, fontSize: 36, color: foundingCount >= FOUNDING_LIMIT ? '#f59e0b' : ORG, lineHeight: 1, fontWeight: 700, letterSpacing: -0.5 }}>
             {foundingCount}<span style={{ fontFamily:SANS, fontSize:16, color:MUT, fontWeight:400 }}> / {FOUNDING_LIMIT}</span>
           </div>
-          <div style={{ fontFamily:SANS, fontSize:9, color:MUT, textTransform:'uppercase', letterSpacing:.8, marginTop:2 }}>Founding Members</div>
+          <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginTop: 2 }}>Founding Members</div>
         </div>
       </div>
 
@@ -153,7 +146,7 @@ function FoundingTab({ toast }) {
       </div>
 
       {/* List */}
-      <div style={{ border:`1px solid ${BDR}`, background:BG2 }}>
+      <div style={{ border: `1px solid ${BDR}`, background: BG2, borderRadius: 16 }}>
         {loading ? (
           <div style={{ padding:'40px', textAlign:'center', fontFamily:SANS, fontSize:13, color:DIM }}>Loading clubs…</div>
         ) : filtered.length === 0 ? (
@@ -177,7 +170,7 @@ function FoundingTab({ toast }) {
                   {c.country && countryFlag(c.country)}
                   {c.is_founding_member && <FoundingBadge />}
                   <span style={{ fontFamily:SANS, fontSize:10, color:DIM, border:`1px solid ${BDR}`, padding:'1px 5px' }}>
-                    {c.accountType === 'simulator' ? '🖥️ Sim' : '🏌️ Club'}
+                    {c.accountType === 'simulator' ? 'Sim' : 'Club'}
                   </span>
                 </div>
                 <div style={{ fontFamily:SANS, fontSize:11, color:MUT, display:'flex', gap:6, flexWrap:'wrap' }}>
@@ -261,10 +254,10 @@ function LaunchScore({ orgs, entries }) {
   const color = score >= 80 ? '#4ade80' : score >= 50 ? ORG : '#fb923c';
 
   return (
-    <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'20px 22px' }}>
-      <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:2, color:DIM, textTransform:'uppercase', marginBottom:12 }}>Launch Readiness</div>
+    <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '20px 22px', borderRadius: 16 }}>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, marginBottom: 12 }}>Launch Readiness</div>
       <div style={{ display:'flex', alignItems:'center', gap:16, marginBottom:16 }}>
-        <div style={{ fontFamily:DISP, fontSize:52, color, letterSpacing:1, lineHeight:1 }}>{score}<span style={{ fontFamily:SANS, fontSize:18, color:MUT }}>%</span></div>
+        <div style={{ fontFamily: SANS, fontSize: 52, color, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>{score}<span style={{ fontFamily:SANS, fontSize:18, color:MUT }}>%</span></div>
         <div style={{ flex:1 }}>
           <div style={{ height:6, background:BDR, borderRadius:99, overflow:'hidden', marginBottom:6 }}>
             <div style={{ height:'100%', width:`${score}%`, background:color, borderRadius:99, transition:'width .5s ease' }}/>
@@ -368,13 +361,13 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
   const topPlayers = Object.values(playerBest).sort((a,b) => Number(b.dist)-Number(a.dist)).slice(0,5);
 
   const SectionTitle = ({ children, color }) => (
-    <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:2, color:color||DIM, textTransform:'uppercase', marginBottom:12 }}>{children}</div>
+    <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: color||DIM, marginBottom: 12 }}>{children}</div>
   );
 
   const BigStat = ({ val, label, sub, accent, warn }) => (
-    <div style={{ background:BG2, border:`1px solid ${warn?'rgba(248,113,113,0.3)':BDR}`, padding:'18px 20px' }}>
-      <div style={{ fontFamily:DISP, fontSize:38, color:accent||(warn?'#f87171':ORG), letterSpacing:1, lineHeight:1 }}>{val}</div>
-      <div style={{ fontFamily:SANS, fontSize:10, color:MUT, marginTop:5, letterSpacing:.8, textTransform:'uppercase' }}>{label}</div>
+    <div style={{ background: BG2, border: `1px solid ${warn?'rgba(248,113,113,0.3)':BDR}`, padding: '18px 20px', borderRadius: 16 }}>
+      <div style={{ fontFamily: SANS, fontSize: 38, color: accent||(warn?'#f87171':ORG), lineHeight: 1, fontWeight: 700, letterSpacing: -0.5 }}>{val}</div>
+      <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginTop: 5 }}>{label}</div>
       {sub && <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginTop:3 }}>{sub}</div>}
     </div>
   );
@@ -384,8 +377,8 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
 
       {/* ── Pending alert ── */}
       {pending.length > 0 && (
-        <div style={{ background:'rgba(248,113,113,0.06)', border:'1px solid rgba(248,113,113,0.3)', padding:'16px 20px' }}>
-          <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:2, color:'#f87171', textTransform:'uppercase', marginBottom:10 }}>⚠ {pending.length} Pending Approval{pending.length>1?'s':''}</div>
+        <div style={{ background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.3)', padding: '16px 20px', borderRadius: 16 }}>
+          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: '#f87171', marginBottom: 10 }}>⚠ {pending.length} Pending Approval{pending.length>1?'s':''}</div>
           {pending.map(org => (
             <div key={org.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:10, padding:'8px 0', borderBottom:`1px solid rgba(248,113,113,0.1)` }}>
               <div>
@@ -416,14 +409,14 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
 
       {/* ── Charts row ── */}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'18px 20px' }}>
+        <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '18px 20px', borderRadius: 16 }}>
           <SectionTitle>Drives Per Week</SectionTitle>
           {weekChartData.length > 0
             ? <MiniBarChart data={weekChartData} color={ORG} height={100} />
             : <div style={{ fontFamily:SANS, fontSize:12, color:DIM, padding:'20px 0' }}>No drive data yet</div>
           }
         </div>
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'18px 20px' }}>
+        <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '18px 20px', borderRadius: 16 }}>
           <SectionTitle>Registrations Per Week</SectionTitle>
           {regChartData.length > 0
             ? <MiniBarChart data={regChartData} color="#60a5fa" height={100} />
@@ -436,7 +429,7 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
         <LaunchScore orgs={orgs} entries={entries} />
 
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'20px 22px' }}>
+        <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '20px 22px', borderRadius: 16 }}>
           <SectionTitle>Top Countries</SectionTitle>
           {topCountries.length === 0
             ? <div style={{ fontFamily:SANS, fontSize:12, color:DIM }}>No data yet</div>
@@ -447,7 +440,7 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
                     <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:3 }}>
                       <div style={{ display:'flex', alignItems:'center', gap:6 }}>
                         {countryFlag(code)}
-                        <span style={{ fontFamily:SANS, fontSize:12, color:TXT, textTransform:'uppercase', letterSpacing:.5 }}>{code}</span>
+                        <span style={{ fontFamily: SANS, fontSize: 13, color: TXT }}>{code}</span>
                       </div>
                       <span style={{ fontFamily:SANS, fontSize:11, color:MUT }}>{count} account{count>1?'s':''}</span>
                     </div>
@@ -463,7 +456,7 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
 
       {/* ── Top players + No submissions ── */}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'20px 22px' }}>
+        <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '20px 22px', borderRadius: 16 }}>
           <SectionTitle>Top 5 Drives</SectionTitle>
           {topPlayers.length === 0
             ? <div style={{ fontFamily:SANS, fontSize:12, color:DIM }}>No drives yet</div>
@@ -471,19 +464,19 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
                 const org = orgs.find(o => o.id === e.orgId);
                 return (
                   <div key={e.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'8px 0', borderBottom:`1px solid ${BDR}` }}>
-                    <div style={{ fontFamily:DISP, fontSize:18, color:i===0?ORG:DIM, width:24, flexShrink:0 }}>{i+1}</div>
+                    <div style={{ fontFamily: SANS, fontSize: 18, color: i===0?ORG:DIM, width: 24, flexShrink: 0, fontWeight: 700, letterSpacing: -0.2 }}>{i+1}</div>
                     <div style={{ flex:1, minWidth:0 }}>
                       <div style={{ fontFamily:SANS, fontWeight:700, fontSize:12, color:TXT, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{e.player}</div>
                       <div style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{org?.courseName||'—'} · {fmtDate(e.date)}</div>
                     </div>
-                    <div style={{ fontFamily:DISP, fontSize:20, color:i===0?ORG:MUT, flexShrink:0 }}>{cvt(e.dist)}<span style={{ fontFamily:SANS, fontSize:9, color:DIM, marginLeft:2 }}>{unitLbl}</span></div>
+                    <div style={{ fontFamily: SANS, fontSize: 20, color: i===0?ORG:MUT, flexShrink: 0, fontWeight: 700, letterSpacing: -0.2 }}>{cvt(e.dist)}<span style={{ fontFamily:SANS, fontSize:9, color:DIM, marginLeft:2 }}>{unitLbl}</span></div>
                   </div>
                 );
               })
           }
         </div>
 
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'20px 22px' }}>
+        <div style={{ background: BG2, border: `1px solid ${BDR}`, padding: '20px 22px', borderRadius: 16 }}>
           <SectionTitle color="#fb923c">No Drives Submitted Yet ({noSubmissions.length})</SectionTitle>
           {noSubmissions.length === 0
             ? <div style={{ fontFamily:SANS, fontSize:12, color:'#4ade80' }}>✓ All approved accounts have submitted</div>
@@ -505,10 +498,10 @@ function OverviewTab({ orgs, entries, pending, approved, noSubmissions, setStatu
 
       {/* ── Best drive callout ── */}
       {bestDrive && (
-        <div style={{ background:'linear-gradient(135deg,rgba(255,0,144,0.08),rgba(255,0,144,0.02))', border:`1px solid rgba(255,0,144,0.25)`, padding:'20px 24px', display:'flex', alignItems:'center', gap:20, flexWrap:'wrap' }}>
+        <div style={{ background: '#242424', border: `1px solid rgba(255,255,255,0.14)`, padding: '20px 24px', display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:2, color:ORG, textTransform:'uppercase', marginBottom:4 }}>All-Time Record Drive</div>
-            <div style={{ fontFamily:DISP, fontSize:48, color:ORG, letterSpacing:1, lineHeight:1 }}>{cvt(bestDrive.dist)} <span style={{ fontFamily:SANS, fontSize:16, color:MUT }}>{unitLbl}</span></div>
+            <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 4 }}>All-Time Record Drive</div>
+            <div style={{ fontFamily: SANS, fontSize: 48, color: ORG, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>{cvt(bestDrive.dist)} <span style={{ fontFamily:SANS, fontSize:16, color:MUT }}>{unitLbl}</span></div>
           </div>
           <div>
             <div style={{ fontFamily:SANS, fontWeight:700, fontSize:15, color:TXT }}>{bestDrive.player}</div>
@@ -574,11 +567,11 @@ function KnockoutTab({ toast }) {
     setBusy(null);
   };
 
-  const field = { background: BG3, color: TXT, fontFamily: SANS, fontSize: 13, border: `1px solid ${BDR}`, padding: '8px 10px', minWidth: 260 };
+  const field = { background: BG3, color: TXT, fontFamily: SANS, fontSize: 13, border: `1px solid ${BDR}`, padding: '8px 10px', minWidth: 260, borderRadius: 8 };
 
   return (
     <div>
-      <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1, marginBottom:4 }}>Knockout Events</div>
+      <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 4, fontWeight: 700, letterSpacing: -0.2 }}>Knockout Events</div>
       <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:18 }}>
         Approve an event and its finished results are published to the main leaderboards (marked CV). Switching it off withdraws them.
       </div>
@@ -595,7 +588,7 @@ function KnockoutTab({ toast }) {
         <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
           {!events.length && <div style={{ fontFamily:SANS, fontSize:13, color:MUT }}>No knockout events yet.</div>}
           {events.map(ev => (
-            <div key={ev.id} style={{ background:BG2, border:`1px solid ${ev.cv_publish ? 'rgba(74,222,128,0.35)' : BDR}`, padding:'14px 16px', display:'flex', justifyContent:'space-between', alignItems:'center', gap:12, flexWrap:'wrap' }}>
+            <div key={ev.id} style={{ background: BG2, border: `1px solid ${ev.cv_publish ? 'rgba(74,222,128,0.35)' : BDR}`, padding: '14px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', borderRadius: 16 }}>
               <div style={{ minWidth:200, flex:'1 1 260px' }}>
                 <div style={{ fontFamily:SANS, fontSize:14, fontWeight:700, color:TXT }}>{ev.name}</div>
                 <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginTop:3 }}>
@@ -699,7 +692,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
   const TabBtn = ({ id }) => {
     const badge = id==='Approvals' && pending.length > 0;
     return (
-      <button onClick={()=>setTab(id)} style={{ background:tab===id?ORG:'transparent', border:tab===id?'none':`1px solid ${BDR}`, color:tab===id?'#111':MUT, fontFamily:SANS, fontWeight:600, fontSize:11, padding:'6px 14px', cursor:'pointer', letterSpacing:.5, position:'relative' }}>
+      <button onClick={()=>setTab(id)} style={{ background: tab===id?ORG:'transparent', border: tab===id?'none':`1px solid ${BDR}`, color: tab===id?'#111':MUT, fontFamily: SANS, fontWeight: 600, fontSize: 11, padding: '6px 14px', cursor: 'pointer', position: 'relative', borderRadius: 8 }}>
         {id}{id==='Approvals'&&pending.length>0?` (${pending.length})`:''}
         {badge&&<span style={{ position:'absolute', top:-4, right:-4, width:8, height:8, background:'#f87171', borderRadius:'50%' }}/>}
       </button>
@@ -711,11 +704,11 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
 
       {/* Header */}
       <div style={{ background:'#0e0e0e', borderBottom:`1px solid ${BDR}`, padding:'16px 22px', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:12 }}>
-        <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1 }}>Admin Dashboard</div>
+        <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, fontWeight: 700, letterSpacing: -0.2 }}>Admin Dashboard</div>
         <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
           {TABS.map(t=><TabBtn key={t} id={t}/>)}
-          <button onClick={onClose} style={{ background:'none', border:`1px solid rgba(220,60,60,0.3)`, color:'#f87171', fontFamily:SANS, fontWeight:600, fontSize:11, padding:'6px 14px', cursor:'pointer' }}>← Back to Site</button>
-          <button onClick={()=>{ localStorage.removeItem('rb_admin_auth'); localStorage.removeItem('rb_admin_expiry'); localStorage.removeItem('rb_admin_pw'); onClose(); }} style={{ background:'rgba(248,113,113,0.12)', border:`1px solid rgba(248,113,113,0.4)`, color:'#f87171', fontFamily:SANS, fontWeight:700, fontSize:11, padding:'6px 14px', cursor:'pointer', letterSpacing:.5 }}>⏻ Log Out</button>
+          <button onClick={onClose} style={{ background: 'none', border: `1px solid rgba(220,60,60,0.3)`, color: '#f87171', fontFamily: SANS, fontWeight: 600, fontSize: 11, padding: '6px 14px', cursor: 'pointer', borderRadius: 8 }}>← Back to Site</button>
+          <button onClick={()=>{ localStorage.removeItem('rb_admin_auth'); localStorage.removeItem('rb_admin_expiry'); localStorage.removeItem('rb_admin_pw'); onClose(); }} style={{ background: 'rgba(248,113,113,0.12)', border: `1px solid rgba(248,113,113,0.4)`, color: '#f87171', fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '6px 14px', cursor: 'pointer', borderRadius: 8 }}>⏻ Log Out</button>
         </div>
       </div>
 
@@ -729,16 +722,16 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
         {/* ── APPROVALS ── */}
         {tab==='Approvals'&&(
           <div>
-            <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1, marginBottom:16 }}>Pending Approvals ({pending.length})</div>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, marginBottom: 16, fontWeight: 700, letterSpacing: -0.2 }}>Pending Approvals ({pending.length})</div>
             {pending.length===0&&<div style={{ fontFamily:SANS, fontSize:14, color:DIM, textAlign:'center', padding:'48px 0' }}>✓ No pending registrations</div>}
             {pending.map(org=>(
-              <div key={org.id} style={{ background:BG2, border:`1px solid ${BDR}`, padding:'18px 20px', marginBottom:10 }}>
+              <div key={org.id} style={{ background: BG2, border: `1px solid ${BDR}`, padding: '18px 20px', marginBottom: 10, borderRadius: 16 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', flexWrap:'wrap', gap:12 }}>
                   <div>
                     <div style={{ fontFamily:SANS, fontWeight:700, fontSize:15, color:TXT, marginBottom:3 }}>{org.courseName}{org.country&&countryFlag(org.country)}</div>
                     <div style={{ fontFamily:SANS, fontSize:12, color:MUT }}>{org.fullName} · {org.position}</div>
                     <div style={{ fontFamily:SANS, fontSize:12, color:MUT }}>{org.location} · {org.email}</div>
-                    <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginTop:4 }}>Type: {org.accountType==='simulator'?'🖥️ Simulator':'🏌️ Golf Club/Event'}</div>
+                    <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginTop:4 }}>Type: {org.accountType==='simulator'?'Simulator':'Golf Club/Event'}</div>
                   </div>
                   <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
                     <Btn variant="approve" small onClick={async()=>{ await setStatus(org.id,'approved'); await sendRegistrationNotification(org); const ok=await sendApprovalEmail(org); toast(ok?'Club approved — notified':'Club approved (email failed)'); }}>✓ Approve & Notify</Btn>
@@ -754,13 +747,13 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
         {tab==='Clubs'&&(
           <div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, flexWrap:'wrap', gap:10 }}>
-              <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1 }}>All Clubs & Accounts ({orgs.length})</div>
+              <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, fontWeight: 700, letterSpacing: -0.2 }}>All Clubs & Accounts ({orgs.length})</div>
               <div style={{ width:280 }}><SearchBox value={clubSearch} onChange={setClubSearch} placeholder="Search name, location, email…"/></div>
             </div>
 
             <div style={{ display:'flex', gap:8, marginBottom:14, flexWrap:'wrap' }}>
-              {[['all',`All (${orgs.length})`],['club',`🏌️ Venues (${venueCount})`],['simulator',`🖥️ Individuals (${individualCount})`]].map(([id,label])=>(
-                <button key={id} onClick={()=>setTypeFilter(id)} style={{ background:typeFilter===id?ORG:'transparent', border:typeFilter===id?'none':`1px solid ${BDR}`, color:typeFilter===id?'#111':MUT, fontFamily:SANS, fontWeight:600, fontSize:11, padding:'6px 14px', cursor:'pointer', letterSpacing:.5 }}>{label}</button>
+              {[['all',`All (${orgs.length})`],['club',`Venues (${venueCount})`],['simulator',`Individuals (${individualCount})`]].map(([id,label])=>(
+                <button key={id} onClick={()=>setTypeFilter(id)} style={{ background: typeFilter===id?ORG:'transparent', border: typeFilter===id?'none':`1px solid ${BDR}`, color: typeFilter===id?'#111':MUT, fontFamily: SANS, fontWeight: 600, fontSize: 11, padding: '6px 14px', cursor: 'pointer', borderRadius: 8 }}>{label}</button>
               ))}
             </div>
 
@@ -770,7 +763,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
               const isOpen = selOrg?.id===org.id;
               const drives = driveCount[org.id]||0;
               return (
-                <div key={org.id} style={{ background:BG2, border:`1px solid ${isOpen?ORG:BDR}`, marginBottom:6, overflow:'hidden' }}>
+                <div key={org.id} style={{ background: BG2, border: `1px solid ${isOpen?ORG:BDR}`, marginBottom: 6, overflow: 'hidden', borderRadius: 16 }}>
 
                   {/* Row */}
                   <div onClick={()=>{ setSelOrg(isOpen?null:org); setEditing(null); }} style={{ padding:'13px 18px', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:8, cursor:'pointer' }}>
@@ -792,7 +785,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
                     <div style={{ padding:'0 18px 18px', borderTop:`1px solid ${BDR}` }}>
                       {editing ? (
                         <div>
-                          <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, color:ORG, letterSpacing:1.5, textTransform:'uppercase', margin:'14px 0 10px' }}>Editing Details</div>
+                          <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, margin: '14px 0 10px' }}>Editing Details</div>
                           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10, marginBottom:14 }}>
                             <EditField label="Course / Name"  value={editing.courseName} onChange={v=>setEditing({...editing,courseName:v})}/>
                             <EditField label="Full Name"      value={editing.fullName}   onChange={v=>setEditing({...editing,fullName:v})}/>
@@ -813,7 +806,7 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
                             <InfoCell label="Position"   value={org.position}/>
                             <InfoCell label="Email"      value={org.email}/>
                             <InfoCell label="Country"    value={org.country}/>
-                            <InfoCell label="Type"       value={org.accountType==='simulator'?'🖥️ Simulator':'🏌️ Club/Event'}/>
+                            <InfoCell label="Type"       value={org.accountType==='simulator'?'Simulator':'Club/Event'}/>
                             <InfoCell label="Drives"     value={`${drives} submitted`}/>
                           </div>
                           <div style={{ display:'flex', gap:8, flexWrap:'wrap' }}>
@@ -838,14 +831,14 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
         {tab==='Drives'&&(
           <div>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14, flexWrap:'wrap', gap:10 }}>
-              <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:1 }}>All Drives ({entries.length})</div>
+              <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, fontWeight: 700, letterSpacing: -0.2 }}>All Drives ({entries.length})</div>
               <div style={{ width:280 }}><SearchBox value={driveSearch} onChange={setDriveSearch} placeholder="Search player, club brand, course…"/></div>
             </div>
-            <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, background:BG2 }}>
+            <div style={{ overflowX: 'auto', border: `1px solid ${BDR}`, background: BG2, borderRadius: 16 }}>
               <table style={{ width:'100%', borderCollapse:'collapse', minWidth:640 }}>
                 <thead>
                   <tr>{['Player','Distance','Course','Club Brand','HCP','Date','Type','Evidence','Delete'].map(h=>(
-                    <th key={h} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:1.2, color:DIM, textTransform:'uppercase', textAlign:'left', borderBottom:`2px solid ${BDR}`, whiteSpace:'nowrap' }}>{h}</th>
+                    <th key={h} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, textAlign: 'left', borderBottom: `2px solid ${BDR}`, whiteSpace: 'nowrap' }}>{h}</th>
                   ))}</tr>
                 </thead>
                 <tbody>
@@ -854,14 +847,14 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
                     return (
                       <tr key={e.id} style={{ borderBottom:`1px solid ${BDR}`, background:e.evidence_required?'rgba(255,0,144,0.08)':'transparent' }}>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontWeight:700, fontSize:13, color:TXT, whiteSpace:'nowrap' }}>{e.player}</td>
-                        <td style={{ padding:'10px 14px', fontFamily:DISP, fontSize:18, color:ORG, whiteSpace:'nowrap' }}>{cvt(e.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span></td>
+                        <td style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 18, color: ORG, whiteSpace: 'nowrap', fontWeight: 700, letterSpacing: -0.2 }}>{cvt(e.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span></td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{org?.courseName||'—'}</td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.club||'—'}</td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.hcp}</td>
                         <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:DIM, whiteSpace:'nowrap' }}>{fmtDate(e.date)}</td>
-                        <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:e.is_simulator?MUT:ORG }}>{e.is_simulator?'🖥️ Sim':'🏌️ Official'}</td>
+                        <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:e.is_simulator?MUT:ORG }}>{e.is_simulator?'Sim':'Official'}</td>
                         <td style={{ padding:'10px 14px', whiteSpace:'nowrap' }}>
-                          <button onClick={()=>toggleEvidence(e)} style={{ background:e.evidence_required?ORG:'transparent', border:`1px solid ${ORG}`, color:e.evidence_required?'#111':ORG, fontFamily:SANS, fontWeight:700, fontSize:10, padding:'5px 10px', cursor:'pointer', letterSpacing:.5, textTransform:'uppercase' }}>{e.evidence_required?'Clear flag':'Request evidence'}</button>
+                          <button onClick={()=>toggleEvidence(e)} style={{ background: e.evidence_required?ORG:'transparent', border: `1px solid ${ORG}`, color: e.evidence_required?'#111':ORG, fontFamily: SANS, fontWeight: 600, fontSize: 13, padding: '5px 10px', cursor: 'pointer', borderRadius: 8 }}>{e.evidence_required?'Clear flag':'Request evidence'}</button>
                         </td>
                         <td style={{ padding:'10px 14px' }}><Btn variant="danger" small onClick={()=>{ if(confirm('Delete this drive?')) deleteEntry(e.id); }}>Delete</Btn></td>
                       </tr>
@@ -887,19 +880,19 @@ export default function AdminPanel({ orgs, entries, setOrgs, setEntries, toast, 
         {/* ── DANGER ── */}
         {tab==='Danger'&&(
           <div>
-            <div style={{ fontFamily:DISP, fontSize:22, color:'#f87171', letterSpacing:1, marginBottom:16 }}>Danger Zone</div>
+            <div style={{ fontFamily: SANS, fontSize: 22, color: '#f87171', marginBottom: 16, fontWeight: 700, letterSpacing: -0.2 }}>Danger Zone</div>
             <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
               {[
                 { title:'Reload Demo Data', body:"Resets all clubs and drives to the default sample data. Your real registrations will be lost.", action:()=>{ if(confirm('Reload demo data? This will overwrite all current data.')) resetData(); }, label:'Reload Demo Data' },
                 { title:'Clear All Data',   body:'Permanently deletes all clubs, drives and data. Cannot be undone.',                            action:()=>{ if(confirm('Delete ALL data? This cannot be undone.')) clearAll(); },                label:'Clear All Data' },
               ].map(({title,body,action,label})=>(
-                <div key={title} style={{ background:'rgba(248,113,113,0.06)', border:'1px solid rgba(248,113,113,0.2)', padding:'20px 24px' }}>
+                <div key={title} style={{ background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.2)', padding: '20px 24px', borderRadius: 16 }}>
                   <div style={{ fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT, marginBottom:4 }}>{title}</div>
                   <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:14 }}>{body}</div>
                   <Btn variant="danger" onClick={action}>{label}</Btn>
                 </div>
               ))}
-              <div style={{ background:'rgba(248,113,113,0.06)', border:'1px solid rgba(248,113,113,0.2)', padding:'20px 24px' }}>
+              <div style={{ background: 'rgba(248,113,113,0.06)', border: '1px solid rgba(248,113,113,0.2)', padding: '20px 24px', borderRadius: 16 }}>
                 <div style={{ fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT, marginBottom:4 }}>Log Out of Admin</div>
                 <div style={{ fontFamily:SANS, fontSize:12, color:MUT, marginBottom:14 }}>Clears your admin session. You'll need to enter the password again to return.</div>
                 <Btn variant="danger" onClick={()=>{ localStorage.removeItem('rb_admin_auth'); localStorage.removeItem('rb_admin_expiry'); localStorage.removeItem('rb_admin_pw'); onClose(); toast('Logged out of admin'); }}>Log Out</Btn>

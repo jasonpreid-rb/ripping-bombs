@@ -2,7 +2,7 @@ import { cloneElement, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { supabase } from '../../lib/supabaseClient';
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, nameToSlug } from '../../lib/constants';
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, nameToSlug } from '../../lib/constants';
 import { fmtDate, tier } from '../../lib/constants';
 import { countryFlag, BadgePill } from '../../components/UI';
 import PlayerAvatar from '../../components/PlayerAvatar';
@@ -186,16 +186,16 @@ export async function getServerSideProps({ params }) {
 
 function StatCard({ label, value, accent }) {
   return (
-    <div style={{ background: BG3, border: `1px solid ${BDR}`, padding: '18px 20px' }}>
-      <div style={{ fontFamily: SANS, fontSize: 9, fontWeight: 700, color: DIM, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
-      <div style={{ fontFamily: DISP, fontSize: 28, color: accent ? ORG : TXT, letterSpacing: 0.5 }}>{value}</div>
+    <div style={{ background: BG3, border: `1px solid ${BDR}`, padding: '18px 20px', borderRadius: 8 }}>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, marginBottom: 6 }}>{label}</div>
+      <div style={{ fontFamily: SANS, fontSize: 28, color: accent ? ORG : TXT, fontWeight: 700, letterSpacing: -0.5 }}>{value}</div>
     </div>
   );
 }
 
 function FoundingBadge() {
   return (
-    <span title="One of the first 50 members to join Ripping Bombs" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'linear-gradient(135deg, #78350f, #92400e)', color: '#fbbf24', border: '1px solid #b45309', borderRadius: 20, padding: '2px 10px', fontFamily: SANS, fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'help' }}>
+    <span title="One of the first 50 members to join Ripping Bombs" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'linear-gradient(135deg, #78350f, #92400e)', color: '#fbbf24', border: '1px solid #b45309', borderRadius: 20, padding: '2px 10px', fontFamily: SANS, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', cursor: 'help' }}>
       ★ Founding Member
     </span>
   );
@@ -203,7 +203,7 @@ function FoundingBadge() {
 
 function SimulatorBadge() {
   return (
-    <span style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 10px', fontFamily: SANS, fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+    <span style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 10px', fontFamily: SANS, fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>
       Simulator
     </span>
   );
@@ -217,29 +217,19 @@ function RankStrip({ rank, total, category }) {
   const MIN_PLAYERS_FOR_PERCENTILE = 10;
   const percentile = total >= MIN_PLAYERS_FOR_PERCENTILE ? Math.round((rank / total) * 100) : null;
   return (
-    <div style={{
-      background: 'linear-gradient(135deg, rgba(255,0,144,0.14), rgba(255,0,144,0.03))',
-      border: '1px solid rgba(255,0,144,0.35)',
-      padding: '20px 24px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: 12,
-      marginBottom: 24,
-    }}>
+    <div style={{background:'#242424',border:'1px solid rgba(255,255,255,0.14)',padding:'20px 24px',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:12,marginBottom:24}}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-        <span style={{ fontFamily: DISP, fontSize: 42, color: ORG, letterSpacing: 0.5, lineHeight: 1 }}>#{rank}</span>
-        <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, textTransform: 'uppercase', letterSpacing: 1 }}>Global Rank</span>
+        <span style={{ fontFamily: SANS, fontSize: 42, color: ORG, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>#{rank}</span>
+        <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: TXT }}>Global Rank</span>
         {category && (
-          <span style={{ background: 'rgba(255,255,255,0.08)', color: MUT, border: `1px solid ${BDR}`, borderRadius: 20, padding: '3px 11px', fontFamily: SANS, fontSize: 11, fontWeight: 600, letterSpacing: 0.5 }}>
+          <span style={{ background: 'rgba(255,255,255,0.08)', color: MUT, border: `1px solid ${BDR}`, borderRadius: 20, padding: '3px 11px', fontFamily: SANS, fontSize: 11, fontWeight: 600 }}>
             {category}
           </span>
         )}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         {percentile != null && (
-          <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,0,144,0.3)', borderRadius: 20, padding: '4px 12px', fontFamily: SANS, fontSize: 12, fontWeight: 700, letterSpacing: 0.5 }}>
+          <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '4px 12px', fontFamily: SANS, fontSize: 12, fontWeight: 700 }}>
             Top {percentile}% globally
           </span>
         )}
@@ -256,15 +246,7 @@ function RankStrip({ rank, total, category }) {
 function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, hcpGroupRank, hcpGroupTotal, hcpGroupLabel }) {
   if (!show) return null;
   return (
-    <div style={{
-      background: BG2,
-      border: `1px solid ${BDR}`,
-      padding: '20px 24px',
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: 24,
-      marginBottom: 32,
-    }}>
+    <div style={{background:BG2,border:`1px solid ${BDR}`,padding:'20px 24px',display:'flex',flexWrap:'wrap',gap:24,marginBottom:32,borderRadius:16}}>
       <PeerGroupColumn
         label="Age Group Rank" rank={ageGroupRank} total={ageGroupTotal} tag={ageGroupLabel && `Age ${ageGroupLabel}`}
         muted={ageGroupLabel && ageGroupTotal < MIN_BAND_SIZE
@@ -283,16 +265,16 @@ function PeerGroupColumn({ label, rank, total, tag, muted }) {
   const percentile = rank && total ? Math.round((rank / total) * 100) : null;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 160 }}>
-      <div style={{ fontFamily: SANS, fontSize: 9, fontWeight: 700, color: DIM, letterSpacing: 1.5, textTransform: 'uppercase' }}>{label}</div>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM }}>{label}</div>
       {rank ? (
         <>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: DISP, fontSize: 26, color: TXT, letterSpacing: 0.5 }}>#{rank}</span>
+            <span style={{ fontFamily: SANS, fontSize: 26, color: TXT, fontWeight: 700, letterSpacing: -0.5 }}>#{rank}</span>
             {total > 0 && <span style={{ fontFamily: SANS, fontSize: 11, color: DIM }}>of {total}</span>}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {tag && (
-              <span style={{ background: 'rgba(255,255,255,0.08)', color: MUT, border: `1px solid ${BDR}`, borderRadius: 20, padding: '2px 9px', fontFamily: SANS, fontSize: 10, fontWeight: 600, letterSpacing: 0.3 }}>
+              <span style={{ background: 'rgba(255,255,255,0.08)', color: MUT, border: `1px solid ${BDR}`, borderRadius: 20, padding: '2px 9px', fontFamily: SANS, fontSize: 10, fontWeight: 600 }}>
                 {tag}
               </span>
             )}
@@ -379,7 +361,7 @@ function SocialFollowButtons({ org }) {
         .rb-follow-btn:hover, .rb-follow-btn:focus-visible { background:${ORG}; color:#000; transform:translateY(-1px); outline:none; }
         .rb-follow-btn:hover svg, .rb-follow-btn:focus-visible svg { color:#000; }
       `}</style>
-      <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, letterSpacing: 1.2, textTransform: 'uppercase', color: MUT }}>
+      <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT }}>
         Follow {firstName || 'me'}
       </span>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 }}>
@@ -416,7 +398,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
   const latestDrive = [...playerEntries].sort((a, b) => new Date(b.date) - new Date(a.date))[0];
   const hdrHcp = latestDrive && latestDrive.hcp !== null && latestDrive.hcp !== undefined && latestDrive.hcp !== '' ? Number(latestDrive.hcp) : null;
   const hdrAge = latestDrive && latestDrive.age ? Number(latestDrive.age) : null;
-  const factChip = { background: BG3, border: `1px solid ${BDR}`, padding: '3px 10px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: MUT, whiteSpace: 'nowrap' };
+  const factChip = { background: BG3, border: `1px solid ${BDR}`, padding: '3px 10px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: MUT, whiteSpace: 'nowrap', borderRadius: 8 };
 
   const profileName = org.fullName;
   const metaDesc = `${profileName}'s golf drive stats on Ripping Bombs. Personal best: ${best ? best.dist + ' yds' : 'N/A'}. ${playerEntries.length} recorded drives.`;
@@ -481,7 +463,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
         />
       </Head>
 
-      <div style={{ padding: '28px 18px 80px', maxWidth: 900, margin: '0 auto' }}>
+      <div style={{ padding: '40px 24px 96px', maxWidth: 900, margin: '0 auto' }}>
 
         {/* Header — mirrors the player dashboard header layout */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16, marginBottom: 20 }}>
@@ -494,7 +476,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
                     {cloneElement(countryFlag(org.country), { style: { width: 'clamp(38px,6.5vw,58px)', height: 'clamp(28px,5vw,42px)', objectFit: 'cover', borderRadius: 4, display: 'block' } })}
                   </span>
                 )}
-                <h1 style={{ margin: 0, fontFamily: DISP, fontSize: 'clamp(28px,5vw,42px)', color: TXT, letterSpacing: 0.5, lineHeight: 1 }}>
+                <h1 style={{ margin: 0, fontFamily: SANS, fontSize: 'clamp(28px,5vw,42px)', color: TXT, lineHeight: 1, fontWeight: 700, letterSpacing: -0.5 }}>
                   {profileName}
                 </h1>
                 {org.is_founding_member && <FoundingBadge />}
@@ -545,7 +527,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
 
         <div>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 12 }}>
-            <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 2, color: DIM, textTransform: 'uppercase' }}>Drive History</div>
+            <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM }}>Drive History</div>
             {playerEntries.length > 0 && (
               <div style={{ fontFamily: SANS, fontSize: 12, color: MUT }}>Tap a drive to see its details and proof photo</div>
             )}
@@ -553,12 +535,12 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
           {playerEntries.length === 0 ? (
             <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, padding: '32px 0' }}>No drives recorded yet.</div>
           ) : (
-            <div style={{ border: `1px solid ${BDR}`, background: BG2, overflowX: 'auto' }}>
+            <div style={{ border: `1px solid ${BDR}`, background: BG2, overflowX: 'auto', borderRadius: 16 }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
                 <thead>
                   <tr>
                     {['Date', 'Distance', 'Club', 'HCP', 'Age', 'Gender', 'Event', 'Tier', ''].map(col => (
-                      <th key={col} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 9, fontWeight: 700, color: DIM, letterSpacing: 1.2, textTransform: 'uppercase', textAlign: 'left', borderBottom: `2px solid ${BDR}` }}>
+                      <th key={col} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, textAlign: 'left', borderBottom: `2px solid ${BDR}` }}>
                         {col}
                       </th>
                     ))}
@@ -578,7 +560,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
                       style={{ borderBottom: `1px solid ${BDR}`, cursor: 'pointer', transition: 'background .12s ease' }}>
                       <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: DIM }}>{fmtDate(e.date)}</td>
                       <td style={{ padding: '11px 14px' }}>
-                        <span style={{ fontFamily: DISP, fontSize: 18, color: i === 0 ? ORG : TXT }}>{e.dist}</span>
+                        <span style={{ fontFamily: SANS, fontSize: 18, color: i === 0 ? ORG : TXT, fontWeight: 700, letterSpacing: -0.2 }}>{e.dist}</span>
                         <span style={{ fontFamily: SANS, fontSize: 10, color: DIM, marginLeft: 3 }}>yds</span>
                       </td>
                       <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.club || '-'}</td>
@@ -587,7 +569,7 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
                       <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: MUT }}>{e.gender === 'female' ? 'Female' : 'Male'}</td>
                       <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 12, color: DIM }}>{e.tournament || '-'}</td>
                       <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 10, fontWeight: 600, color: ORG }}>{tier(e.dist)}</td>
-                      <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 11, fontWeight: 700, color: ORG, whiteSpace: 'nowrap', textAlign: 'right' }}>View proof →</td>
+                      <td style={{ padding: '11px 14px', fontFamily: SANS, fontSize: 11, fontWeight: 700, color: ORG, whiteSpace: 'nowrap', textAlign: 'right' }}>View proof</td>
                     </tr>
                   ))}
                 </tbody>
@@ -602,8 +584,8 @@ export default function PlayerProfile({ org, playerEntries, globalRank, globalTo
 
         <div style={{ marginTop: 40, borderTop: `1px solid ${BDR}`, paddingTop: 28, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'flex-start' }}>
           <div style={{ fontFamily: SANS, fontSize: 12, color: DIM }}>Want your drives on the global leaderboard?</div>
-          <Link href="/register" style={{ fontFamily: SANS, fontWeight: 700, fontSize: 12, color: ORG, textDecoration: 'none', border: `1px solid ${ORG}`, padding: '10px 20px', letterSpacing: 0.5 }}>
-            REGISTER FREE
+          <Link href="/register" style={{ fontFamily: SANS, fontWeight: 700, fontSize: 12, color: ORG, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.14)', padding: '10px 20px' }}>
+            Register free
           </Link>
         </div>
 

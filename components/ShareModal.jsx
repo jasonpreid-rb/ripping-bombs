@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, DIM, SANS } from '../lib/constants';
 import { fmtDate } from '../lib/constants';
 import { Overlay } from './UI';
 
@@ -254,11 +254,11 @@ export default function ShareModal({ entry, org, cvt, unitLbl, onClose }) {
 
   return (
     <Overlay onClose={onClose}>
-      <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:2, color:ORG, marginBottom:6, textTransform:'uppercase' }}>Share This Drive</div>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 6 }}>Share This Drive</div>
       <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:16 }}>
-        <div style={{ fontFamily:DISP, fontSize:22, color:TXT, letterSpacing:.5 }}>{entry.player} — {cvt(entry.dist)} {unitLbl}</div>
+        <div style={{ fontFamily: SANS, fontSize: 22, color: TXT, fontWeight: 700, letterSpacing: -0.2 }}>{entry.player} — {cvt(entry.dist)} {unitLbl}</div>
         {isTiered && (
-          <div style={{ fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:1, color:palette.dark, background:palette.solid, padding:'3px 10px' }}>
+          <div style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: palette.dark, background: palette.solid, padding: '3px 10px' }}>
             {palette.medal} {palette.label}
           </div>
         )}

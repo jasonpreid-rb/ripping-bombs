@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/router';
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, profileSlugFor } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, profileSlugFor } from '../lib/constants';
 import { fmtDate, tier } from '../lib/constants';
 import { Overlay, BadgePill, countryFlag } from './UI';
 import { supabase } from '../lib/supabaseClient';
@@ -55,13 +55,13 @@ export default function EntryModal({ entry, org, onClose, onShare, cvt, unitLbl,
 
   return (
     <Overlay onClose={onClose}>
-      <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:2, color:ORG, marginBottom:6, textTransform:'uppercase' }}>Drive Detail</div>
+      <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, marginBottom: 6 }}>Drive Detail</div>
       <div style={{ display:'flex', alignItems:'baseline', gap:10, marginBottom:4 }}>
-        <span style={{ fontFamily:DISP, fontSize:52, color:ORG, letterSpacing:1, lineHeight:1 }}>{cvt(entry.dist)}</span>
+        <span style={{ fontFamily: SANS, fontSize: 52, color: ORG, lineHeight: 1, fontWeight: 800, letterSpacing: -1.5 }}>{cvt(entry.dist)}</span>
         <span style={{ fontFamily:SANS, fontSize:16, color:MUT }}>{unitLbl}</span>
       </div>
       <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:ORG, marginBottom:12 }}>{tier(entry.dist)}</div>
-      <div style={{ fontFamily:DISP, fontSize:24, color:TXT, letterSpacing:.5, marginBottom:4 }}>
+      <div style={{ fontFamily: SANS, fontSize: 24, color: TXT, marginBottom: 4, fontWeight: 700, letterSpacing: -0.5 }}>
         {entry.player}
         {org?.country && countryFlag(org.country)}
       </div>
@@ -82,15 +82,15 @@ export default function EntryModal({ entry, org, onClose, onShare, cvt, unitLbl,
           ['Date', fmtDate(entry.date)],
           ...(entry.facility ? [['Facility', entry.facility]] : []),
         ].map(([k,v])=>(
-          <div key={k} style={{ background:BG3, padding:'10px 14px' }}>
-            <div style={{ fontFamily:SANS, fontSize:9, fontWeight:700, color:DIM, letterSpacing:1.2, marginBottom:3, textTransform:'uppercase' }}>{k}</div>
+          <div key={k} style={{ background: BG3, padding: '10px 14px', borderRadius: 10 }}>
+            <div style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, marginBottom: 3 }}>{k}</div>
             <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:TXT }}>{String(v)}</div>
           </div>
         ))}
       </div>
 
       {photoLoading && !photo && (
-        <div style={{ background:BG3, padding:'28px 14px', marginBottom:14, textAlign:'center', fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:1, color:DIM, textTransform:'uppercase' }}>
+        <div style={{ background: BG3, padding: '28px 14px', marginBottom: 14, textAlign: 'center', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: DIM, borderRadius: 10 }}>
           Loading photo…
         </div>
       )}
@@ -98,8 +98,8 @@ export default function EntryModal({ entry, org, onClose, onShare, cvt, unitLbl,
       {photo && (
         <button type="button" onClick={()=>setPhotoOpen(true)} aria-label="View full photo"
           style={{ position:'relative', display:'block', width:'100%', padding:0, border:'none', background:'none', cursor:'zoom-in', marginBottom:14 }}>
-          <img src={photo} alt="Drive evidence" style={{ width:'100%', maxHeight:180, objectFit:'cover', display:'block' }}/>
-          <span style={{ position:'absolute', right:8, bottom:8, background:'rgba(0,0,0,0.7)', color:'#fff', fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:.5, padding:'5px 10px' }}>⤢ VIEW FULL PHOTO</span>
+          <img src={photo} alt="Drive evidence" style={{ width:'100%', maxHeight:180, objectFit:'cover', display:'block', borderRadius:12 }}/>
+          <span style={{ position:'absolute', right:8, bottom:8, background:'rgba(0,0,0,0.7)', color:'#fff', fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:.5, padding:'5px 12px', borderRadius:999 }}>⤢ View full photo</span>
         </button>
       )}
 
@@ -121,8 +121,8 @@ export default function EntryModal({ entry, org, onClose, onShare, cvt, unitLbl,
         {profileSlug && (
           <button
             onClick={() => { onClose(); router.push(`/profile/${profileSlug}`); }}
-            style={{ width:'100%', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontWeight:700, fontSize:12, padding:'11px', cursor:'pointer', letterSpacing:.5 }}>
-            👤 VIEW PLAYER PROFILE
+            style={{ width: '100%', background: ORG, border: 'none', color: '#000', fontFamily: SANS, fontWeight: 700, fontSize: 12, padding: '11px', cursor: 'pointer', borderRadius: 8 }}>
+            View player profile
           </button>
         )}
         {onShare && (
@@ -141,7 +141,7 @@ export default function EntryModal({ entry, org, onClose, onShare, cvt, unitLbl,
           </button>
         )}
         <button onClick={onClose}
-          style={{ width:'100%', background:'transparent', border:`1px solid rgba(255,255,255,0.15)`, color:MUT, fontFamily:SANS, fontWeight:600, fontSize:12, padding:'10px', cursor:'pointer' }}>
+          style={{ width: '100%', background: 'transparent', border: `1px solid rgba(255,255,255,0.15)`, color: MUT, fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '10px', cursor: 'pointer', borderRadius: 8 }}>
           Close
         </button>
       </div>

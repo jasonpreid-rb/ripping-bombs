@@ -8,7 +8,7 @@ import PlayerAvatar from '../components/PlayerAvatar';
 import RBLoader from '../components/RBLoader';
 import { getVenueEvents } from '../lib/events';
 import { countryFlag } from '../components/UI';
-import { DISP, COUNTRIES } from '../lib/constants';
+import { COUNTRIES } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD } from '../lib/categories';
 import SeasonChaseCard, { SeasonChaseSkeleton, SeasonTeaserCard } from '../components/SeasonChaseCard';
 import {
@@ -175,7 +175,7 @@ function StatCard({ label, value, accent, sub }) {
   return (
     <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1.25rem 1rem', display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span style={{ fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1, color: accent ? ORG : TXT }}>{value}</span>
-      <span style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.07em' }}>{label}</span>
+      <span style={{ fontSize: '0.7rem', color: MUT }}>{label}</span>
       {sub && <span style={{ fontSize: '0.72rem', color: ORG, marginTop: 2 }}>{sub}</span>}
     </div>
   );
@@ -183,7 +183,7 @@ function StatCard({ label, value, accent, sub }) {
 
 function FoundingBadge() {
   return (
-    <span title="One of the first 50 members to join Ripping Bombs" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'linear-gradient(135deg, #78350f, #92400e)', color: '#fbbf24', border: '1px solid #b45309', borderRadius: 20, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', cursor: 'help' }}>
+    <span title="One of the first 50 members to join Ripping Bombs" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'linear-gradient(135deg, #78350f, #92400e)', color: '#fbbf24', border: '1px solid #b45309', borderRadius: 20, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 600, whiteSpace: 'nowrap', cursor: 'help' }}>
       ★ Founding Member
     </span>
   );
@@ -219,7 +219,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
     if (err) setError(err);
   };
   const inputStyle = { width: '100%', boxSizing: 'border-box', background: BG3, border: `1px solid ${BDR}`, borderRadius: 6, padding: '0.6rem 0.8rem', color: TXT, fontSize: '0.9rem', outline: 'none' };
-  const labelStyle = { fontSize: '0.72rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 8, display: 'block' };
+  const labelStyle = { fontSize: '0.72rem', color: MUT, marginTop: 8, display: 'block' };
   const isSimulator = club?.accountType === 'simulator';
   const isClub = club?.accountType === 'club';
   return (
@@ -259,7 +259,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
         {isClub && (
           <>
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
-              <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>TV Display URL</div>
+              <div style={{ fontSize: '0.7rem', color: MUT, marginBottom: 4 }}>TV Display URL</div>
             </div>
             <label style={labelStyle}>Custom URL</label>
             <div style={{ display: 'flex', alignItems: 'center', background: BG3, border: `1px solid ${BDR}`, borderRadius: 6, paddingLeft: '0.8rem', overflow: 'hidden' }}>
@@ -279,7 +279,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
         {isSimulator && (
           <>
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
-              <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Public Profile URL</div>
+              <div style={{ fontSize: '0.7rem', color: MUT, marginBottom: 4 }}>Public Profile URL</div>
             </div>
             <label style={labelStyle}>Custom URL</label>
             <div style={{ display: 'flex', alignItems: 'center', background: BG3, border: `1px solid ${BDR}`, borderRadius: 6, paddingLeft: '0.8rem', overflow: 'hidden' }}>
@@ -297,7 +297,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
         {isSimulator && (
           <>
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
-              <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>Category Info <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(so we know which leaderboard to show you)</span></div>
+              <div style={{ fontSize: '0.7rem', color: MUT, marginBottom: 4 }}>Category Info <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(so we know which leaderboard to show you)</span></div>
             </div>
             <label style={labelStyle}>Gender</label>
             <select style={inputStyle} value={form.gender} onChange={(e) => set('gender', e.target.value)}>
@@ -312,7 +312,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
         {(isSimulator || isClub) && (
           <>
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
-              <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4 }}>{isClub ? 'Website & Social Media' : 'Social Media'} <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — shown on your {isClub ? 'venue page' : 'public profile'})</span></div>
+              <div style={{ fontSize: '0.7rem', color: MUT, marginBottom: 4 }}>{isClub ? 'Website & Social Media' : 'Social Media'} <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — shown on your {isClub ? 'venue page' : 'public profile'})</span></div>
             </div>
             {isClub && (
               <>
@@ -336,7 +336,7 @@ function ProfileModal({ club, onSave, onClose, onAvatarUploaded, onSponsorLogoUp
         {!isSimulator && (
           <>
             <div style={{ borderTop: `1px solid ${BDR}`, marginTop: 8, paddingTop: 12 }}>
-              <div style={{ fontSize: '0.7rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '0.7rem', color: MUT, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span>TV Display Sponsor <span style={{ color: DIM, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(optional — shown on your leaderboard TV screen)</span></span>
               </div>
             </div>
@@ -405,14 +405,14 @@ function DeleteModal({ club, onClose }) {
           This action cannot be undone.
         </p>
         <div style={{ background: 'rgba(239,68,68,0.07)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, padding: '12px 14px', marginBottom: 16, fontSize: '0.82rem', color: '#fca5a5', lineHeight: 1.6 }}>
-          Type <strong>DELETE</strong> to confirm
+          Type <strong>Delete</strong> to confirm
         </div>
         <input
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder="Type DELETE here"
           autoFocus
-          style={{ width: '100%', boxSizing: 'border-box', background: BG3, border: `1px solid ${confirmed ? '#f87171' : BDR}`, borderRadius: 6, padding: '0.6rem 0.8rem', color: TXT, fontSize: '0.9rem', outline: 'none', marginBottom: 12, fontFamily: 'monospace', letterSpacing: 1 }}
+          style={{ width: '100%', boxSizing: 'border-box', background: BG3, border: `1px solid ${confirmed ? '#f87171' : BDR}`, borderRadius: 6, padding: '0.6rem 0.8rem', color: TXT, fontSize: '0.9rem', outline: 'none', marginBottom: 12, fontFamily: 'monospace' }}
         />
         {error && <p style={{ margin: '0 0 10px', fontSize: '0.8rem', color: '#f87171' }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
@@ -437,7 +437,7 @@ function VsAverageBar({ myBest, globalAvg, label }) {
   return (
     <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1.25rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-        <span style={{ fontSize: '0.75rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.07em' }}>vs Global Average · {label}</span>
+        <span style={{ fontSize: '0.75rem', color: MUT }}>vs Global Average · {label}</span>
         <span style={{ fontSize: '0.82rem', fontWeight: 700, color: ahead ? ORG : '#f87171' }}>
           {ahead ? '+' : ''}{diff} yds {ahead ? 'ahead' : 'behind'}
         </span>
@@ -476,7 +476,7 @@ function RankColumn({ label, rank, total, percentile, chip, sub, muted, first })
       paddingLeft: first ? 0 : '1.5rem',
       borderLeft: first ? 'none' : '1px solid rgba(255,0,144,0.2)',
     }}>
-      <span style={{ fontSize: '0.72rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 700 }}>
+      <span style={{ fontSize: '0.72rem', color: MUT, fontWeight: 600 }}>
         {label}
       </span>
       {rank ? (
@@ -486,7 +486,7 @@ function RankColumn({ label, rank, total, percentile, chip, sub, muted, first })
           </span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
             {percentile != null && (
-              <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,0,144,0.3)', borderRadius: 20, padding: '3px 10px', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.02em' }}>
+              <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '3px 10px', fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.02em' }}>
                 Top {percentile}%
               </span>
             )}
@@ -515,15 +515,7 @@ function RankColumn({ label, rank, total, percentile, chip, sub, muted, first })
 function RankStrip({ rank, totalClubs, percentile, category, countryRank, countryTotal, countryPercentile, countryCode, myVenueRank, myVenueTotal, myVenuePercentile, myVenueName }) {
   if (!rank) return null;
   return (
-    <div style={{
-      background: 'linear-gradient(135deg, rgba(255,0,144,0.14), rgba(255,0,144,0.03))',
-      border: '1px solid rgba(255,0,144,0.35)',
-      borderRadius: 12,
-      padding: '1.25rem 1.5rem',
-      display: 'flex',
-      flexWrap: 'wrap',
-      rowGap: '1.25rem',
-    }}>
+    <div style={{background:'#242424',border:'1px solid rgba(255,255,255,0.14)',borderRadius:12,padding:'1.25rem 1.5rem',display:'flex',flexWrap:'wrap',rowGap:'1.25rem'}}>
       <RankColumn
         first
         label="Global Rank"
@@ -613,22 +605,12 @@ function PeerGroupRankStrip({ show, ageGroupRank, ageGroupTotal, ageGroupLabel, 
 function VenueRankStrip({ rank, totalVenues, scorePercentile, categoriesCounted }) {
   if (!rank) return null;
   return (
-    <div style={{
-      background: 'linear-gradient(135deg, rgba(255,0,144,0.14), rgba(255,0,144,0.03))',
-      border: '1px solid rgba(255,0,144,0.35)',
-      borderRadius: 12,
-      padding: '1.25rem 1.5rem',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      flexWrap: 'wrap',
-      gap: '0.75rem',
-    }}>
+    <div style={{background:'#242424',border:'1px solid rgba(255,255,255,0.14)',borderRadius:12,padding:'1.25rem 1.5rem',display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:'0.75rem'}}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.75rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '2.6rem', fontWeight: 900, color: ORG, letterSpacing: '-0.03em', lineHeight: 1 }}>
           #{rank}
         </span>
-        <span style={{ fontSize: '0.95rem', fontWeight: 700, color: TXT, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <span style={{ fontSize: '0.95rem', fontWeight: 600, color: TXT }}>
           Global Venue Rank
         </span>
         {categoriesCounted > 0 && (
@@ -639,7 +621,7 @@ function VenueRankStrip({ rank, totalVenues, scorePercentile, categoriesCounted 
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
         {scorePercentile != null && (
-          <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,0,144,0.3)', borderRadius: 20, padding: '4px 12px', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.03em' }}>
+          <span style={{ background: 'rgba(255,0,144,0.16)', color: ORG, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 20, padding: '4px 12px', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.03em' }}>
             Top {scorePercentile}% avg. across categories
           </span>
         )}
@@ -658,7 +640,7 @@ const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 function AlphabetFilter({ active, availableLetters, onSelect }) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '0.75rem 1.25rem', borderBottom: `1px solid ${BDR}`, background: BG3 }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, padding: '0.75rem 1.25rem', borderBottom: `1px solid ${BDR}`, background: BG3, borderRadius: 10 }}>
       <button
         onClick={() => onSelect(null)}
         style={{
@@ -742,7 +724,7 @@ function PlayerBreakdown({ entries }) {
             <thead>
               <tr style={{ background: BG3, borderBottom: `1px solid ${BDR}` }}>
                 {['Player', 'Best Drive', 'Avg Drive', 'Submissions', ''].map((h) => (
-                  <th key={h} style={{ padding: '0.6rem 1.1rem', textAlign: 'left', fontSize: '0.68rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>{h}</th>
+                  <th key={h} style={{ padding: '0.6rem 1.1rem', textAlign: 'left', fontSize: '0.68rem', color: MUT, fontWeight: 600 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -811,7 +793,7 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
       {entries.length === 0 ? (
         <div style={{ padding: '3rem', textAlign: 'center', color: MUT }}>
           <p style={{ marginBottom: '1rem' }}>No drives submitted yet.</p>
-          <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, padding: '0.55rem 1.25rem', borderRadius: 7, textDecoration: 'none', fontSize: '0.9rem' }}>{isClub ? 'Submit a drive →' : 'Submit your first drive →'}</a>
+          <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, padding: '0.55rem 1.25rem', borderRadius: 7, textDecoration: 'none', fontSize: '0.9rem' }}>{isClub ? 'Submit a drive' : 'Submit your first drive'}</a>
         </div>
       ) : (
         <div style={{ overflowX: 'auto' }}>
@@ -819,7 +801,7 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
             <thead>
               <tr style={{ background: BG3, borderBottom: `1px solid ${BDR}` }}>
                 {['#', 'Distance', 'Player', 'Club Used', 'HCP', 'Date', 'Category'].map((h) => (
-                  <th key={h} style={{ padding: '0.55rem 1rem', textAlign: 'left', fontSize: '0.68rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600 }}>{h}</th>
+                  <th key={h} style={{ padding: '0.55rem 1rem', textAlign: 'left', fontSize: '0.68rem', color: MUT, fontWeight: 600 }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -863,7 +845,7 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
                   onClick={() => setPage((p) => Math.min(pageCount - 1, p + 1))}
                   disabled={currentPage >= pageCount - 1}
                   style={{ background: 'transparent', border: `1px solid ${BDR}`, color: currentPage >= pageCount - 1 ? DIM : TXT, padding: '0.35rem 0.8rem', borderRadius: 6, fontSize: '0.78rem', cursor: currentPage >= pageCount - 1 ? 'not-allowed' : 'pointer' }}>
-                  Next →
+                  Next
                 </button>
               </div>
             </div>
@@ -875,7 +857,7 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
 }
 
 // Weekly leaderboard — split by category, resets every Monday
-const WEEKLY_MEDALS = ['🥇', '🥈', '🥉'];
+const WEEKLY_MEDALS = ['', '', ''];
 // Individual/simulator accounts' own single-category weekly view. Reuses
 // WeeklyCategoryCard — the exact same card component the club/venue scroll
 // row renders — so a player sees their category in the identical visual
@@ -887,12 +869,12 @@ const WEEKLY_MEDALS = ['🥇', '🥈', '🥉'];
 // which doesn't collect either.
 function CompleteProfilePrompt({ onEditClick }) {
   return (
-    <div style={{ background: BG2, border: `1px solid ${ORG}`, borderRadius: 10, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+    <div style={{ background: BG2, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 10, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
       <div style={{ fontSize: '0.85rem', color: TXT }}>
         Complete your profile so we know which leaderboard to show you.
       </div>
       <button onClick={onEditClick} style={{ background: ORG, color: '#000', fontWeight: 700, fontSize: '0.8rem', padding: '0.45rem 1rem', borderRadius: 6, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap' }}>
-        Edit Profile →
+        Edit Profile
       </button>
     </div>
   );
@@ -928,11 +910,11 @@ function WeeklyLeaderboard({ weeklyData }) {
       )}
 
       {!hasSubmitted && hasEntries && (
-        <div style={{ margin: '1.1rem 1.25rem 0', padding: '0.9rem 1.1rem', borderRadius: 8, background: 'rgba(255,0,144,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+        <div style={{ margin: '1.1rem 1.25rem 0', padding: '0.9rem 1.1rem', borderRadius: 8, background: 'rgba(255,255,255,0.03)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ fontSize: '0.82rem', color: TXT }}>
             This week's leader is out at <strong style={{ color: ORG }}>{fmt(leaderDist)}</strong> — think you can beat it?
           </div>
-          <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, fontSize: '0.78rem', padding: '0.4rem 0.9rem', borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>Submit your drive →</a>
+          <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, fontSize: '0.78rem', padding: '0.4rem 0.9rem', borderRadius: 6, textDecoration: 'none', whiteSpace: 'nowrap' }}>Submit your drive</a>
         </div>
       )}
 
@@ -942,7 +924,7 @@ function WeeklyLeaderboard({ weeklyData }) {
         ) : (
           <div style={{ textAlign: 'center', color: MUT, padding: '1rem 0' }}>
             <p style={{ marginBottom: '1rem', fontSize: '0.88rem' }}>No drives submitted this week yet — every category resets Monday, so this is your chance to lead it.</p>
-            <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, padding: '0.55rem 1.25rem', borderRadius: 7, textDecoration: 'none', fontSize: '0.9rem' }}>Submit this week's drive →</a>
+            <a href="/submit" style={{ background: ORG, color: '#000', fontWeight: 700, padding: '0.55rem 1.25rem', borderRadius: 7, textDecoration: 'none', fontSize: '0.9rem' }}>Submit this week's drive</a>
           </div>
         )}
       </div>
@@ -1067,7 +1049,7 @@ function WeeklyCategoryCard({ cat, meId }) {
   const { top3, label } = cat;
   return (
     <div style={{ background: BG3, border: `1px solid ${top3.length ? 'rgba(255,0,144,0.2)' : BDR}`, borderRadius: 10, padding: '0.9rem 1rem', display: 'flex', flexDirection: 'column', minHeight: 200, width: '100%', boxSizing: 'border-box' }}>
-      <span style={{ fontSize: '0.68rem', color: ORG, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: 10 }}>{label}</span>
+      <span style={{ fontSize: '0.68rem', color: ORG, fontWeight: 600, marginBottom: 10 }}>{label}</span>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: top3.length === 0 ? 'center' : 'flex-start' }}>
         {top3.length === 0 ? (
           <div style={{ fontSize: '0.78rem', color: DIM, lineHeight: 1.6 }}>No entry yet —<br />be the first!</div>
@@ -1082,7 +1064,7 @@ function WeeklyCategoryCard({ cat, meId }) {
                     <span style={{ fontWeight: 700, fontSize: '0.8rem', color: isMe ? ORG : TXT, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.player}{isMe ? ' (you)' : ''}</span>
                   </div>
                   <div style={{ flexShrink: 0 }}>
-                    <span style={{ fontFamily: DISP, fontSize: '1.3rem', color: i === 0 ? ORG : MUT, letterSpacing: '.5px' }}>{Number(e.dist)}</span>
+                    <span style={{ fontFamily: SANS, fontSize: '1.3rem', color: i === 0 ? ORG : MUT, fontWeight: 700, letterSpacing: -0.2 }}>{Number(e.dist)}</span>
                     <span style={{ fontSize: '0.6rem', color: DIM, marginLeft: 2 }}>yds</span>
                   </div>
                 </div>
@@ -1151,7 +1133,7 @@ function TvDisplayPromo({ club, onManageClick }) {
   };
 
   return (
-    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${ORG}`, borderRadius: 10, padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
+    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 10, padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 320px' }}>
         <div style={{ fontSize: '1.6rem', lineHeight: 1 }}>📺</div>
         <div>
@@ -1223,7 +1205,7 @@ function VenueBadgeCard({ club }) {
   };
 
   return (
-    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${ORG}`, borderRadius: 10, padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
+    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 10, padding: '1.25rem 1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 18 }}>
       <div style={{ flex: '0 0 auto' }}>
         <img
           src={badgeImgUrl}
@@ -1310,7 +1292,7 @@ function ShareProfileCard({ club, rank, percentile }) {
   const iconBtnStyle = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 38, height: 38, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: 8, cursor: 'pointer', padding: 0 };
 
   return (
-    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: `1px solid ${ORG}`, borderRadius: 10, padding: '0.85rem 1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+    <div style={{ background: `linear-gradient(135deg, ${BG2}, ${BG3})`, border: '1px solid rgba(255,255,255,0.14)', borderRadius: 10, padding: '0.85rem 1rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <code style={{ fontSize: '0.78rem', color: TXT, background: 'rgba(255,255,255,0.06)', padding: '3px 8px', borderRadius: 5 }}>{profileUrl}</code>
         <button
@@ -1551,7 +1533,7 @@ function ClubDistancesCard({ club, onSave }) {
               key={u}
               onClick={() => handleUnitChange(u)}
               aria-pressed={unit === u}
-              style={{ background: unit === u ? ORG : 'transparent', color: unit === u ? '#fff' : MUT, border: 'none', padding: '0.3rem 0.8rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}>
+              style={{ background: unit === u ? ORG : 'transparent', color: unit === u ? '#fff' : MUT, border: 'none', padding: '0.3rem 0.8rem', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer', borderRadius: 8 }}>
               {UNIT_LABEL[u]}
             </button>
           ))}
@@ -1564,7 +1546,7 @@ function ClubDistancesCard({ club, onSave }) {
 
       {CLUB_GROUPS.map((group) => (
         <div key={group.label} style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: '0.68rem', color: MUT, textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: 8 }}>{group.label}</div>
+          <div style={{ fontSize: '0.68rem', color: MUT, marginBottom: 8 }}>{group.label}</div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '0.65rem' }}>
             {group.clubs.map((c) => {
               const n = Number(form[c.key]) || 0;
@@ -1611,8 +1593,8 @@ function ClubDistancesCard({ club, onSave }) {
         {status === 'saved' && !dirty && <span style={{ fontSize: '0.8rem', color: '#4ade80' }}>✓ Saved</span>}
         <a
           href="/submit"
-          style={{ marginLeft: 'auto', background: 'transparent', border: `1px solid ${ORG}`, color: ORG, fontWeight: 700, padding: '0.5rem 1.1rem', borderRadius: 6, textDecoration: 'none', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
-          Submit a drive →
+          style={{ marginLeft: 'auto', background: 'transparent', border: '1px solid rgba(255,255,255,0.14)', color: ORG, fontWeight: 700, padding: '0.5rem 1.1rem', borderRadius: 6, textDecoration: 'none', fontSize: '0.82rem', whiteSpace: 'nowrap' }}>
+          Submit a drive
         </a>
       </div>
 
@@ -1621,7 +1603,7 @@ function ClubDistancesCard({ club, onSave }) {
         <button
           onClick={toggleShortcut}
           aria-expanded={showShortcut}
-          style={{ background: 'transparent', border: 'none', padding: 0, color: ORG, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer' }}>
+          style={{ background: 'transparent', border: 'none', padding: 0, color: ORG, fontSize: '0.8rem', fontWeight: 700, cursor: 'pointer', borderRadius: 8 }}>
           {showShortcut ? '− Hide shortcut' : '+ Save a shortcut to update these quickly'}
         </button>
 
@@ -1711,7 +1693,7 @@ function VenueQuickActions({ club, onSetLink }) {
           <p style={sub}>The public page for {club?.courseName || 'your venue'}.</p>
         </div>
         {leaderboardPath ? (
-          <a href={leaderboardPath} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, marginTop: 'auto' }}>View leaderboard →</a>
+          <a href={leaderboardPath} target="_blank" rel="noopener noreferrer" style={{ ...primaryBtn, marginTop: 'auto' }}>View leaderboard</a>
         ) : (
           <button onClick={onSetLink} style={{ ...primaryBtn, marginTop: 'auto' }}>Set up your page</button>
         )}
@@ -1726,7 +1708,7 @@ function VenueQuickActions({ club, onSetLink }) {
             <a href="/knockout-setup-guide" target="_blank" rel="noopener noreferrer" style={{ color: MUT, textDecoration: 'underline', whiteSpace: 'nowrap' }}>See how it works</a>
           </p>
         </div>
-        <a href={KNOCKOUT_CREATE_PATH} style={{ ...primaryBtn, marginTop: 'auto' }}>Create / manage →</a>
+        <a href={KNOCKOUT_CREATE_PATH} style={{ ...primaryBtn, marginTop: 'auto' }}>Create / manage</a>
       </div>
 
       {/* 3. TV display / share link */}
@@ -1825,7 +1807,7 @@ function MyLeaderboardsCard({ club, onManage }) {
       })}
 
       <a href="/setup-leaderboard" style={{ display: 'block', boxSizing: 'border-box', textAlign: 'center', background: hasBoards ? 'transparent' : ORG, color: hasBoards ? TXT : '#000', fontWeight: 800, fontSize: '0.88rem', padding: '0.7rem 1rem', borderRadius: 8, textDecoration: 'none', border: `1px solid ${hasBoards ? BDR : ORG}` }}>
-        {hasBoards ? 'Create another leaderboard' : 'Create a leaderboard →'}
+        {hasBoards ? 'Create another leaderboard' : 'Create a leaderboard'}
       </a>
     </div>
   );
@@ -2457,7 +2439,7 @@ export default function DashboardPage({ onImpersonate }) {
                 )}
                 {club?.is_founding_member && <FoundingBadge />}
                 {club?.badge === 'simulator' && (
-                  <span style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}>Simulator</span>
+                  <span style={{ background: 'rgba(139,92,246,0.15)', color: '#a78bfa', border: '1px solid rgba(139,92,246,0.3)', borderRadius: 20, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 600 }}>Simulator</span>
                 )}
               </div>
               <p style={{ margin: 0, color: MUT, fontSize: '0.85rem' }}>
@@ -2471,7 +2453,7 @@ export default function DashboardPage({ onImpersonate }) {
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8, flexShrink: 0 }}>
             <button onClick={() => setShowModal(true)} style={{ background: 'transparent', border: `1px solid ${BDR}`, color: TXT, padding: '0.5rem 1rem', borderRadius: 7, cursor: 'pointer', fontSize: '0.82rem' }}>Edit Profile</button>
             {club?.accountType === 'club' && (
-              <a href="/venue-qr" style={{ background: 'transparent', border: `1px solid ${ORG}`, color: ORG, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', fontWeight: 700 }}>Get QR Poster</a>
+              <a href="/venue-qr" style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.14)', color: ORG, padding: '0.5rem 1rem', borderRadius: 7, fontSize: '0.82rem', textDecoration: 'none', fontWeight: 700 }}>Get QR Poster</a>
             )}
           </div>
         </div>
@@ -2658,8 +2640,8 @@ export default function DashboardPage({ onImpersonate }) {
           </p>
           <button
             onClick={() => setShowDeleteModal(true)}
-            style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.5)', color: '#f87171', fontWeight: 600, padding: '0.5rem 1.1rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.82rem', letterSpacing: 0.3 }}>
-            Delete Account →
+            style={{ background: 'transparent', border: '1px solid rgba(239,68,68,0.5)', color: '#f87171', fontWeight: 600, padding: '0.5rem 1.1rem', borderRadius: 6, cursor: 'pointer', fontSize: '0.82rem' }}>
+            Delete Account
           </button>
         </div>
         </Collapsible>
