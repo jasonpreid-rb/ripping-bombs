@@ -182,7 +182,9 @@ export default function Standings2027Page() {
     clubs.forEach(c => { m[c.id] = igHandle(c.instagram) })
     return m
   }, [clubs])
-  const handleOf = r => handleByOrg[r.orgId] || ''
+  // Never publish a handle for an account with any under-18 (or unknown-age) player.
+  const noHandle = useMemo(() => new Set((entries || []).filter(e => !(Number(e.age) >= 18)).map(e => e.orgId)), [entries])
+  const handleOf = r => noHandle.has(r.orgId) ? '' : handleByOrg[r.orgId] || ''
   const avatarOf = r => clubs.find(c => c.id === r.orgId)?.avatarUrl || ''
 
   const selected = selectedKey ? rows.find(r => r.key === selectedKey) : null
@@ -343,7 +345,7 @@ export default function Standings2027Page() {
                             <Avatar src={avatarOf(r)} name={r.player} />
                             <div style={{ minWidth: 0 }}>
                               <DriverName name={r.player} />
-                              {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
+                              {handle && <a href={`https://instagram.com/${handle.slice(1)}`} target="_blank" rel="noopener noreferrer nofollow" onClick={e => e.stopPropagation()} style={{ display: 'inline-block', fontFamily: SANS, fontSize: 12, color: MUT, marginTop: 2 }}>{handle}</a>}
                             </div>
                           </div>
                           <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>

@@ -316,6 +316,12 @@ async function fetchAllRows(supabase, table, cols) {
   }
 }
 
+// "@jason", "jason" or "instagram.com/jason/" -> "jason"; anything else -> ''.
+function igName(v) {
+  const s = String(v || '').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0].replace(/^@+/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : '';
+}
+
 // Profile image if the account has one, otherwise the player's initial.
 function Avatar({ src, name, size = 32 }) {
   return (
@@ -340,9 +346,9 @@ function HomeStandings({ year, orgs }) {
       const [entries, clubs] = await Promise.all([
         // Only the columns scoring needs: proof photos are what make '*' slow.
         fetchAllRows(supabase, 'entries', 'id,orgId,player,dist,hcp,age,gender,is_simulator,date,evidence_required,eventId'),
-        fetchAllRows(supabase, 'clubs', 'id,courseName,fullName,country'),
+        fetchAllRows(supabase, 'clubs', 'id,courseName,fullName,country,instagram'),
       ]);
-      if (!stopped) setData({ entries, clubs: clubs.map(c => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '' })) });
+      if (!stopped) setData({ entries, clubs: clubs.map(c => ({ id: c.id, name: c.courseName || c.fullName || '', country: c.country || '', instagram: c.instagram || '' })) });
     };
     const run = () => load().catch(() => { if (!stopped) setFailed(true); });
     run();
@@ -375,6 +381,9 @@ function HomeStandings({ year, orgs }) {
   const query = name.trim().toLowerCase();
   const matches = query.length < 2 ? [] : rows.filter(r => String(r.player).toLowerCase().includes(query)).slice(0, 3);
 
+  // Never publish a handle for an account with any under-18 (or unknown-age) player.
+  const noHandle = new Set((data?.entries || []).filter(e => !(Number(e.age) >= 18)).map(e => e.orgId));
+  const handleOf = r => noHandle.has(r.orgId) ? '' : igName(data?.clubs.find(c => c.id === r.orgId)?.instagram);
   const standing = r => {
     const above = rows.filter(x => x.position < r.position).pop();
     if (!above) return 'leading the category';
@@ -418,7 +427,10 @@ function HomeStandings({ year, orgs }) {
                 <span style={{ width: 22, flexShrink: 0, lineHeight: 0 }}>
                   {r.country && cloneElement(countryFlag(orgs.find(o => o.id === r.orgId)?.country || r.country.toUpperCase()), { style: { width: 22, height: 15, objectFit: 'cover', borderRadius: 2, display: 'block' } })}
                 </span>
-                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.player}</span><b>{r.points}</b>
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.player}</span>
+                  {handleOf(r) && <a href={`https://instagram.com/${handleOf(r)}`} target="_blank" rel="noopener noreferrer nofollow" style={{ display: 'inline-block', marginTop: 2, fontSize: 12, color: MUT }}>@{handleOf(r)}</a>}
+                </span><b>{r.points}</b>
               </div>
             </div>
           ))}
