@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState, useRef, useEffect, cloneElement } from 'react';
 import { useRouter } from 'next/router';
-import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
 import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
@@ -20,19 +20,7 @@ const TC_YELLOW = '#F5D90A'; // bag yellow
 const TC_LINK = 'https://teeclaw.com/rippingbombs';
 const TEECLAW_LOGO = null;
 
-// ── Layout + type tokens for the homepage (Strava-style makeover) ─────────────
-// One content width, one card radius, one headline style. Everything below
-// reads from these so the whole page can be tuned from here.
-const R_CARD = 16;   // panels and cards
-const R_BTN = 8;     // buttons
-const WRAP = { maxWidth:1120, margin:'0 auto', padding:'0 24px' };
-const H2 = { fontFamily:SANS, fontSize:'clamp(26px,3.4vw,36px)', fontWeight:700, letterSpacing:-0.5, lineHeight:1.15, color:TXT, margin:0 };
-const LEAD = { fontFamily:SANS, fontSize:16, lineHeight:1.65, color:MUT, margin:'12px 0 0', maxWidth:560 };
-const SECTION_TOP = 'clamp(48px,7vw,88px)';
-const btnPrimary = { background:ORG, color:'#000', fontFamily:SANS, fontWeight:700, fontSize:15, padding:'13px 26px', border:'none', borderRadius:R_BTN, cursor:'pointer', lineHeight:1.2 };
-const btnGhost = { background:'rgba(255,255,255,0.08)', color:'#fff', fontFamily:SANS, fontWeight:600, fontSize:15, padding:'13px 26px', border:'1px solid rgba(255,255,255,0.18)', borderRadius:R_BTN, cursor:'pointer', lineHeight:1.2 };
-const textLink = { fontFamily:SANS, fontWeight:600, fontSize:15, color:ORG, textDecoration:'none', display:'inline-block', marginTop:20 };
-const panel = { background:BG2, border:`1px solid ${BDR}`, borderRadius:R_CARD+4 };
+// Layout + type tokens (R_CARD, WRAP, H2, LEAD, btnPrimary, panel, ...) now live in lib/constants.js.
 
 // ── Instant rank widget lives in components/InstantRankWidget.jsx (replaced the old percentile calculator that was here) ──────────
 // ── Real drives: proof-photo grid ───────────────────────────────────────────────

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, R_CARD, btnPrimary, panel } from '../lib/constants';
 import RelatedPages from '../components/RelatedPages';
 import { countryFlag } from './UI';
 
@@ -23,7 +23,7 @@ export function SeoPage({ title, description, children }) {
         <meta property="og:title" content={title}/>
         <meta property="og:description" content={description}/>
       </Head>
-      <div style={{ padding:'48px 18px 80px', maxWidth:1000, margin:'0 auto' }}>
+      <div style={{ padding:'56px 24px 96px', maxWidth:1000, margin:'0 auto' }}>
         {children}
         <RelatedPages currentSlug={currentSlug} />
       </div>
@@ -32,27 +32,27 @@ export function SeoPage({ title, description, children }) {
 }
 
 export function SeoH1({ children }) {
-  return <h1 style={{ fontFamily:DISP, fontSize:'clamp(28px,5vw,48px)', color:TXT, letterSpacing:1, marginBottom:12, lineHeight:1.1, marginTop:28 }}>{children}</h1>;
+  return <h1 style={{ fontFamily:SANS, fontSize:'clamp(32px,5vw,52px)', fontWeight:800, color:TXT, letterSpacing:-1.5, marginBottom:16, lineHeight:1.08, marginTop:12 }}>{children}</h1>;
 }
 
 export function SeoH2({ children }) {
-  return <h2 style={{ fontFamily:DISP, fontSize:'clamp(20px,3vw,28px)', color:TXT, letterSpacing:1, margin:'32px 0 12px' }}>{children}</h2>;
+  return <h2 style={{ fontFamily:SANS, fontSize:'clamp(22px,3vw,28px)', fontWeight:700, color:TXT, letterSpacing:-0.4, lineHeight:1.2, margin:'48px 0 12px' }}>{children}</h2>;
 }
 
 export function SeoP({ children }) {
-  return <p style={{ fontFamily:SANS, fontSize:14, color:MUT, lineHeight:1.85, marginBottom:16 }}>{children}</p>;
+  return <p style={{ fontFamily:SANS, fontSize:16, color:MUT, lineHeight:1.7, maxWidth:720, marginBottom:16 }}>{children}</p>;
 }
 
 export function SeoTable({ headers, rows }) {
   return (
-    <div style={{ overflowX:'auto', marginBottom:24 }}>
-      <table style={{ width:'100%', borderCollapse:'collapse', background:BG2, border:`1px solid ${BDR}` }}>
+    <div style={{ overflowX:'auto', marginBottom:24, border:`1px solid ${BDR}`, borderRadius:R_CARD, background:BG2 }}>
+      <table style={{ width:'100%', borderCollapse:'collapse' }}>
         <thead>
-          <tr>{headers.map(h=><th key={h} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, fontWeight:700, letterSpacing:1, color:ORG, textTransform:'uppercase', textAlign:'left', borderBottom:`2px solid ${BDR}`, background:BG3 }}>{h}</th>)}</tr>
+          <tr>{headers.map(h=><th key={h} style={{ padding:'12px 16px', fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, textAlign:'left', borderBottom:`1px solid ${BDR}` }}>{h}</th>)}</tr>
         </thead>
         <tbody>
-          {rows.map((row,i)=><tr key={i} style={{ borderBottom:`1px solid ${BDR}` }}>
-            {row.map((cell,j)=><td key={j} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:13, color:j===0?TXT:MUT }}>{cell}</td>)}
+          {rows.map((row,i)=><tr key={i} style={{ borderBottom:i<rows.length-1?`1px solid ${BDR}`:'none' }}>
+            {row.map((cell,j)=><td key={j} style={{ padding:'14px 16px', fontFamily:SANS, fontSize:14, color:j===0?TXT:MUT }}>{cell}</td>)}
           </tr>)}
         </tbody>
       </table>
@@ -60,14 +60,12 @@ export function SeoTable({ headers, rows }) {
   );
 }
 
-export function SeoCTA() {
+export function SeoCTA({ headline="Track your club's longest drives", body='Free to join. Register your course and start submitting verified drives to the global leaderboard.', cta='Register your club free' }) {
   return (
-    <div style={{ background:'rgba(255,0,144,0.05)', border:'1px solid rgba(255,0,144,0.2)', padding:'28px 24px', margin:'32px 0', textAlign:'center' }}>
-      <div style={{ fontFamily:DISP, fontSize:24, color:TXT, letterSpacing:1, marginBottom:8 }}>TRACK YOUR CLUB'S LONGEST DRIVES</div>
-      <div style={{ fontFamily:SANS, fontSize:13, color:MUT, marginBottom:18 }}>Free to join. Register your course and start submitting verified drives to the global leaderboard.</div>
-      <Link href="/register" style={{ display:'inline-block', textDecoration:'none', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontWeight:700, fontSize:13, padding:'12px 28px', cursor:'pointer', letterSpacing:.5 }}>
-        REGISTER YOUR CLUB FREE →
-      </Link>
+    <div style={{ ...panel, padding:'40px 24px', margin:'40px 0', textAlign:'center' }}>
+      <div style={{ fontFamily:SANS, fontSize:'clamp(22px,3vw,28px)', fontWeight:700, color:TXT, letterSpacing:-0.4, marginBottom:8 }}>{headline}</div>
+      <div style={{ fontFamily:SANS, fontSize:15, color:MUT, margin:'0 auto 22px', maxWidth:480, lineHeight:1.6 }}>{body}</div>
+      <Link href="/register" style={{ ...btnPrimary, display:'inline-block', textDecoration:'none' }}>{cta}</Link>
     </div>
   );
 }
@@ -146,18 +144,18 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
 
   return (
     <SeoPage title={`${title} | Ripping Bombs`} description={description}>
-      <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase', marginBottom:10 }}>Global Leaderboard</div>
+      <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, marginBottom:10 }}>Global leaderboard</div>
       <SeoH1>{heading}</SeoH1>
       <SeoP>{intro}</SeoP>
 
       {records && (
         <>
           <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:10 }}>
-            <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase' }}>Category Records</div>
+            <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT }}>Category records</div>
             {activeCategory && (
               <button
                 onClick={() => setActiveCategory(null)}
-                style={{ background:'transparent', border:`1px solid ${BDR}`, color:DIM, fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:0.5, padding:'3px 10px', cursor:'pointer', textTransform:'uppercase' }}
+                style={{ background:'transparent', border:`1px solid ${BDR}`, color:DIM, fontFamily:SANS, fontSize:12, fontWeight:600, borderRadius:999, padding:'4px 12px', cursor:'pointer' }}
               >
                 ✕ Clear filter
               </button>
@@ -178,14 +176,15 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
                     background: BG2,
                     border: `1px solid ${isActive ? ORG : BDR}`,
                     padding: '16px 16px 14px',
+                    borderRadius: R_CARD,
                     cursor: 'pointer',
                     boxShadow: isActive ? `0 0 0 1px ${ORG}` : 'none',
                   }}
                 >
-                  <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, color: isActive ? ORG : DIM, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>{CATEGORY_LABELS[key]}</div>
+                  <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color: isActive ? ORG : MUT, marginBottom:8 }}>{CATEGORY_LABELS[key]}</div>
                   {rec ? (
                     <>
-                      <div style={{ fontFamily:DISP, fontSize:26, color:ORG, letterSpacing:0.5, lineHeight:1 }}>
+                      <div style={{ fontFamily:SANS, fontSize:26, fontWeight:700, color:TXT, letterSpacing:-0.5, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>
                         {cvt(rec.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span>
                       </div>
                       <div style={{ fontFamily:SANS, fontWeight:700, fontSize:13, color:TXT, marginTop:6 }}>{rec.player}</div>
@@ -211,9 +210,9 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
           {filtered.slice(0,3).map((e,i)=>{
             const org = orgFor(e.orgId);
             return (
-              <div key={e.id} style={{ background:BG2, border:`1px solid ${i===0?'rgba(255,0,144,0.3)':BDR}`, padding:'20px 20px 18px' }}>
-                <div style={{ fontSize:22, marginBottom:6 }}>{['🥇','🥈','🥉'][i]}</div>
-                <div style={{ fontFamily:DISP, fontSize:40, color:ORG, letterSpacing:1, lineHeight:1 }}>{cvt(e.dist)}</div>
+              <div key={e.id} style={{ background:BG2, border:`1px solid ${BDR}`, borderRadius:R_CARD, padding:'20px 20px 18px' }}>
+                <div style={{ fontFamily:SANS, fontSize:13, fontWeight:700, color:i===0?ORG:DIM, marginBottom:10 }}>{i+1}</div>
+                <div style={{ fontFamily:SANS, fontSize:40, fontWeight:800, color:TXT, letterSpacing:-1.5, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>{cvt(e.dist)}</div>
                 <div style={{ fontFamily:SANS, fontSize:10, color:DIM, marginBottom:6 }}>{unitLbl}</div>
                 <div style={{ fontFamily:SANS, fontWeight:700, fontSize:15, color:TXT }}>{e.player}</div>
                 <div style={{ fontFamily:SANS, fontSize:11, color:MUT, marginTop:3 }}>{org?.courseName}</div>
@@ -224,11 +223,11 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
         </div>
       )}
 
-      <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, background:BG2, marginBottom:32 }}>
+      <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, borderRadius:R_CARD, background:BG2, marginBottom:32 }}>
         <table style={{ width:'100%', borderCollapse:'collapse', minWidth:500 }}>
           <thead>
             <tr>{['Rank','Player','Distance','Club Used','HCP','Age','Course','Date'].map(h=>(
-              <th key={h} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:1.2, color:ORG, textTransform:'uppercase', textAlign:'left', borderBottom:`2px solid ${BDR}`, background:BG3 }}>{h}</th>
+              <th key={h} style={{ padding:'12px 16px', fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, textAlign:'left', borderBottom:`1px solid ${BDR}` }}>{h}</th>
             ))}</tr>
           </thead>
           <tbody>
@@ -237,16 +236,16 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
               return (
                 <tr key={e.id} style={{ borderBottom:`1px solid ${BDR}`, cursor:'pointer' }}
                   onClick={()=>router.push(`/drive/${e.id}`)}
-                  onMouseEnter={el=>el.currentTarget.style.background='rgba(255,0,144,0.04)'}
+                  onMouseEnter={el=>el.currentTarget.style.background='rgba(255,255,255,0.04)'}
                   onMouseLeave={el=>el.currentTarget.style.background='transparent'}>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:DIM }}>{i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}</td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT }}><Link href={`/drive/${e.id}`} style={{ color:'inherit', textDecoration:'none' }}>{e.player}</Link></td>
-                  <td style={{ padding:'10px 14px', fontFamily:DISP, fontSize:20, color:ORG }}>{cvt(e.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span></td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.club}</td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.hcp}</td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.age}</td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{org?.courseName||'—'}</td>
-                  <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:DIM }}>{e.date}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:DIM }}>{i+1}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT }}><Link href={`/drive/${e.id}`} style={{ color:'inherit', textDecoration:'none' }}>{e.player}</Link></td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:18, fontWeight:700, color:TXT, fontVariantNumeric:'tabular-nums' }}>{cvt(e.dist)} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl}</span></td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.club}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.hcp}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.age}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{org?.courseName||'—'}</td>
+                  <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:11, color:DIM }}>{e.date}</td>
                 </tr>
               );
             })}
@@ -255,13 +254,7 @@ export function FilteredLeaderboard({ title, description, heading, intro, entrie
         </table>
       </div>
 
-      <div style={{ background:'#0e0e0e', border:'1px solid rgba(255,0,144,0.2)', padding:'28px 24px', textAlign:'center' }}>
-        <div style={{ fontFamily:DISP, fontSize:24, color:'#fff', letterSpacing:1, marginBottom:8 }}>DOES YOUR CLUB HAVE A BIG HITTER?</div>
-        <div style={{ fontFamily:SANS, fontSize:13, color:'rgba(255,255,255,0.5)', marginBottom:16 }}>Register free and submit your competition longest drive results to the global leaderboard.</div>
-        <Link href="/register" style={{ display:'inline-block', textDecoration:'none', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontWeight:700, fontSize:12, padding:'12px 28px', cursor:'pointer', letterSpacing:.5 }}>
-          REGISTER YOUR CLUB FREE →
-        </Link>
-      </div>
+      <SeoCTA headline="Does your club have a big hitter?" body="Register free and submit your competition longest drive results to the global leaderboard." />
     </SeoPage>
   );
 }
@@ -325,8 +318,8 @@ export function CountryRecordPage({ countryCode, countryName, entries: propEntri
         </Head>
       )}
 
-      <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase', marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
-        Country Record {countryFlag(countryCode)}
+      <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, marginBottom:10, display:'flex', alignItems:'center', gap:6 }}>
+        Country record {countryFlag(countryCode)}
       </div>
       <SeoH1>Longest Golf Drives In {countryName}</SeoH1>
       <SeoP>
@@ -337,26 +330,25 @@ export function CountryRecordPage({ countryCode, countryName, entries: propEntri
       </SeoP>
 
       {hasData ? (
-        <div style={{ background:'linear-gradient(135deg, rgba(255,0,144,0.1), rgba(255,0,144,0.02))', border:`1px solid rgba(255,0,144,0.3)`, padding:'32px 28px', textAlign:'center', marginBottom:40 }}>
-          <div style={{ fontSize:28, marginBottom:8 }}>🏆</div>
-          <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, letterSpacing:3, color:ORG, textTransform:'uppercase', marginBottom:10 }}>
-            {countryName} Record
+        <div style={{ ...panel, padding:'40px 28px', textAlign:'center', marginBottom:40 }}>
+          <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, marginBottom:10 }}>
+            {countryName} record
           </div>
-          <div style={{ fontFamily:DISP, fontSize:'clamp(56px,12vw,96px)', color:ORG, letterSpacing:1, lineHeight:1 }}>
+          <div style={{ fontFamily:SANS, fontSize:'clamp(56px,12vw,96px)', fontWeight:800, color:ORG, letterSpacing:-3, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>
             {cvt ? cvt(record.dist) : record.dist}
           </div>
           <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginBottom:14 }}>{unitLbl || 'yards'}</div>
           <div style={{ fontFamily:SANS, fontWeight:700, fontSize:17, color:TXT, marginBottom:4 }}>{record.player}</div>
           <div style={{ fontFamily:SANS, fontSize:13, color:MUT }}>{orgFor(record.orgId)?.courseName || 'Simulator'}</div>
-          <Link href={`/drive/${record.id}`} style={{ display:'inline-block', textDecoration:'none', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontWeight:700, fontSize:12, padding:'10px 24px', cursor:'pointer', letterSpacing:.5, marginTop:18 }}>
-            VIEW DRIVE →
+          <Link href={`/drive/${record.id}`} style={{ ...btnPrimary, display:'inline-block', textDecoration:'none', marginTop:18 }}>
+            View drive
           </Link>
         </div>
       ) : (
-        <div style={{ background:BG2, border:`1px solid ${BDR}`, padding:'32px 24px', textAlign:'center', marginBottom:40 }}>
+        <div style={{ ...panel, padding:'32px 24px', textAlign:'center', marginBottom:40 }}>
           <div style={{ fontFamily:SANS, fontSize:13, color:DIM, marginBottom:16 }}>No verified drives from {countryName} yet — be the first.</div>
-          <Link href="/register" style={{ display:'inline-block', textDecoration:'none', background:'transparent', border:`1px solid ${ORG}`, color:ORG, fontFamily:SANS, fontWeight:700, fontSize:12, padding:'10px 24px', cursor:'pointer', letterSpacing:.5 }}>
-            REGISTER FREE →
+          <Link href="/register" style={{ ...btnPrimary, display:'inline-block', textDecoration:'none' }}>
+            Register free
           </Link>
         </div>
       )}
@@ -369,11 +361,11 @@ export function CountryRecordPage({ countryCode, countryName, entries: propEntri
             {CATEGORY_KEYS.map((key) => {
               const rec = categoryRecords[key];
               return (
-                <div key={key} onClick={() => rec && router.push(`/drive/${rec.id}`)} style={{ background:BG2, border:`1px solid ${BDR}`, padding:'16px 16px 14px', cursor: rec ? 'pointer' : 'default' }}>
-                  <div style={{ fontFamily:SANS, fontSize:10, fontWeight:700, color:DIM, textTransform:'uppercase', letterSpacing:0.8, marginBottom:8 }}>{CATEGORY_LABELS[key]}</div>
+                <div key={key} onClick={() => rec && router.push(`/drive/${rec.id}`)} style={{ background:BG2, border:`1px solid ${BDR}`, padding:'16px 16px 14px', borderRadius:R_CARD, cursor: rec ? 'pointer' : 'default' }}>
+                  <div style={{ fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, marginBottom:8 }}>{CATEGORY_LABELS[key]}</div>
                   {rec ? (
                     <>
-                      <div style={{ fontFamily:DISP, fontSize:26, color:ORG, letterSpacing:0.5, lineHeight:1 }}>
+                      <div style={{ fontFamily:SANS, fontSize:26, fontWeight:700, color:TXT, letterSpacing:-0.5, lineHeight:1, fontVariantNumeric:'tabular-nums' }}>
                         {cvt ? cvt(rec.dist) : rec.dist} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl || 'yds'}</span>
                       </div>
                       <div style={{ fontFamily:SANS, fontWeight:700, fontSize:13, color:TXT, marginTop:6 }}><Link href={`/drive/${rec.id}`} style={{ color:'inherit', textDecoration:'none' }}>{rec.player}</Link></div>
@@ -387,24 +379,24 @@ export function CountryRecordPage({ countryCode, countryName, entries: propEntri
           </div>
 
           <SeoH2>Top Drives In {countryName}</SeoH2>
-          <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, background:BG2, marginBottom:32 }}>
+          <div style={{ overflowX:'auto', border:`1px solid ${BDR}`, borderRadius:R_CARD, background:BG2, marginBottom:32 }}>
             <table style={{ width:'100%', borderCollapse:'collapse', minWidth:500 }}>
               <thead>
                 <tr>
                   {['Rank','Player','Distance','Club Used','Course','Date'].map(h => (
-                    <th key={h} style={{ padding:'10px 14px', fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:1.2, color:ORG, textTransform:'uppercase', textAlign:'left', borderBottom:`2px solid ${BDR}`, background:BG3 }}>{h}</th>
+                    <th key={h} style={{ padding:'12px 16px', fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, textAlign:'left', borderBottom:`1px solid ${BDR}` }}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {top10.map((e, i) => (
                   <tr key={e.id} style={{ borderBottom:`1px solid ${BDR}`, cursor:'pointer' }} onClick={() => router.push(`/drive/${e.id}`)}>
-                    <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:13, color:DIM }}>{i===0?'🥇':i===1?'🥈':i===2?'🥉':`#${i+1}`}</td>
-                    <td style={{ padding:'10px 14px', fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT }}><Link href={`/drive/${e.id}`} style={{ color:'inherit', textDecoration:'none' }}>{e.player}</Link></td>
-                    <td style={{ padding:'10px 14px', fontFamily:DISP, fontSize:18, color:ORG }}>{cvt ? cvt(e.dist) : e.dist} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl || 'yds'}</span></td>
-                    <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.club}</td>
-                    <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:12, color:MUT }}>{orgFor(e.orgId)?.courseName || 'Simulator'}</td>
-                    <td style={{ padding:'10px 14px', fontFamily:SANS, fontSize:11, color:DIM }}>{e.date}</td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:13, color:DIM }}>{i+1}</td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontWeight:700, fontSize:14, color:TXT }}><Link href={`/drive/${e.id}`} style={{ color:'inherit', textDecoration:'none' }}>{e.player}</Link></td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:18, fontWeight:700, color:TXT, fontVariantNumeric:'tabular-nums' }}>{cvt ? cvt(e.dist) : e.dist} <span style={{ fontFamily:SANS, fontSize:10, color:DIM }}>{unitLbl || 'yds'}</span></td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{e.club}</td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:12, color:MUT }}>{orgFor(e.orgId)?.courseName || 'Simulator'}</td>
+                    <td style={{ padding:'14px 16px', fontFamily:SANS, fontSize:11, color:DIM }}>{e.date}</td>
                   </tr>
                 ))}
               </tbody>

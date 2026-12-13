@@ -469,6 +469,12 @@ export default function App({ Component, pageProps }) {
         <link key="canonical" rel="canonical" href={canonicalUrl} />
         <meta key="viewport" name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
+      <style jsx global>{`
+        :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+        }
+      `}</style>
       <Layout loggedOrg={loggedOrg} onLogout={()=>{ setLoggedOrg(null); localStorage.removeItem('rb_club'); localStorage.removeItem('rb_club_prev'); localStorage.removeItem('ko_session'); supabase.auth.signOut(); router.push('/'); }} unit={unit} setUnit={setUnit}
         onAdminClick={()=>setAdminPw({show:true,val:''})} pendingCount={pendingCount} onExitImpersonation={stopImpersonation}>
         <Component {...pageProps} {...sharedProps}/>
@@ -477,15 +483,15 @@ export default function App({ Component, pageProps }) {
       {/* Admin password modal */}
       {adminPw.show && (
         <div onClick={()=>setAdminPw({show:false,val:''})} style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.8)',zIndex:700,display:'flex',alignItems:'center',justifyContent:'center',padding:20,backdropFilter:'blur(4px)'}}>
-          <div onClick={e=>e.stopPropagation()} style={{background:BG2,border:`1px solid rgba(255,255,255,0.1)`,width:'100%',maxWidth:400,padding:30,position:'relative'}}>
+          <div onClick={e=>e.stopPropagation()} style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:20,width:'100%',maxWidth:400,padding:30,position:'relative',boxShadow:'0 24px 80px rgba(0,0,0,0.5)'}}>
             <button onClick={()=>setAdminPw({show:false,val:''})} style={{position:'absolute',top:14,right:16,background:'none',border:'none',color:MUT,fontSize:20,cursor:'pointer'}}>✕</button>
-            <div style={{fontFamily:DISP,fontSize:24,color:TXT,letterSpacing:1,marginBottom:20}}>Admin Access</div>
+            <div style={{fontFamily:SANS,fontSize:22,fontWeight:700,color:TXT,letterSpacing:-0.3,marginBottom:20}}>Admin access</div>
             <input type="password" value={adminPw.val} onChange={e=>setAdminPw({...adminPw,val:e.target.value})} placeholder="Enter admin password"
-              style={{width:'100%',background:'#2e2e2e',border:`1px solid ${BDR}`,padding:'10px 14px',color:TXT,fontFamily:SANS,fontSize:14,outline:'none',marginBottom:14,boxSizing:'border-box'}}
+              style={{width:'100%',background:'#2e2e2e',border:`1px solid ${BDR}`,borderRadius:8,padding:'11px 14px',color:TXT,fontFamily:SANS,fontSize:15,outline:'none',marginBottom:14,boxSizing:'border-box'}}
               onKeyDown={e=>{if(e.key==='Enter'){tryAdminLogin();}}}/>
             <button onClick={tryAdminLogin}
-              style={{background:'transparent',border:`1px solid ${ORG}`,color:ORG,fontFamily:SANS,fontWeight:700,fontSize:12,padding:'10px 22px',cursor:'pointer',width:'100%'}}>
-              Enter Dashboard →
+              style={{background:ORG,border:'none',borderRadius:8,color:'#000',fontFamily:SANS,fontWeight:700,fontSize:14,padding:'12px 22px',cursor:'pointer',width:'100%'}}>
+              Enter dashboard
             </button>
           </div>
         </div>
@@ -496,8 +502,8 @@ export default function App({ Component, pageProps }) {
 
       {/* Toast */}
       {toastMsg && (
-        <div style={{position:'fixed',bottom:22,right:22,zIndex:9999,background:'#2e2e2e',border:`1px solid ${ORG}`,padding:'12px 20px',fontFamily:SANS,fontSize:12,color:ORG,boxShadow:'0 8px 30px rgba(0,0,0,0.12)'}}>
-          ✓ {toastMsg}
+        <div style={{position:'fixed',bottom:22,right:22,zIndex:9999,background:'#2e2e2e',border:`1px solid ${BDR}`,borderRadius:12,padding:'12px 18px',fontFamily:SANS,fontSize:14,color:TXT,boxShadow:'0 8px 30px rgba(0,0,0,0.4)'}}>
+          <span style={{color:ORG,marginRight:6}}>✓</span>{toastMsg}
           <span style={{marginLeft:12,cursor:'pointer',opacity:.6}} onClick={()=>setToastMsg(null)}>✕</span>
         </div>
       )}
