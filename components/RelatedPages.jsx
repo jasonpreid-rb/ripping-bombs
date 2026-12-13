@@ -12,12 +12,7 @@
 //   <RelatedPages currentSlug="sim-distance-real-or-fake" />
 
 import { getRelatedPages, categoryLabels } from '../lib/seoPages';
-
-const ORG = '#FF0090';
-const TXT = '#f0f0f0';
-const MUT = '#888';
-const BG2 = '#161616';
-const BDR = '#2a2a2a';
+import { ORG, TXT, MUT, BG2, BDR, SANS, R_CARD } from '../lib/constants';
 
 export default function RelatedPages({ currentSlug, limit = 4 }) {
   const related = getRelatedPages(currentSlug, limit);
@@ -26,25 +21,25 @@ export default function RelatedPages({ currentSlug, limit = 4 }) {
   const categoryLabel = categoryLabels[related[0].category] || 'Related';
 
   return (
-    <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: 10, padding: '1.5rem', margin: '2rem 0' }}>
-      <h2 style={{ margin: '0 0 1rem', fontSize: '0.95rem', fontWeight: 700, color: TXT, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+    <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: R_CARD + 4, padding: '28px 28px 24px', margin: '48px 0 0' }}>
+      <h2 style={{ fontFamily: SANS, margin: '0 0 16px', fontSize: 20, fontWeight: 700, letterSpacing: -0.3, color: TXT }}>
         More on {categoryLabel}
       </h2>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-        {related.map((page) => (
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {related.map((page, i) => (
           <a
             key={page.slug}
             href={`/${page.slug}`}
-            style={{ color: ORG, fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}
-            onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
-            onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
+            style={{ fontFamily: SANS, color: TXT, fontSize: 15, fontWeight: 600, textDecoration: 'none', padding: '12px 0', borderTop: i === 0 ? 'none' : `1px solid ${BDR}` }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = ORG)}
+            onMouseLeave={(e) => (e.currentTarget.style.color = TXT)}
           >
-            {page.title} →
+            {page.title}
           </a>
         ))}
       </div>
-      <a href="/resources" style={{ display: 'inline-block', marginTop: '1rem', fontSize: '0.78rem', color: MUT, textDecoration: 'none' }}>
-        Browse all guides & leaderboards →
+      <a href="/resources" style={{ display: 'inline-block', marginTop: 16, fontFamily: SANS, fontSize: 14, fontWeight: 600, color: ORG, textDecoration: 'none' }}>
+        Browse all guides and leaderboards
       </a>
     </div>
   );

@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Head from 'next/head';
 import { RBLogoWhite } from './Logo';
-import { ORG, MUT, BDR, DIM, SANS, DISP } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, btnPrimary } from '../lib/constants';
 
 
 // Default social-share (Open Graph / Twitter) tags, inherited by every page that
@@ -27,7 +27,7 @@ function MarqueeLogo({ name, logo }) {
   const [failed, setFailed] = useState(false);
   const showLogo = logo && !failed;
   return (
-    <div className="brand-chip" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 34, minWidth: 112, padding: '0 18px', border: '1px solid rgba(255,255,255,0.10)', background: 'rgba(255,255,255,0.02)', transition: 'border-color .2s, background .2s', flexShrink: 0 }}>
+    <div className="brand-chip" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 34, minWidth: 112, padding: '0 18px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.10)', background: 'rgba(255,255,255,0.02)', transition: 'border-color .2s, background .2s', flexShrink: 0 }}>
       {showLogo ? (
         <div style={{ height: 22, width: 76, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <img
@@ -41,7 +41,7 @@ function MarqueeLogo({ name, logo }) {
           />
         </div>
       ) : (
-        <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.5)', letterSpacing: 1.5, textTransform: 'uppercase', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.55)', whiteSpace: 'nowrap' }}>{name}</span>
       )}
     </div>
   );
@@ -88,11 +88,11 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
   ];
   const menuLink = (label, href, cls = '') => (
     <Link key={href} href={href} className={`menu-item ${cls}`.trim()} onClick={() => setMenuOpen(false)}
-      style={isActive(href) ? { background: ORG, borderColor: ORG, color: '#111' } : undefined}>{label}</Link>
+      style={isActive(href) ? { background: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.1)', color: '#fff' } : undefined}>{label}</Link>
   );
 
   const NavBtn = ({ href, label }) => (
-    <Link href={href} onClick={() => setMenuOpen(false)} style={{ display: 'inline-block', textDecoration: 'none', background: isActive(href) ? ORG : 'transparent', border: isActive(href) ? 'none' : '1px solid rgba(255,255,255,0.15)', color: isActive(href) ? '#111' : 'rgba(255,255,255,0.7)', fontFamily: SANS, fontWeight: 600, fontSize: 12, padding: '7px 16px', borderRadius: 0, cursor: 'pointer', letterSpacing: .3 }}>{label}</Link>
+    <Link href={href} onClick={() => setMenuOpen(false)} style={{ display: 'inline-block', textDecoration: 'none', background: isActive(href) ? 'rgba(255,255,255,0.1)' : 'transparent', color: isActive(href) ? '#fff' : 'rgba(255,255,255,0.7)', fontFamily: SANS, fontWeight: 600, fontSize: 14, padding: '8px 14px', borderRadius: 8, cursor: 'pointer' }}>{label}</Link>
   );
 
   const UnitToggle = () => (
@@ -122,25 +122,25 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
       {/* Impersonation banner — an admin viewing as another account, or an owner managing one of their leaderboards */}
       {loggedOrg?._impersonating && (
         <div style={{ background: adminView ? '#f59e0b' : ORG, padding: '9px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, position: 'relative', zIndex: 102, flexWrap: 'wrap' }}>
-          <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 700, color: '#111', letterSpacing: .5, textTransform: 'uppercase' }}>
+          <span style={{ fontFamily: SANS, fontSize: 13, fontWeight: 700, color: '#111' }}>
             {adminView
               ? <>👁 Viewing as {loggedOrg.courseName || loggedOrg.fullName} — Admin Mode</>
               : <>Managing {loggedOrg.courseName || loggedOrg.fullName}</>}
           </span>
-          <button onClick={onExitImpersonation} style={{ background: '#111', border: 'none', color: adminView ? '#f59e0b' : ORG, fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '5px 12px', cursor: 'pointer' }}>{adminView ? 'Exit to Admin' : 'Back to my account'}</button>
+          <button onClick={onExitImpersonation} style={{ background: '#111', border: 'none', color: adminView ? '#f59e0b' : ORG, fontFamily: SANS, fontWeight: 700, fontSize: 12, padding: '5px 12px', borderRadius: 6, cursor: 'pointer' }}>{adminView ? 'Exit to Admin' : 'Back to my account'}</button>
         </div>
       )}
 
       {/* Announcement Banner — hidden on mobile via .promo-banner CSS rule */}
       {!bannerDismissed && (
-        <div className="promo-banner" style={{ background: ORG, padding: '9px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 101 }}>
-          <Link href="/register" style={{ textDecoration: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontFamily: SANS, fontSize: 12, fontWeight: 700, color: '#fff', letterSpacing: .5, textTransform: 'uppercase' }}>
-              Submit Your Drive — Rank Globally, Instantly — FREE
+        <div className="promo-banner" style={{ background: BG2, borderBottom: `1px solid ${BDR}`, padding: '10px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', zIndex: 101 }}>
+          <Link href="/register" style={{ textDecoration: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 500, color: TXT }}>
+              Submit your drive. Rank globally, instantly. Free.
             </span>
-            <span style={{ fontFamily: SANS, fontSize: 11, fontWeight: 600, color: '#000', textDecoration: 'underline' }}>Register now</span>
+            <span style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: ORG }}>Register now</span>
           </Link>
-          <button onClick={() => setBannerDismissed(true)} style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.7)', fontSize: 16, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>✕</button>
+          <button onClick={() => setBannerDismissed(true)} aria-label="Dismiss" style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)', fontSize: 16, cursor: 'pointer', lineHeight: 1, padding: '0 4px' }}>✕</button>
         </div>
       )}
 
@@ -166,16 +166,16 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
             align-items:flex-end;
           }
         }
-        .menu-btn{display:inline-flex;align-items:center;gap:8px;position:relative;background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:12px;padding:7px 14px;letter-spacing:.3px;cursor:pointer;border-radius:0}
+        .menu-btn{display:inline-flex;align-items:center;gap:8px;position:relative;background:transparent;border:1px solid rgba(255,255,255,0.15);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:14px;padding:8px 14px;cursor:pointer;border-radius:8px}
         .menu-btn:hover,.menu-btn[aria-expanded="true"]{border-color:${ORG};color:#fff}
         .more-panel{position:absolute;top:100%;left:0;right:0;display:none;flex-direction:column;gap:10px;padding:16px 22px 20px;background:rgba(14,14,14,0.98);border-bottom:1px solid rgba(255,255,255,0.08);z-index:99;max-height:calc(100vh - 70px);overflow-y:auto}
         .more-panel.open{display:flex;animation:slideDown .2s ease}
-        .menu-item{display:block;text-decoration:none;text-align:left;background:transparent;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:14px;padding:12px 16px;border-radius:0;cursor:pointer;width:100%;box-sizing:border-box}
+        .menu-item{display:block;text-decoration:none;text-align:left;background:transparent;border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.8);font-family:${SANS};font-weight:600;font-size:14px;padding:12px 16px;border-radius:10px;cursor:pointer;width:100%;box-sizing:border-box}
         .menu-sep{display:none}
         .menu-unit{display:flex;align-items:center;justify-content:space-between;padding:6px 2px;font-family:${SANS};font-size:12px;color:rgba(255,255,255,0.5)}
         @media(min-width:681px){
-          .more-panel{left:auto;right:22px;width:290px;padding:6px;gap:0;border:1px solid rgba(255,255,255,0.1);box-shadow:0 14px 34px rgba(0,0,0,0.5)}
-          .menu-item{border:none;font-size:13px;padding:11px 14px}
+          .more-panel{left:auto;right:22px;width:290px;padding:6px;gap:0;border:1px solid rgba(255,255,255,0.1);border-radius:14px;box-shadow:0 14px 34px rgba(0,0,0,0.5)}
+          .menu-item{border:none;font-size:14px;padding:11px 14px;border-radius:8px}
           .menu-item:hover{background:rgba(255,255,255,0.06)}
           .menu-sep{display:block;height:1px;background:rgba(255,255,255,0.08);margin:6px 8px}
           .menu-unit{padding:8px 14px}
@@ -212,7 +212,7 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
           <NavBtn href="/leaderboard" label="Leaderboard"/>
           {loggedOrg
             ? <><NavBtn href="/dashboard" label="Dashboard"/><NavBtn href="/submit" label="Submit Drive"/></>
-            : <><NavBtn href="/login" label="Login"/><Link href="/register" style={{ textDecoration: 'none', display: 'inline-block', background: 'transparent', border: `1px solid ${ORG}`, color: ORG, fontFamily: SANS, fontWeight: 700, fontSize: 12, padding: '7px 16px', borderRadius: 0, cursor: 'pointer' }}>Register</Link></>
+            : <><NavBtn href="/login" label="Login"/><Link href="/register" style={{ ...btnPrimary, textDecoration: 'none', display: 'inline-block', fontSize: 14, padding: '8px 18px' }}>Register</Link></>
           }
           <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen(m => !m)}>
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" focusable="false"><path d="M0 1h16M0 6h16M0 11h16" stroke="currentColor" strokeWidth="1.5"/></svg>
@@ -221,11 +221,11 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
           </button>
         </nav>
         <div className="mobile-how-it-works" style={{ display: 'none', alignItems: 'center', gap: 8 }}>
-          <Link href="/how-it-works" style={{ textDecoration: 'none', display: 'inline-block', background: 'transparent', border: `1px solid ${ORG}`, color: ORG, fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '7px 12px', borderRadius: 0, cursor: 'pointer', letterSpacing: .3, whiteSpace: 'nowrap' }}>
+          <Link href="/how-it-works" style={{ textDecoration: 'none', display: 'inline-block', background: 'transparent', border: '1px solid rgba(255,255,255,0.2)', color: '#fff', fontFamily: SANS, fontWeight: 600, fontSize: 13, padding: '7px 12px', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' }}>
             How It Works
           </Link>
           {!loggedOrg && (
-            <Link href="/register" style={{ textDecoration: 'none', display: 'inline-block', background: ORG, border: `1px solid ${ORG}`, color: '#111', fontFamily: SANS, fontWeight: 700, fontSize: 11, padding: '7px 12px', borderRadius: 0, cursor: 'pointer', letterSpacing: .3, whiteSpace: 'nowrap' }}>
+            <Link href="/register" style={{ textDecoration: 'none', display: 'inline-block', background: ORG, border: 'none', color: '#000', fontFamily: SANS, fontWeight: 700, fontSize: 13, padding: '8px 12px', borderRadius: 8, cursor: 'pointer', whiteSpace: 'nowrap' }}>
               Register
             </Link>
           )}
@@ -285,8 +285,8 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
         </button>
       </nav>
 
-      <div className="brand-marquee" style={{ background:'#0e0e0e', borderTop:'1px solid rgba(255,255,255,0.06)', borderBottom:'1px solid rgba(255,255,255,0.06)', padding:'18px 16px' }}>
-        <Link href="/supported-simulators" style={{ textDecoration: 'none', display: 'block', fontFamily:SANS, fontSize:9, fontWeight:700, letterSpacing:2, color:'rgba(255,255,255,0.18)', textTransform:'uppercase', textAlign:'center', marginBottom:12, cursor:'pointer' }}>Compatible with →</Link>
+      <div className="brand-marquee" style={{ borderTop:'1px solid rgba(255,255,255,0.06)', padding:'32px 16px' }}>
+        <Link href="/supported-simulators" style={{ textDecoration: 'none', display: 'block', fontFamily:SANS, fontSize:13, fontWeight:600, color:'rgba(255,255,255,0.45)', textAlign:'center', marginBottom:14, cursor:'pointer' }}>Compatible with</Link>
         <div className="brand-row" style={{ display:'flex', flexWrap:'wrap', justifyContent:'center', gap:10 }}>
           {SIM_BRANDS.map((brand, i) => (
             <MarqueeLogo key={i} name={brand.name} logo={brand.logo}/>
@@ -323,39 +323,39 @@ function SiteFooter() {
   }
 
   const inp = (val, onChange, placeholder, type='text', multi=false) => {
-    const s = { width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', padding:'9px 12px', color:'#fff', fontFamily:SANS, fontSize:13, outline:'none', resize:'none', boxSizing:'border-box' };
+    const s = { width:'100%', background:'rgba(255,255,255,0.07)', border:'1px solid rgba(255,255,255,0.12)', padding:'11px 14px', borderRadius:8, color:'#fff', fontFamily:SANS, fontSize:14, outline:'none', resize:'none', boxSizing:'border-box' };
     return multi ? <textarea value={val} onChange={onChange} placeholder={placeholder} rows={3} style={s}/> : <input type={type} value={val} onChange={onChange} placeholder={placeholder} style={s}/>;
   };
 
   return (
     <footer style={{ background: '#0e0e0e', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-      <div style={{ maxWidth: 1000, margin: '0 auto', padding: '52px 18px 32px' }}>
+      <div style={{ maxWidth: 1120, margin: '0 auto', padding: '64px 24px 32px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 36, marginBottom: 40 }}>
           <div>
             <RBLogoWhite height={32}/>
-            <div style={{ fontFamily: SANS, fontSize: 12, color: 'rgba(255,255,255,0.45)', marginTop: 14, marginBottom: 20, lineHeight: 1.7 }}>The global home of competition longest drives. Free to join, free to submit.</div>
+            <div style={{ fontFamily: SANS, fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 14, marginBottom: 20, lineHeight: 1.7 }}>The global home of competition longest drives. Free to join, free to submit.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[['Leaderboard','/leaderboard'],['Free Distance Tracker','/golf-drive-distance-tracker'],['All Guides & Leaderboards','/resources'],['Clubs & Events','/clubs'],['For Venues','/for-venues'],['Create Your Own Leaderboard','/create-your-own-golf-leaderboard'],['Register','/register'],['Login','/login'],['Contact Us','/contact']].map(([l,h]) => (
-                <Link key={h} href={h} style={{ fontFamily: SANS, fontSize: 12, color: 'rgba(255,255,255,0.55)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.55)'}>{l}</Link>
+                <Link key={h} href={h} style={{ fontFamily: SANS, fontSize: 14, color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.7)'}>{l}</Link>
               ))}
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: DIM, marginBottom: 12, textTransform: 'uppercase' }}>Leaderboards</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 14 }}>Leaderboards</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[['Global Leaderboard','/leaderboard'],['Hall of Fame','/hall-of-fame'],['Biggest Hitters By Country','/biggest-hitters-by-country'],["Longest Men's Drives",'/longest-mens-drive'],["Longest Women's Drives",'/longest-womens-drive'],['Low Handicap','/longest-drive-low-handicap'],['Mid Handicap','/longest-drive-mid-handicap'],['High Handicap','/longest-drive-high-handicap'],['Seniors (55+)','/longest-drive-seniors'],['Under 12','/longest-drive-juniors-u12'],['Youth (13-16)','/longest-drive-juniors-13-16']].map(([l,h]) => (
-                <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.4)'}>{l}</Link>
+                <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 14, color: 'rgba(255,255,255,0.6)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.6)'}>{l}</Link>
               ))}
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: DIM, marginBottom: 12, textTransform: 'uppercase' }}>Golf Guides</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 20 }}>
+            <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 14 }}>Golf Guides</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
               {[['Average Drive Distance','/average-golf-drive-distance-by-age'],['Longest Drives This Week','/longest-drives-this-week'],['How Far Do I Drive Compared To Others?','/how-far-do-i-drive-compared-to-others'],['Longest Drive Ever','/longest-golf-drive-ever'],['What Is A Good Drive?','/what-is-a-good-drive-in-golf'],['Long Drive Competition Guide','/golf-longest-drive-competition'],['Long Drive Equipment','/long-drive-golf-equipment'],['Supported Simulators','/supported-simulators']].map(([l,h]) => (
-                <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.4)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.4)'}>{l}</Link>
+                <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 14, color: 'rgba(255,255,255,0.6)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.6)'}>{l}</Link>
               ))}
             </div>
-            <div style={{ fontFamily: SANS, fontSize: 10, fontWeight: 700, letterSpacing: 1.5, color: DIM, marginBottom: 10, textTransform: 'uppercase' }}>Follow Us</div>
+            <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 12 }}>Follow Us</div>
             <div style={{ display: 'flex', gap: 10 }}>
               <a href="https://www.instagram.com/rippingbombs/" target="_blank" rel="noreferrer" aria-label="Instagram" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: '50%', border: `1px solid ${ORG}`, textDecoration: 'none', transition: 'background .15s' }} onMouseEnter={e=>e.currentTarget.style.background='rgba(255,0,144,0.12)'} onMouseLeave={e=>e.currentTarget.style.background='transparent'}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={ORG} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
@@ -366,28 +366,28 @@ function SiteFooter() {
             </div>
           </div>
           <div>
-            <div style={{ fontFamily: DISP, fontSize: 18, color: '#fff', letterSpacing: 1, marginBottom: 14 }}>GET IN TOUCH</div>
+            <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 14 }}>Get in touch</div>
             {sent === 'success'
-              ? <div style={{ background: 'rgba(255,0,144,0.1)', border: '1px solid rgba(255,0,144,0.3)', padding: 16, fontFamily: SANS, fontSize: 13, color: ORG }}>✓ Message sent!</div>
+              ? <div style={{ background: 'rgba(255,0,144,0.1)', border: '1px solid rgba(255,0,144,0.3)', borderRadius: 12, padding: 16, fontFamily: SANS, fontSize: 13, color: ORG }}>✓ Message sent!</div>
               : <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {inp(enquiry.name, e=>setEnquiry({...enquiry,name:e.target.value}), 'Your name')}
                   {inp(enquiry.email, e=>setEnquiry({...enquiry,email:e.target.value}), 'Your email', 'email')}
                   {inp(enquiry.message, e=>setEnquiry({...enquiry,message:e.target.value}), 'Your message...', 'text', true)}
-                  <button onClick={sendEnquiry} style={{ background: 'transparent', border: `1px solid ${ORG}`, color: ORG, fontFamily: SANS, fontWeight: 700, fontSize: 12, padding: '10px 20px', cursor: 'pointer', letterSpacing: .5 }}>Send Enquiry →</button>
+                  <button onClick={sendEnquiry} style={{ ...btnPrimary, fontSize: 14, padding: '11px 20px' }}>Send enquiry</button>
                 </div>
             }
           </div>
         </div>
         <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: 20, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>© 2026 rippingbombs.com · HRH Collective LTD</span>
-            <Link href="/about" style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.3)'}>About</Link>
-            <Link href="/how-verification-works" style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.3)'}>How Verification Works</Link>
-            <Link href="/privacy" style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.3)'}>Privacy</Link>
-            <Link href="/terms" style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.3)'}>Terms</Link>
+            <span style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>© 2026 rippingbombs.com · HRH Collective LTD</span>
+            <Link href="/about" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>About</Link>
+            <Link href="/how-verification-works" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>How Verification Works</Link>
+            <Link href="/privacy" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>Privacy</Link>
+            <Link href="/terms" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>Terms</Link>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-            <span style={{ fontFamily: SANS, fontSize: 11, color: 'rgba(255,255,255,0.3)' }}>The global home of competition longest drives</span>
+            <span style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>The global home of competition longest drives</span>
           </div>
         </div>
       </div>

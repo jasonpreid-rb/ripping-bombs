@@ -114,3 +114,14 @@ button, a, [role="button"], summary {
     font-size: 16px !important;
   }
 }
+
+/* Clickable table rows: the text-cursor rule above also matched td/th, which
+   overrode the row's pointer cursor. Let cells inherit from their row instead
+   (text is still selectable). */
+td, th {
+  cursor: inherit;
+}
+
+::selection {
+  background: rgba(255, 0, 144, 0.35);
+}
