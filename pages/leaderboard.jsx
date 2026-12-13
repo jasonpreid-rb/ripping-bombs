@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useState, useEffect, useRef, useMemo, cloneElement } from 'react';
 
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, DISP, profileSlugFor } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, R_CARD, R_BTN, profileSlugFor } from '../lib/constants';
 import { fmtDate, tier, nowWeek, weekLabel, prevWeek, nextWeek, sameWeek } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD, playerKeyOf } from '../lib/categories';
 import { countryFlag, BadgePill, FoundingStar } from '../components/UI';
@@ -24,7 +24,7 @@ function PlayerName({ e, org, size = 14 }) {
     <Link
       href={`/profile/${slug}`}
       onClick={ev=>ev.stopPropagation()}
-      style={{fontFamily:SANS,fontWeight:700,fontSize:size,color:ORG,textDecoration:'none',borderBottom:`1px solid rgba(255,0,144,0.3)`}}>
+      style={{fontFamily:SANS,fontWeight:700,fontSize:size,color:TXT,textDecoration:'none',borderBottom:'1px solid rgba(255,255,255,0.3)'}}>
       {e.player}
     </Link>
   ) : (
@@ -44,7 +44,7 @@ function VideoBadge({ e }) {
       rel="noopener noreferrer nofollow ugc"
       onClick={ev => ev.stopPropagation()}
       title={verified ? 'Verified: Ripping Bombs checked the video of this drive' : 'The player shared a video of this drive'}
-      style={{display:'inline-block',marginLeft:8,padding:'2px 7px',border:`1px solid ${verified?ORG:BDR}`,color:verified?ORG:MUT,fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:.5,textTransform:'uppercase',textDecoration:'none',whiteSpace:'nowrap',lineHeight:1.4}}
+      style={{display:'inline-block',marginLeft:8,padding:'2px 9px',borderRadius:999,border:`1px solid ${verified?ORG:BDR}`,color:verified?ORG:MUT,fontFamily:SANS,fontSize:11,fontWeight:600,textDecoration:'none',whiteSpace:'nowrap',lineHeight:1.4}}
     >
       {verified ? '✓ Verified' : '▶ Video'}
     </a>
@@ -55,7 +55,7 @@ function VideoBadge({ e }) {
 // evidence. The drive stays visible but is not ranked or counted anywhere.
 function EvidenceTag() {
   return (
-    <span title="This drive is not ranked or counted while more evidence is requested" style={{display:'inline-block',marginTop:4,padding:'2px 7px',border:`1px solid ${ORG}`,background:'rgba(0,0,0,0.6)',color:ORG,fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:.8,textTransform:'uppercase',whiteSpace:'nowrap',lineHeight:1.4}}>
+    <span title="This drive is not ranked or counted while more evidence is requested" style={{display:'inline-block',marginTop:4,padding:'2px 10px',borderRadius:999,border:`1px solid ${ORG}`,background:'rgba(0,0,0,0.6)',color:ORG,fontFamily:SANS,fontSize:11,fontWeight:700,whiteSpace:'nowrap',lineHeight:1.4}}>
       More evidence required
     </span>
   );
@@ -86,7 +86,6 @@ function ShareButton({ e, onShare, hit = 30 }) {
 function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
   const fl = !!e.evidence_required;
   const dimS = fl ? { opacity: 0.4 } : null;
-  const medal = fl ? null : rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
   const meta = [
     e.club,
     e.hcp!=null && e.hcp!=='' ? `HCP ${e.hcp}` : null,
@@ -95,7 +94,7 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
   ].filter(Boolean).join(' · ');
   // Same wording as the homepage cards: sim entries read "Sim", official ones show the venue.
   const where = [
-    e.is_simulator ? '🖥️ Sim' : (org?.courseName || null),
+    e.is_simulator ? 'Simulator' : (org?.courseName || null),
     e.tournament || null,
     fmtDate(e.date),
     tier(e.dist),
@@ -105,9 +104,9 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
       className="rb-lb-row"
       data-hl={highlight?'1':undefined}
       onClick={()=>onView(e)}
-      style={{display:'flex',alignItems:'center',gap:10,padding:'12px 14px',borderBottom:`1px solid ${BDR}`,cursor:'pointer',background:highlight?'rgba(255,0,144,0.14)':'transparent',boxShadow:highlight?`inset 3px 0 0 ${ORG}`:'none'}}
+      style={{display:'flex',alignItems:'center',gap:10,padding:'14px 14px',borderBottom:`1px solid ${BDR}`,cursor:'pointer',background:highlight?'rgba(255,0,144,0.14)':'transparent',boxShadow:highlight?`inset 3px 0 0 ${ORG}`:'none'}}
     >
-      <div style={{...dimS,width:32,flexShrink:0,textAlign:'center',fontFamily:SANS,fontSize:medal?20:12,color:DIM}}>{fl?'—':(medal||`#${rank}`)}</div>
+      <div style={{...dimS,width:32,flexShrink:0,textAlign:'center',fontFamily:SANS,fontSize:14,fontWeight:rank<=3&&!fl?700:500,color:rank===1&&!fl?ORG:rank<=3&&!fl?TXT:DIM,fontVariantNumeric:'tabular-nums'}}>{fl?'—':rank}</div>
       <div style={{...dimS,flexShrink:0,lineHeight:0}}><PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={36} /></div>
       <div style={{...dimS,flex:1,minWidth:0}}>
         <div style={{display:'flex',alignItems:'center',gap:6,minWidth:0}}>
@@ -119,7 +118,7 @@ function MobileRow({ e, rank, org, onView, onShare, cvt, unitLbl, highlight }) {
         <div style={{fontFamily:SANS,fontSize:11,color:DIM,marginTop:2,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{where}</div>
       </div>
       <div style={{flexShrink:0,display:'flex',flexDirection:'column',alignItems:'flex-end',gap:0}}>
-        <div style={{...dimS,display:'flex',alignItems:'center',justifyContent:'flex-end',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:26,color:ORG,lineHeight:1}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
+        <div style={{...dimS,display:'flex',alignItems:'center',justifyContent:'flex-end',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:SANS,fontSize:24,fontWeight:700,color:TXT,lineHeight:1,fontVariantNumeric:'tabular-nums'}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:11,color:DIM,marginLeft:3}}>{unitLbl}</span></div>
         {fl ? <EvidenceTag /> : <VideoBadge e={e} />}
         {!fl && <ShareButton e={e} onShare={onShare} hit={40} />}
       </div>
@@ -204,16 +203,16 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
       onClickCapture={handleClickCapture}
       onTouchStart={dismissHint}
       className="rb-table-scroll"
-      style={{overflowX:'auto',WebkitOverflowScrolling:'touch',border:`1px solid ${BDR}`,background:BG2,cursor:'grab'}}
+      style={{overflowX:'auto',WebkitOverflowScrolling:'touch',border:`1px solid ${BDR}`,borderRadius:R_CARD,background:BG2,cursor:'grab'}}
     >
       <table style={{width:'100%',borderCollapse:'collapse',minWidth:750}}>
         <thead>
           <tr>
             {COLS.map((col,ci)=>{
-              const rankSticky  = ci===0 ? {...STICKY,left:0,         background:'#0e0e0e',borderRight:`1px solid ${BDR}`} : {};
-              const playerSticky= ci===1 ? {...STICKY,left:RANK_W,    background:'#0e0e0e',borderRight:`1px solid ${BDR}`} : {};
+              const rankSticky  = ci===0 ? {...STICKY,left:0,         background:BG2,borderRight:`1px solid ${BDR}`} : {};
+              const playerSticky= ci===1 ? {...STICKY,left:RANK_W,    background:BG2,borderRight:`1px solid ${BDR}`} : {};
               return (
-                <th key={col} style={{padding:'11px 14px',fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:1.2,color:DIM,textTransform:'uppercase',textAlign:'left',borderBottom:`2px solid ${BDR}`,...rankSticky,...playerSticky}}>
+                <th key={col} style={{padding:'13px 14px',fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,textAlign:'left',borderBottom:`1px solid ${BDR}`,...rankSticky,...playerSticky}}>
                   {col}
                 </th>
               );
@@ -229,25 +228,23 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
             const rank=rankOf(e);
             const fl=!!e.evidence_required;
             const dimS=fl?{opacity:0.4}:null;
-            const medal=fl?null:rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':null;
             const isHl = !!highlightKey && playerKeyOf(e)===highlightKey;
             const tdSticky = (left) => ({...STICKY, left, background:isHl?'#2a1220':BG2, borderRight:`1px solid ${BDR}`});
             return (
               <tr key={e.id} data-hl={isHl?'1':undefined} onClick={()=>onView(e)} style={{cursor:'pointer',borderBottom:`1px solid ${BDR}`,transition:'background .12s ease, box-shadow .12s ease',background:isHl?'rgba(255,0,144,0.14)':'transparent',boxShadow:isHl?`inset 3px 0 0 ${ORG}`:'none'}}
                 onMouseEnter={el=>{
-                  el.currentTarget.style.background='rgba(255,0,144,0.12)';
-                  el.currentTarget.style.boxShadow=`inset 3px 0 0 ${ORG}`;
-                  [...el.currentTarget.querySelectorAll('td[data-sticky]')].forEach(td=>td.style.background='#2a1220');
+                  el.currentTarget.style.background='rgba(255,255,255,0.05)';
+                  [...el.currentTarget.querySelectorAll('td[data-sticky]')].forEach(td=>td.style.background=isHl?'#2a1220':'#2b2b2b');
                 }}
                 onMouseLeave={el=>{
                   el.currentTarget.style.background=isHl?'rgba(255,0,144,0.14)':'transparent';
                   el.currentTarget.style.boxShadow=isHl?`inset 3px 0 0 ${ORG}`:'none';
                   [...el.currentTarget.querySelectorAll('td[data-sticky]')].forEach(td=>td.style.background=isHl?'#2a1220':BG2);
                 }}>
-                <td data-sticky="1" style={{...tdSticky(0),padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM,minWidth:RANK_W}}>
-                  <span style={dimS||undefined}>{fl?'—':(medal||`#${rank}`)}</span>
+                <td data-sticky="1" style={{...tdSticky(0),padding:'14px 14px',fontFamily:SANS,fontSize:14,fontWeight:rank<=3&&!fl?700:500,color:rank===1&&!fl?ORG:rank<=3&&!fl?TXT:DIM,fontVariantNumeric:'tabular-nums',minWidth:RANK_W}}>
+                  <span style={dimS||undefined}>{fl?'—':rank}</span>
                 </td>
-                <td data-sticky="1" style={{...tdSticky(RANK_W),padding:'12px 14px',minWidth:PLAYER_W}}>
+                <td data-sticky="1" style={{...tdSticky(RANK_W),padding:'14px 14px',minWidth:PLAYER_W}}>
                   <div style={{...dimS,display:'flex',alignItems:'center',gap:8}}>
                     <PlayerAvatar fullName={org?.fullName || e.player} avatarUrl={org?.avatarUrl} size={28} />
                     <div>
@@ -256,16 +253,16 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
                     </div>
                   </div>
                 </td>
-                <td style={{padding:'12px 14px'}}>{fl&&<EvidenceTag />}<div style={{...dimS,display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:DISP,fontSize:20,color:ORG}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></div></td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.club}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.hcp}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.age}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
-                <td style={{...dimS,padding:'12px 14px'}}><span style={{fontFamily:SANS,fontSize:12,color:MUT}}>{e.is_simulator ? '🖥️ Sim' : (org?.courseName||'—')}</span>{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
-                <td style={{...dimS,padding:'12px 14px',fontFamily:SANS,fontSize:10,fontWeight:600,color:ORG}}>{tier(e.dist)}</td>
-                <td style={{padding:'12px 14px'}}>{!fl&&<ShareButton e={e} onShare={onShare} />}</td>
+                <td style={{padding:'14px 14px'}}>{fl&&<EvidenceTag />}<div style={{...dimS,display:'flex',alignItems:'center',whiteSpace:'nowrap'}}><CVBadge e={e} /><span style={{fontFamily:SANS,fontSize:18,fontWeight:700,color:TXT,fontVariantNumeric:'tabular-nums'}}>{cvt(e.dist)}</span><span style={{fontFamily:SANS,fontSize:10,color:DIM,marginLeft:3}}>{unitLbl}</span><VideoBadge e={e} /></div></td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:13,color:MUT}}>{e.club}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:13,color:MUT}}>{e.hcp}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:13,color:MUT}}>{e.age}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:13,color:MUT}}>{e.gender==='female'?'♀ Female':e.gender==='male'?'♂ Male':'—'}</td>
+                <td style={{...dimS,padding:'14px 14px'}}><span style={{fontFamily:SANS,fontSize:13,color:MUT}}>{e.is_simulator ? 'Simulator' : (org?.courseName||'—')}</span>{org?.badge&&<span style={{marginLeft:6}}><BadgePill badge={org.badge} small/></span>}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:12,color:DIM}}>{e.tournament||'—'}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:11,color:DIM}}>{fmtDate(e.date)}</td>
+                <td style={{...dimS,padding:'14px 14px',fontFamily:SANS,fontSize:12,fontWeight:600,color:MUT}}>{tier(e.dist)}</td>
+                <td style={{padding:'14px 14px'}}>{!fl&&<ShareButton e={e} onShare={onShare} />}</td>
               </tr>
             );
           })}
@@ -283,7 +280,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
     </div>
 
     {/* Phone layout — shown instead of the table under 640px (see MobileRow) */}
-    <div className="rb-lb-cards" style={{border:`1px solid ${BDR}`,background:BG2}}>
+    <div className="rb-lb-cards" style={{border:`1px solid ${BDR}`,borderRadius:R_CARD,overflow:'hidden',background:BG2}}>
       {rows.map(e=>(
         <MobileRow key={e.id} e={e} rank={rankOf(e)} org={orgFor(e.orgId)} onView={onView} onShare={onShare} cvt={cvt} unitLbl={unitLbl} highlight={!!highlightKey && playerKeyOf(e)===highlightKey} />
       ))}
@@ -301,7 +298,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
       @media (max-width: 640px) {
         .rb-lb-table-wrap { display: none !important; }
         .rb-lb-cards { display: block !important; }
-        .rb-lb-row:active { background: rgba(255,0,144,0.10); }
+        .rb-lb-row:active { background: rgba(255,255,255,0.05); }
       }
     `}</style>
     </>
@@ -521,32 +518,33 @@ export default function LeaderboardPage(props) {
         <title>Global Golf Longest Drive Leaderboard | Ripping Bombs</title>
         <meta name="description" content="The global longest drive leaderboard. See verified competition results from clubs and tournaments worldwide on Ripping Bombs."/>
       </Head>
-      <div style={{padding:'28px 18px 80px',maxWidth:1000,margin:'0 auto'}}>
+      <div style={{padding:'40px 24px 96px',maxWidth:1120,margin:'0 auto'}}>
         {/* Sample data CTA */}
-        <h1 style={{fontFamily:DISP,fontSize:28,color:TXT,letterSpacing:1,marginBottom:8,fontWeight:400}}>Global Golf Longest Drive Leaderboard</h1>
-        <div style={{fontFamily:SANS,fontSize:13,color:MUT,marginBottom:20}}>
+        <h1 style={{fontFamily:SANS,fontSize:'clamp(28px,4vw,40px)',fontWeight:800,color:TXT,letterSpacing:-1,lineHeight:1.1,marginBottom:10}}>Global Golf Longest Drive Leaderboard</h1>
+        <div style={{fontFamily:SANS,fontSize:16,lineHeight:1.6,color:MUT,marginBottom:28,maxWidth:640}}>
           New rankings every week — submit your drive to compete in this week's championship.{' '}
-          <Link href="/venue-rankings" style={{color:ORG,textDecoration:'none',borderBottom:'1px solid rgba(255,0,144,0.3)'}}>See how venues rank &rarr;</Link>
+          <Link href="/venue-rankings" style={{color:ORG,textDecoration:'none',fontWeight:600}}>See how venues rank</Link>
         </div>
 
-        {/* View banner — weekly and all-time are styled identically (same pink
-            container, eyebrow and title); the label, title and the switch on
-            the right say which one you're looking at. */}
-        <div className="rb-lb-banner" style={{background:'linear-gradient(135deg,rgba(255,0,144,0.14),rgba(255,0,144,0.03))',border:'1px solid rgba(255,0,144,0.3)',padding:'16px 20px',marginBottom:20,display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:14}}>
-          <div className="rb-lb-banner-main" style={{display:'flex',alignItems:'center',gap:14,minWidth:0}}>
-            {!allTime&&<button className="rb-lb-nav" aria-label="Previous week" onClick={()=>setWeek(prevWeek(currentWeek))} style={{background:'transparent',border:`1px solid ${BDR}`,color:MUT,fontFamily:SANS,fontSize:14,padding:'15px 16px',cursor:'pointer'}}>‹</button>}
+        {/* View switch — this week or all-time. The week arrows only show for the weekly view. */}
+        <div className="rb-lb-banner" style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:14,marginBottom:20}}>
+          <div className="rb-lb-banner-main" style={{display:'flex',alignItems:'center',gap:12,minWidth:0}}>
+            {!allTime&&<button className="rb-lb-nav" aria-label="Previous week" onClick={()=>setWeek(prevWeek(currentWeek))} style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:10,color:TXT,fontFamily:SANS,fontSize:16,padding:'8px 14px',cursor:'pointer'}}>‹</button>}
             <div style={{minWidth:0}}>
-              <div style={{fontFamily:SANS,fontSize:10,fontWeight:700,letterSpacing:2,color:ORG,textTransform:'uppercase',marginBottom:3}}>{allTime?'🏛️ Hall of Records':'🏆 Weekly Championship'}</div>
-              <h2 className="rb-lb-banner-title" style={{fontFamily:DISP,fontSize:22,color:TXT,letterSpacing:.5,fontWeight:400}}>{allTime?'All-Time Leaderboard':weekLabel(currentWeek)}</h2>
+              <div style={{display:'flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:2}}>
+                {!allTime&&<span style={{width:8,height:8,borderRadius:'50%',background:ORG}}/>}
+                {allTime?'Hall of records':'Weekly championship'}
+              </div>
+              <h2 className="rb-lb-banner-title" style={{fontFamily:SANS,fontSize:22,fontWeight:700,letterSpacing:-0.4,color:TXT,margin:0}}>{allTime?'All-time leaderboard':weekLabel(currentWeek)}</h2>
             </div>
-            {!allTime&&<button className="rb-lb-nav" aria-label="Next week" onClick={()=>setWeek(nextWeek(currentWeek))} style={{background:'transparent',border:`1px solid ${BDR}`,color:MUT,fontFamily:SANS,fontSize:14,padding:'15px 16px',cursor:'pointer'}}>›</button>}
+            {!allTime&&<button className="rb-lb-nav" aria-label="Next week" onClick={()=>setWeek(nextWeek(currentWeek))} style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:10,color:TXT,fontFamily:SANS,fontSize:16,padding:'8px 14px',cursor:'pointer'}}>›</button>}
           </div>
-          <div role="tablist" aria-label="Leaderboard view" className="rb-lb-seg" style={{display:'flex',border:`1px solid ${BDR}`}}>
-            {[[false,'This Week'],[true,'All-Time']].map(([val,label])=>{
+          <div role="tablist" aria-label="Leaderboard view" className="rb-lb-seg" style={{display:'flex',background:BG2,border:`1px solid ${BDR}`,borderRadius:999,padding:3}}>
+            {[[false,'This week'],[true,'All-time']].map(([val,label])=>{
               const active=!!allTime===val;
               return (
                 <button key={label} type="button" role="tab" aria-selected={active} onClick={()=>setAllTime(val)}
-                  style={{background:active?ORG:'transparent',border:'none',color:active?'#111':MUT,fontFamily:SANS,fontWeight:700,fontSize:12,padding:'10px 16px',cursor:'pointer',whiteSpace:'nowrap'}}>
+                  style={{background:active?TXT:'transparent',border:'none',borderRadius:999,color:active?'#111':MUT,fontFamily:SANS,fontWeight:600,fontSize:14,padding:'8px 18px',cursor:'pointer',whiteSpace:'nowrap'}}>
                   {label}
                 </button>
               );
@@ -556,7 +554,7 @@ export default function LeaderboardPage(props) {
 
         {/* Filter bar */}
         <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:filtersOpen?12:20,flexWrap:'wrap'}}>
-          <button onClick={()=>setFiltersOpen(v=>!v)} style={{display:'flex',alignItems:'center',gap:8,background:filtersOpen?BG3:'transparent',border:`1px solid ${BDR}`,color:TXT,fontFamily:SANS,fontWeight:600,fontSize:13,padding:'9px 14px',cursor:'pointer'}}>
+          <button onClick={()=>setFiltersOpen(v=>!v)} style={{display:'flex',alignItems:'center',gap:8,background:filtersOpen?BG3:'transparent',border:`1px solid ${BDR}`,color:TXT,fontFamily:SANS,fontWeight:600,fontSize:14,padding:'9px 16px',borderRadius:999,cursor:'pointer'}}>
             <span style={{display:'flex',flexDirection:'column',gap:3,width:14}}>
               <span style={{height:2,background:TXT}}/>
               <span style={{height:2,background:TXT}}/>
@@ -569,7 +567,7 @@ export default function LeaderboardPage(props) {
 
           <div className="rb-lb-sort" style={{minWidth:160}}>
             <div style={{position:'relative'}}>
-              <select className="rb-lb-field" value={sortBy} onChange={e=>setSortBy(e.target.value)} style={{width:'100%',background:BG2,border:`1px solid ${BDR}`,padding:'9px 28px 9px 12px',color:TXT,fontFamily:SANS,fontSize:13,outline:'none',cursor:'pointer',appearance:'none'}}>
+              <select className="rb-lb-field" value={sortBy} onChange={e=>setSortBy(e.target.value)} style={{width:'100%',background:BG2,border:`1px solid ${BDR}`,padding:'9px 30px 9px 16px',borderRadius:999,color:TXT,fontFamily:SANS,fontSize:14,outline:'none',cursor:'pointer',appearance:'none'}}>
                 {[['dist','Sort: Distance'],['date','Sort: Date'],['hcp','Sort: Handicap'],['age','Sort: Age'],['club','Sort: Club']].map(([v,l])=><option key={v} value={v}>{l}</option>)}
               </select>
               <span style={{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:DIM,fontSize:10}}>▾</span>
@@ -582,26 +580,26 @@ export default function LeaderboardPage(props) {
         </div>
 
         {filtersOpen&&(
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:8,marginBottom:20,padding:'16px',background:BG2,border:`1px solid ${BDR}`}}>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:12,marginBottom:20,padding:20,background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD}}>
             {[
-              {label:'Search Player',val:fPlayer,set:setFPlayer,ph:'Player name'},
+              {label:'Search player',val:fPlayer,set:setFPlayer,ph:'Player name'},
               {label:'Category',val:catId,set:()=>{},ph:'All',opts:[['','All / custom'],...CATEGORY_PRESETS.map(c=>[c.id,c.label])],shown:catId,pick:pickCategory},
               {label:'Gender',val:fGender,set:setFGender,ph:'All',opts:[['','All'],['male','♂ Male'],['female','♀ Female']]},
               {label:'Country/Region',val:fCountry,set:setFCountry,ph:'Filter by location'},
               {label:'Handicap',val:fHcp,set:setFHcp,ph:'All',opts:[['','All'],['scratch','Scratch'],['low','Low (1–5)'],['mid','Mid (6–14)'],['high','High (15–28)'],['beginner','Beginner (29+)'],['u15',`Under ${HIGH_HCP_THRESHOLD}`],['o15',`${HIGH_HCP_THRESHOLD}+ (High Handicap)`]]},
-              {label:'Age Group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['14-16','Youth (14–16)'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
+              {label:'Age group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['14-16','Youth (14–16)'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
                 shown:customAge?'custom':fAge,
                 pick:v=>setFAge(v==='custom'?`age:${AGE_MIN}-${AGE_MAX}`:v)},
-              {label:'Club Brand',val:fClub,set:setFClub,ph:'e.g. TaylorMade'},
-              {label:'Entry Type',val:fSimulator,set:setFSimulator,ph:'All',opts:[['','All'],['official','🏌️ Official Only'],['simulator','🖥️ Simulator Only']]},
+              {label:'Club brand',val:fClub,set:setFClub,ph:'e.g. TaylorMade'},
+              {label:'Entry type',val:fSimulator,set:setFSimulator,ph:'All',opts:[['','All'],['official','Official only'],['simulator','Simulator only']]},
             ].map(({label,val,set,ph,opts,shown,pick})=>(
               <div key={label}>
-                <div style={{fontFamily:SANS,fontSize:9,fontWeight:700,color:DIM,letterSpacing:1.2,marginBottom:5,textTransform:'uppercase'}}>{label}</div>
+                <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:6}}>{label}</div>
                 {opts
-                  ?<div style={{position:'relative'}}><select className="rb-lb-field" value={shown!==undefined?shown:val} onChange={e=>(pick||set)(e.target.value)} style={{width:'100%',background:BG3,border:`1px solid ${BDR}`,padding:'8px 28px 8px 10px',color:(shown!==undefined?shown:val)?TXT:DIM,fontFamily:SANS,fontSize:13,outline:'none',cursor:'pointer',appearance:'none'}}>
+                  ?<div style={{position:'relative'}}><select className="rb-lb-field" value={shown!==undefined?shown:val} onChange={e=>(pick||set)(e.target.value)} style={{width:'100%',background:BG3,border:`1px solid ${BDR}`,borderRadius:R_BTN,padding:'8px 28px 8px 10px',color:(shown!==undefined?shown:val)?TXT:DIM,fontFamily:SANS,fontSize:13,outline:'none',cursor:'pointer',appearance:'none'}}>
                     {opts.map(([v,l])=><option key={v} value={v}>{l}</option>)}
                   </select><span style={{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:DIM,fontSize:10}}>▾</span></div>
-                  :<input className="rb-lb-field" value={val} onChange={e=>set(e.target.value)} placeholder={ph} style={{width:'100%',background:BG3,border:`1px solid ${BDR}`,padding:'8px 10px',color:TXT,fontFamily:SANS,fontSize:13,outline:'none'}}/>
+                  :<input className="rb-lb-field" value={val} onChange={e=>set(e.target.value)} placeholder={ph} style={{width:'100%',background:BG3,border:`1px solid ${BDR}`,borderRadius:R_BTN,padding:'8px 10px',color:TXT,fontFamily:SANS,fontSize:13,outline:'none'}}/>
                 }
               </div>
             ))}
@@ -620,9 +618,9 @@ export default function LeaderboardPage(props) {
           <div style={{textAlign:'center', marginTop:20}}>
             <button
               onClick={() => setPage(p => p + 1)}
-              style={{background:'transparent', border:`1px solid ${BDR}`, color:MUT, fontFamily:SANS, fontWeight:600, fontSize:13, padding:'12px 36px', cursor:'pointer', letterSpacing:.5}}
+              style={{background:'rgba(255,255,255,0.08)', border:`1px solid ${BDR}`, borderRadius:R_BTN, color:TXT, fontFamily:SANS, fontWeight:600, fontSize:14, padding:'12px 32px', cursor:'pointer'}}
             >
-              LOAD MORE <span style={{color:DIM, fontWeight:400}}>({tableRows.length - visibleRows.length} remaining)</span>
+              Load more <span style={{color:DIM, fontWeight:400}}>({tableRows.length - visibleRows.length} remaining)</span>
             </button>
           </div>
         )}
@@ -645,7 +643,7 @@ export default function LeaderboardPage(props) {
         .rb-age-slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 22px; height: 22px; margin-top: 3px; border-radius: 50%; background: #ff0090; border: 2px solid #111; cursor: pointer; }
         .rb-age-slider input[type=range]::-moz-range-thumb { pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #ff0090; border: 2px solid #111; cursor: pointer; }
         @media (max-width: 640px) {
-          .rb-lb-banner { flex-direction: column !important; align-items: stretch !important; padding: 14px !important; gap: 12px !important; }
+          .rb-lb-banner { flex-direction: column !important; align-items: stretch !important; padding: 0 !important; gap: 12px !important; }
           .rb-lb-banner-main { justify-content: space-between; }
           .rb-lb-banner-main > div { flex: 1; text-align: center; }
           .rb-lb-banner-title { font-size: 19px !important; }
