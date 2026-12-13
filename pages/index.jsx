@@ -316,7 +316,17 @@ async function fetchAllRows(supabase, table, cols) {
   }
 }
 
-function HomeStandings({ year }) {
+// Profile image if the account has one, otherwise the player's initial.
+function Avatar({ src, name, size = 32 }) {
+  return (
+    <span aria-hidden="true" style={{ position: 'relative', width: size, height: size, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: BDR, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontSize: size * .42, fontWeight: 700, color: TXT }}>
+      {String(name || '?').trim().charAt(0).toUpperCase()}
+      {src && <img src={src} alt="" onError={e => { e.target.style.display = 'none' }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+    </span>
+  );
+}
+
+function HomeStandings({ year, orgs }) {
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
   const [cat, setCat] = useState('men');
@@ -371,7 +381,7 @@ function HomeStandings({ year }) {
     const gap = above.points - r.points;
     return gap > 0 ? `${gap} points behind the next place` : 'level on points with the next place';
   };
-  const row = { display: 'flex', gap: 12, padding: '14px 0', borderTop: `1px solid ${BDR}`, fontFamily: SANS, fontSize: 16, color: TXT };
+  const row = { display: 'flex', alignItems: 'center', gap: 12, padding: '14px 0', borderTop: `1px solid ${BDR}`, fontFamily: SANS, fontSize: 16, color: TXT };
 
   return (
     <div style={{ padding: `${SECTION_TOP} 0 0` }}>
@@ -403,7 +413,12 @@ function HomeStandings({ year }) {
           {rows.slice(0, 5).map((r, i) => (
             <div key={`${cat}|${r.key}`} ref={el => { rowEls.current[`${cat}|${r.key}`] = el; }}>
               <div className="rb-rank-row" style={{ ...row, animationDelay: `${i * 70}ms` }}>
-                <b style={{ width: 32, color: ORG }}>{r.position}</b><span style={{ flex: 1, minWidth: 0 }}>{r.player}</span><b>{r.points}</b>
+                <b style={{ width: 32, color: ORG }}>{r.position}</b>
+                <Avatar src={orgs.find(o => o.id === r.orgId)?.avatarUrl} name={r.player} />
+                <span style={{ width: 22, flexShrink: 0, lineHeight: 0 }}>
+                  {r.country && cloneElement(countryFlag(orgs.find(o => o.id === r.orgId)?.country || r.country.toUpperCase()), { style: { width: 22, height: 15, objectFit: 'cover', borderRadius: 2, display: 'block' } })}
+                </span>
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.player}</span><b>{r.points}</b>
               </div>
             </div>
           ))}
@@ -801,7 +816,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
 
         {/* POINTS STANDINGS — from launch, or before it with ?preview=1 */}
         {(leagueLive || router.query.preview === '1') && (
-          <HomeStandings year={leagueLive ? SEASON_YEAR : new Date().getFullYear()}/>
+          <HomeStandings orgs={orgs} year={leagueLive ? SEASON_YEAR : new Date().getFullYear()}/>
         )}
 
         {/* WEEKLY LEADERS — set SHOW_WEEKLY_LEADERS to false to hide */}

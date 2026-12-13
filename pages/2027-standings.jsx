@@ -23,12 +23,13 @@ async function fetchAll(table, cols) {
 
 // clubs table uses camelCase columns; the scoring code expects { id, name, country }.
 // Only safe columns are ever selected (never pw or other private fields).
-const CLUB_COLUMNS = 'id,courseName,fullName,country,instagram'
+const CLUB_COLUMNS = 'id,courseName,fullName,country,instagram,avatarUrl'
 const normalizeClub = c => ({
   id: c.id,
   name: c.courseName || c.fullName || '',
   country: c.country || '',
   instagram: c.instagram || '',
+  avatarUrl: c.avatarUrl || '',
 })
 
 // "@jason", "jason", "instagram.com/jason/" -> "@jason". Anything that doesn't
@@ -47,6 +48,16 @@ const fmtShort = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric'
 function Flag({ code }) {
   if (!code) return <div style={{ width: 28, height: 19, background: BG3, border: `1px solid ${BDR}`, borderRadius: 8 }} />
   return <img src={`https://flagcdn.com/w40/${code}.png`} width={28} height={19} alt={code.toUpperCase()} style={{ display: 'block', objectFit: 'cover' }} />
+}
+
+// Profile image if the account has one, otherwise the player's initial.
+function Avatar({ src, name, size = 32 }) {
+  return (
+    <span aria-hidden="true" style={{ position: 'relative', width: size, height: size, flexShrink: 0, borderRadius: '50%', overflow: 'hidden', background: BDR, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontSize: size * .42, fontWeight: 700, color: TXT }}>
+      {String(name || '?').trim().charAt(0).toUpperCase()}
+      {src && <img src={src} alt="" onError={e => { e.target.style.display = 'none' }} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+    </span>
+  )
 }
 
 // F1-style: "Sabrina SMITH"
@@ -71,7 +82,7 @@ const PODIUM_SLOTS = [
   { pos: 3, h: 42, accent: '#cd7f32', nameSize: 15, ptsSize: 30 },
 ]
 
-function Podium({ rows, handleOf, onOpen }) {
+function Podium({ rows, handleOf, avatarOf, onOpen }) {
   if (!rows || rows.length === 0) return null
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.12fr 1fr', gap: 8, alignItems: 'end', marginBottom: 22 }}>
@@ -97,6 +108,7 @@ function Podium({ rows, handleOf, onOpen }) {
               borderTop: `3px solid ${slot.accent}`,
               display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, minWidth: 0,
             }}>
+              <Avatar src={avatarOf(r)} name={r.player} size={first ? 56 : 44} />
               <Flag code={r.country} />
               <div style={{ lineHeight: 1.15, wordBreak: 'break-word', maxWidth: '100%' }}>
                 <DriverName name={r.player} size={slot.nameSize} />
@@ -171,6 +183,7 @@ export default function Standings2027Page() {
     return m
   }, [clubs])
   const handleOf = r => handleByOrg[r.orgId] || ''
+  const avatarOf = r => clubs.find(c => c.id === r.orgId)?.avatarUrl || ''
 
   const selected = selectedKey ? rows.find(r => r.key === selectedKey) : null
   const tour = champs.find(t => t.index === tIndex)
@@ -305,7 +318,7 @@ export default function Standings2027Page() {
                 {!entries && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
 
                 {/* Podium: top 3 */}
-                {entries && rows.length > 0 && <Podium rows={rows} handleOf={handleOf} onOpen={openPlayer} />}
+                {entries && rows.length > 0 && <Podium rows={rows} handleOf={handleOf} avatarOf={avatarOf} onOpen={openPlayer} />}
 
                 {entries && (
                   <div style={{ border: `1px solid ${BDR}` }}>
@@ -326,9 +339,12 @@ export default function Standings2027Page() {
                         }}>
                           <div style={{ padding: '14px', fontFamily: SANS, fontSize: 22, color: posColor(r.position), fontWeight: 700, letterSpacing: -0.2 }}>{r.position}</div>
                           <div style={{ padding: '14px 0' }}><Flag code={r.country} /></div>
-                          <div style={{ padding: '12px 14px', minWidth: 0 }}>
-                            <DriverName name={r.player} />
-                            {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
+                          <div style={{ padding: '12px 14px', minWidth: 0, display: 'flex', alignItems: 'center', gap: 10 }}>
+                            <Avatar src={avatarOf(r)} name={r.player} />
+                            <div style={{ minWidth: 0 }}>
+                              <DriverName name={r.player} />
+                              {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
+                            </div>
                           </div>
                           <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
                         </div>
@@ -348,6 +364,7 @@ export default function Standings2027Page() {
                 <button onClick={closePlayer} style={{ ...pill(false), marginBottom: 20 }}>← Standings</button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 6 }}>
                   <div style={{ fontFamily: SANS, fontSize: 44, color: posColor(selected.position), fontWeight: 800, letterSpacing: -1.5 }}>P{selected.position}</div>
+                  <Avatar src={avatarOf(selected)} name={selected.player} size={52} />
                   <Flag code={selected.country} />
                   <div style={{ minWidth: 0 }}>
                     <DriverName name={selected.player} size={22} />
