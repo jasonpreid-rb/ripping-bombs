@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { useState } from 'react';
-import { ORG, MUT, TXT, BG2, BDR, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
+import { MUT, TXT, BDR, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
 import { getShopProducts, SHIPPING_AMOUNT } from '../lib/printful';
 
 export async function getStaticProps() {
@@ -8,7 +8,7 @@ export async function getStaticProps() {
     const products = await getShopProducts();
     return { props: { products, shipping: SHIPPING_AMOUNT }, revalidate: 300 };
   } catch (e) {
-    console.error('Shop: could not load Printful products:', e.message);
+    console.error('Merch: could not load Printful products:', e.message);
     return { props: { products: [], shipping: SHIPPING_AMOUNT }, revalidate: 30 };
   }
 }
@@ -17,27 +17,73 @@ function money(amount, currency) {
   return new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(amount);
 }
 
-const selectStyle = {
-  fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent',
-  border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '10px 12px', width: '100%',
-};
-const fieldStyle = { display: 'flex', flexDirection: 'column', gap: 4, fontFamily: SANS, fontSize: 13, color: MUT };
+const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
+function sizeRank(s) {
+  const i = SIZE_ORDER.indexOf(String(s).toUpperCase());
+  return i === -1 ? 99 : i;
+}
+
+function Icon({ name }) {
+  const common = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  if (name === 'lock') return <svg {...common}><rect x="4" y="10" width="16" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>;
+  if (name === 'box') return <svg {...common}><path d="M3 7l9-4 9 4-9 4-9-4z" /><path d="M3 7v10l9 4 9-4V7" /><path d="M12 11v10" /></svg>;
+  return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+}
+
+function TrustStrip({ shipping }) {
+  const items = [
+    { icon: 'lock', title: 'Secure checkout', body: 'Payments are handled by Stripe. We never see your card details.' },
+    { icon: 'box', title: 'Made to order', body: 'Each item is produced after you order, then shipped within the EU.' },
+    { icon: 'clock', title: 'Clear pricing', body: `Prices include VAT. Flat ${money(shipping, 'EUR')} shipping per order.` },
+  ];
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 16, padding: '20px 0', margin: '0 0 36px', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` }}>
+      {items.map((it) => (
+        <div key={it.title} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', color: MUT }}>
+          <span style={{ color: TXT, flexShrink: 0, marginTop: 2 }}><Icon name={it.icon} /></span>
+          <div>
+            <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT }}>{it.title}</div>
+            <div style={{ fontFamily: SANS, fontSize: 13, lineHeight: 1.5, marginTop: 2 }}>{it.body}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function ProductCard({ product }) {
-  const [variantId, setVariantId] = useState(product.variants[0].id);
+  const colors = [...new Set(product.variants.map((v) => v.color))];
+  const [color, setColor] = useState(colors[0]);
+  const [size, setSize] = useState(null);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const variant = product.variants.find((v) => v.id === variantId) || product.variants[0];
+
+  const inColor = product.variants.filter((v) => v.color === color);
+  const sizes = [...inColor].sort((a, b) => sizeRank(a.size) - sizeRank(b.size));
+  const hasSizes = sizes.some((v) => v.size);
+  const selected = hasSizes ? sizes.find((v) => v.size === size && v.available) : sizes.find((v) => v.available);
+  const shown = selected || inColor[0];
+  const image = shown?.image || product.image;
+
+  function pickColor(c) {
+    setColor(c);
+    setError('');
+    setSize((prev) => (product.variants.some((v) => v.color === c && v.size === prev && v.available) ? prev : null));
+  }
 
   async function buy() {
+    if (!selected) {
+      setError(hasSizes ? 'Select a size first.' : 'This item is not available right now.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
       const res = await fetch('/api/shop/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncVariantId: variant.id, quantity: qty }),
+        body: JSON.stringify({ syncVariantId: selected.id, quantity: qty }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error || 'Checkout could not start.');
@@ -48,70 +94,96 @@ function ProductCard({ product }) {
     }
   }
 
+  const label = { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: TXT, marginBottom: 8 };
+
   return (
-    <div style={{ background: BG2, border: `1px solid ${BDR}`, borderRadius: R_CARD, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {product.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={product.image} alt={product.name} style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', borderRadius: R_CARD - 4, display: 'block' }} />
-      )}
-      <div>
-        <div style={{ fontFamily: SANS, fontSize: 18, fontWeight: 700, color: TXT }}>{product.name}</div>
-        <div style={{ fontFamily: SANS, fontSize: 16, fontWeight: 600, color: ORG, marginTop: 4 }}>{money(variant.price, variant.currency)}</div>
-      </div>
-
-      <div style={{ display: 'flex', gap: 10 }}>
-        {product.variants.length > 1 && (
-          <label style={{ ...fieldStyle, flex: 1 }}>
-            Option
-            <select style={selectStyle} value={variantId} onChange={(e) => setVariantId(Number(e.target.value))}>
-              {product.variants.map((v) => (
-                <option key={v.id} value={v.id}>{v.label}</option>
-              ))}
-            </select>
-          </label>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ background: '#f2f2f2', borderRadius: R_CARD, overflow: 'hidden', aspectRatio: '1 / 1' }}>
+        {image && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={image} alt={`${product.name}${color ? `, ${color}` : ''}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
         )}
-        <label style={{ ...fieldStyle, flex: '0 0 80px' }}>
-          Qty
-          <select style={selectStyle} value={qty} onChange={(e) => setQty(Number(e.target.value))}>
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>{n}</option>
-            ))}
-          </select>
-        </label>
       </div>
 
-      <button onClick={buy} disabled={busy} style={{ ...btnPrimary, width: '100%', justifyContent: 'center', opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
-        {busy ? 'Opening checkout…' : 'Buy now'}
-      </button>
+      <div>
+        <div style={{ fontFamily: SANS, fontSize: 17, fontWeight: 700, color: TXT }}>{product.name}</div>
+        {color && <div style={{ fontFamily: SANS, fontSize: 14, color: MUT, marginTop: 2 }}>{color}</div>}
+        <div style={{ fontFamily: SANS, fontSize: 16, fontWeight: 600, color: TXT, marginTop: 8 }}>{money(shown.price, shown.currency)}</div>
+      </div>
+
+      {colors.length > 1 && (
+        <div>
+          <div style={label}>Colour</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {colors.map((c) => {
+              const swatch = product.variants.find((v) => v.color === c)?.image || product.image;
+              const on = c === color;
+              return (
+                <button key={c} type="button" onClick={() => pickColor(c)} aria-label={c} aria-pressed={on} title={c}
+                  style={{ width: 52, height: 52, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {swatch ? <img src={swatch} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : c}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {hasSizes && (
+        <div>
+          <div style={label}>Size</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(64px,1fr))', gap: 8 }}>
+            {sizes.map((v) => {
+              const on = v.size === size;
+              return (
+                <button key={v.id} type="button" disabled={!v.available} aria-pressed={on} onClick={() => { setSize(v.size); setError(''); }}
+                  style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: v.available ? TXT : MUT, background: 'transparent', padding: '12px 0', borderRadius: R_BTN,
+                    border: on ? `2px solid ${TXT}` : `1px solid ${BDR}`, cursor: v.available ? 'pointer' : 'not-allowed', opacity: v.available ? 1 : 0.45, textDecoration: v.available ? 'none' : 'line-through' }}>
+                  {v.size}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
+        <select aria-label="Quantity" value={qty} onChange={(e) => setQty(Number(e.target.value))}
+          style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 12px', flex: '0 0 76px' }}>
+          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+        <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
+          {busy ? 'Opening checkout…' : 'Buy now'}
+        </button>
+      </div>
       {error && <div role="alert" style={{ fontFamily: SANS, fontSize: 14, color: '#ff8aa8' }}>{error}</div>}
     </div>
   );
 }
 
-export default function Shop({ products, shipping }) {
+export default function Merch({ products, shipping }) {
   return (
     <>
       <Head>
-        <title>Ripping Bombs shop</title>
-        <meta name="description" content="Ripping Bombs caps, tees and more, made to order and shipped across the EU." />
+        <title>Ripping Bombs Merch | Caps, Tees and Gear</title>
+        <meta name="description" content="Official Ripping Bombs merch. Caps, tees and more, made to order and shipped across the EU." />
         <link rel="canonical" href="https://www.rippingbombs.com/shop" />
       </Head>
       <div style={{ padding: `${SECTION_TOP} 0 64px` }}>
         <div style={WRAP}>
           <div style={{ marginBottom: 28 }}>
-            <h1 style={H2}>Ripping Bombs shop</h1>
-            <p style={LEAD}>
-              Made to order and shipped across the EU. Prices include VAT. Shipping is a flat {money(shipping, 'EUR')} per order.
-            </p>
+            <h1 style={H2}>Ripping Bombs Merch</h1>
+            <p style={LEAD}>Official Ripping Bombs gear, made to order and shipped across the EU.</p>
           </div>
+
+          <TrustStrip shipping={shipping} />
 
           {products.length === 0 ? (
             <p style={LEAD}>New items are on the way. Check back soon.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,260px),1fr))', gap: 16 }}>
-              {products.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: '40px 20px' }}>
+              {products.map((p) => <ProductCard key={p.id} product={p} />)}
             </div>
           )}
         </div>

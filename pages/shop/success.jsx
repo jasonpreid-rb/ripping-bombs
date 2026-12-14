@@ -16,7 +16,7 @@ export default function ShopSuccess() {
             Thanks for the support. Stripe has emailed your receipt. Your order is made on demand, so it usually
             takes a few days to produce before it ships.
           </p>
-          <Link href="/shop" style={textLink}>Back to the shop</Link>
+          <Link href="/shop" style={textLink}>Back to Ripping Bombs Merch</Link>
         </div>
       </div>
     </>
