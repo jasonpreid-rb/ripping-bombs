@@ -1,15 +1,16 @@
 import Head from 'next/head';
 import { useState } from 'react';
 import { MUT, TXT, BDR, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
-import { getShopProducts, SHIPPING_AMOUNT } from '../lib/printful';
+import { getShopProducts } from '../lib/printful';
+import { SHIP_COUNTRIES, DEFAULT_COUNTRY } from '../lib/shipCountries';
 
 export async function getStaticProps() {
   try {
     const products = await getShopProducts();
-    return { props: { products, shipping: SHIPPING_AMOUNT }, revalidate: 300 };
+    return { props: { products }, revalidate: 300 };
   } catch (e) {
     console.error('Merch: could not load Printful products:', e.message);
-    return { props: { products: [], shipping: SHIPPING_AMOUNT }, revalidate: 30 };
+    return { props: { products: [] }, revalidate: 30 };
   }
 }
 
@@ -30,11 +31,13 @@ function Icon({ name }) {
   return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
 }
 
-function TrustStrip({ shipping }) {
+const COUNTRIES = [...SHIP_COUNTRIES].sort((a, b) => a[1].localeCompare(b[1]));
+
+function TrustStrip() {
   const items = [
     { icon: 'lock', title: 'Secure checkout', body: 'Payments are handled by Stripe. We never see your card details.' },
-    { icon: 'box', title: 'Made to order', body: 'Each item is produced for you after you order, then shipped to your door.' },
-    { icon: 'clock', title: 'Clear pricing', body: `Prices include VAT. Flat ${money(shipping, 'EUR')} shipping per order within the EU.` },
+    { icon: 'box', title: 'Made to order', body: 'Each item is produced for you after you order, then shipped internationally.' },
+    { icon: 'clock', title: 'Clear pricing', body: 'Prices are shown in euros. Shipping is worked out for your country. Import duties and taxes may apply outside the EU.' },
   ];
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 16, padding: '20px 0', margin: '0 0 36px', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` }}>
@@ -51,7 +54,7 @@ function TrustStrip({ shipping }) {
   );
 }
 
-function ProductCard({ product }) {
+function ProductCard({ product, country }) {
   const colors = [...new Set(product.variants.map((v) => v.color))];
   const [color, setColor] = useState(colors[0]);
   const [size, setSize] = useState(null);
@@ -87,7 +90,7 @@ function ProductCard({ product }) {
       const res = await fetch('/api/shop/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ syncVariantId: selected.id, quantity: qty }),
+        body: JSON.stringify({ syncVariantId: selected.id, quantity: qty, country }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.detail ? `${data.error} (${data.detail})` : data.error || 'Checkout could not start.');
@@ -184,7 +187,8 @@ function ProductCard({ product }) {
   );
 }
 
-export default function Merch({ products, shipping }) {
+export default function Merch({ products }) {
+  const [country, setCountry] = useState(DEFAULT_COUNTRY);
   return (
     <>
       <Head>
@@ -196,16 +200,25 @@ export default function Merch({ products, shipping }) {
         <div style={WRAP}>
           <div style={{ marginBottom: 28 }}>
             <h1 style={H2}>Ripping Bombs Merch</h1>
-            <p style={LEAD}>Official Ripping Bombs gear.</p>
+            <p style={LEAD}>Official Ripping Bombs gear, shipped internationally.</p>
           </div>
 
-          <TrustStrip shipping={shipping} />
+          <TrustStrip />
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 28px' }}>
+            <label htmlFor="ship-country" style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: TXT }}>Shipping to</label>
+            <select id="ship-country" value={country} onChange={(e) => setCountry(e.target.value)}
+              style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '10px 12px' }}>
+              {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+            </select>
+            <span style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>The shipping cost for your country is shown at checkout.</span>
+          </div>
 
           {products.length === 0 ? (
             <p style={LEAD}>New items are on the way. Check back soon.</p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: '40px 20px' }}>
-              {products.map((p) => <ProductCard key={p.id} product={p} />)}
+              {products.map((p) => <ProductCard key={p.id} product={p} country={country} />)}
             </div>
           )}
         </div>

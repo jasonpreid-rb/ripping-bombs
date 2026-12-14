@@ -75,6 +75,7 @@ export default async function handler(req, res) {
           city: addr.city,
           zip: addr.postal_code,
           country_code: addr.country,
+          ...(['US', 'CA', 'AU'].includes(addr.country) ? { state_code: addr.state } : {}),
           email: session.customer_details?.email,
           phone: session.customer_details?.phone || '',
         },
