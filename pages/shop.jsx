@@ -101,10 +101,11 @@ function ProductCard({ product, country }) {
     }
   }
 
-  const label = { fontFamily: SANS, fontSize: 12, fontWeight: 600, color: TXT, marginBottom: 5 };
+  const label = { fontFamily: SANS, fontSize: 12, fontWeight: 600, color: MUT, width: 44, flexShrink: 0 };
+  const row = { display: 'flex', alignItems: 'center', gap: 10 };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ background: '#f2f2f2', borderRadius: R_CARD, overflow: 'hidden', aspectRatio: '1 / 1' }}>
           {image && (
@@ -137,7 +138,7 @@ function ProductCard({ product, country }) {
       </div>
 
       {colors.length > 1 && (
-        <div>
+        <div style={row}>
           <div style={label}>Colour</div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {colors.map((c) => {
@@ -156,14 +157,14 @@ function ProductCard({ product, country }) {
       )}
 
       {hasSizes && (
-        <div>
+        <div style={row}>
           <div style={label}>Size</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(44px,1fr))', gap: 6 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             {sizes.map((v) => {
               const on = v.size === size;
               return (
                 <button key={v.id} type="button" disabled={!v.available} aria-pressed={on} onClick={() => { setSize(v.size); setError(''); }}
-                  style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: v.available ? TXT : MUT, background: 'transparent', padding: '7px 0', borderRadius: R_BTN,
+                  style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: v.available ? TXT : MUT, background: 'transparent', padding: '6px 12px', minWidth: 40, whiteSpace: 'nowrap', borderRadius: R_BTN,
                     border: on ? `2px solid ${TXT}` : `1px solid ${BDR}`, cursor: v.available ? 'pointer' : 'not-allowed', opacity: v.available ? 1 : 0.45, textDecoration: v.available ? 'none' : 'line-through' }}>
                   {v.size}
                 </button>
@@ -179,7 +180,7 @@ function ProductCard({ product, country }) {
             style={{ fontFamily: SANS, fontSize: 14, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 8px', flex: '0 0 60px' }}>
             {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
           </select>
-          <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', padding: '10px 16px', fontSize: 14, opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
+          <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', padding: '9px 16px', fontSize: 14, opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
             {busy ? 'Opening checkout…' : 'Buy now'}
           </button>
         </div>
