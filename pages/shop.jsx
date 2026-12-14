@@ -31,6 +31,8 @@ function Icon({ name }) {
   return <svg {...common}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
 }
 
+const OPTION_STYLE = { background: '#1a1a1a', color: '#f5f5f5' };
+
 const COUNTRIES = [...SHIP_COUNTRIES].sort((a, b) => a[1].localeCompare(b[1]));
 
 function TrustStrip() {
@@ -177,8 +179,8 @@ function ProductCard({ product, country }) {
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
           <select aria-label="Quantity" value={qty} onChange={(e) => setQty(Number(e.target.value))}
-            style={{ fontFamily: SANS, fontSize: 14, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 8px', flex: '0 0 60px' }}>
-            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+            style={{ fontFamily: SANS, fontSize: 14, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 8px', flex: '0 0 60px', colorScheme: 'dark' }}>
+            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n} style={OPTION_STYLE}>{n}</option>)}
           </select>
           <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', padding: '9px 16px', fontSize: 14, opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
             {busy ? 'Opening checkout…' : 'Buy now'}
@@ -211,8 +213,8 @@ export default function Merch({ products }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 28px' }}>
             <label htmlFor="ship-country" style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: TXT }}>Shipping to</label>
             <select id="ship-country" value={country} onChange={(e) => setCountry(e.target.value)}
-              style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '10px 12px' }}>
-              {COUNTRIES.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+              style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '10px 12px', colorScheme: 'dark' }}>
+              {COUNTRIES.map(([code, name]) => <option key={code} value={code} style={OPTION_STYLE}>{name}</option>)}
             </select>
             <span style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>The shipping cost for your country is shown at checkout.</span>
           </div>
