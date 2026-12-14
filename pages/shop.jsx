@@ -33,8 +33,8 @@ function Icon({ name }) {
 function TrustStrip({ shipping }) {
   const items = [
     { icon: 'lock', title: 'Secure checkout', body: 'Payments are handled by Stripe. We never see your card details.' },
-    { icon: 'box', title: 'Made to order', body: 'Each item is produced after you order, then shipped within the EU.' },
-    { icon: 'clock', title: 'Clear pricing', body: `Prices include VAT. Flat ${money(shipping, 'EUR')} shipping per order.` },
+    { icon: 'box', title: 'Made to order', body: 'Each item is produced for you after you order, then shipped to your door.' },
+    { icon: 'clock', title: 'Clear pricing', body: `Prices include VAT. Flat ${money(shipping, 'EUR')} shipping per order within the EU.` },
   ];
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 16, padding: '20px 0', margin: '0 0 36px', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` }}>
@@ -55,6 +55,7 @@ function ProductCard({ product }) {
   const colors = [...new Set(product.variants.map((v) => v.color))];
   const [color, setColor] = useState(colors[0]);
   const [size, setSize] = useState(null);
+  const [imgIndex, setImgIndex] = useState(0);
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,10 +65,13 @@ function ProductCard({ product }) {
   const hasSizes = sizes.some((v) => v.size);
   const selected = hasSizes ? sizes.find((v) => v.size === size && v.available) : sizes.find((v) => v.available);
   const shown = selected || inColor[0];
-  const image = shown?.image || product.image;
+  const gallery = [...new Set([...(shown?.images || []), ...(product.extraImages || [])])].filter(Boolean);
+  if (gallery.length === 0 && product.image) gallery.push(product.image);
+  const image = gallery[Math.min(imgIndex, gallery.length - 1)];
 
   function pickColor(c) {
     setColor(c);
+    setImgIndex(0);
     setError('');
     setSize((prev) => (product.variants.some((v) => v.color === c && v.size === prev && v.available) ? prev : null));
   }
@@ -98,10 +102,26 @@ function ProductCard({ product }) {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ background: '#f2f2f2', borderRadius: R_CARD, overflow: 'hidden', aspectRatio: '1 / 1' }}>
-        {image && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={`${product.name}${color ? `, ${color}` : ''}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ background: '#f2f2f2', borderRadius: R_CARD, overflow: 'hidden', aspectRatio: '1 / 1' }}>
+          {image && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt={`${product.name}${color ? `, ${color}` : ''}`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          )}
+        </div>
+        {gallery.length > 1 && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {gallery.map((src, i) => {
+              const on = i === Math.min(imgIndex, gallery.length - 1);
+              return (
+                <button key={src} type="button" onClick={() => setImgIndex(i)} aria-label={`Show photo ${i + 1} of ${gallery.length}`} aria-pressed={on}
+                  style={{ width: 56, height: 56, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
@@ -116,7 +136,7 @@ function ProductCard({ product }) {
           <div style={label}>Colour</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {colors.map((c) => {
-              const swatch = product.variants.find((v) => v.color === c)?.image || product.image;
+              const swatch = product.variants.find((v) => v.color === c)?.images?.[0] || product.image;
               const on = c === color;
               return (
                 <button key={c} type="button" onClick={() => pickColor(c)} aria-label={c} aria-pressed={on} title={c}
@@ -148,7 +168,8 @@ function ProductCard({ product }) {
         </div>
       )}
 
-      <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
+      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
         <select aria-label="Quantity" value={qty} onChange={(e) => setQty(Number(e.target.value))}
           style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 12px', flex: '0 0 76px' }}>
           {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
@@ -158,6 +179,7 @@ function ProductCard({ product }) {
         </button>
       </div>
       {error && <div role="alert" style={{ fontFamily: SANS, fontSize: 14, color: '#ff8aa8' }}>{error}</div>}
+      </div>
     </div>
   );
 }
@@ -167,14 +189,14 @@ export default function Merch({ products, shipping }) {
     <>
       <Head>
         <title>Ripping Bombs Merch | Caps, Tees and Gear</title>
-        <meta name="description" content="Official Ripping Bombs merch. Caps, tees and more, made to order and shipped across the EU." />
+        <meta name="description" content="Official Ripping Bombs merch. Caps, tees and more from Ripping Bombs." />
         <link rel="canonical" href="https://www.rippingbombs.com/shop" />
       </Head>
       <div style={{ padding: `${SECTION_TOP} 0 64px` }}>
         <div style={WRAP}>
           <div style={{ marginBottom: 28 }}>
             <h1 style={H2}>Ripping Bombs Merch</h1>
-            <p style={LEAD}>Official Ripping Bombs gear, made to order and shipped across the EU.</p>
+            <p style={LEAD}>Official Ripping Bombs gear.</p>
           </div>
 
           <TrustStrip shipping={shipping} />
