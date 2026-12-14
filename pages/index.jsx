@@ -309,6 +309,9 @@ const LEAGUE_LAUNCH_MS = Date.UTC(2027, 0, 1, 0, 0, 0);
 // Show the "Registered Clubs & Venues" block on the homepage (flip to true to restore).
 const SHOW_REGISTERED_VENUES = false;
 
+// Show the email signup block at the bottom of the homepage.
+const SHOW_EMAIL_SIGNUP = false;
+
 // Weekly and all-time rows share one look. The accent is only used for the
 // live dot and the #1 rank number — everything else stays neutral.
 const VIEW_THEME = {
@@ -908,7 +911,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             </div>
           </div>
         </div>
-        <EmailSignup/>
+        {SHOW_EMAIL_SIGNUP && <EmailSignup/>}
       </div>
       <style jsx global>{`
         .rb-feat-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: clamp(32px,6vw,80px); align-items: center; }
