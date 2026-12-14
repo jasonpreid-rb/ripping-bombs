@@ -90,7 +90,7 @@ function ProductCard({ product }) {
         body: JSON.stringify({ syncVariantId: selected.id, quantity: qty }),
       });
       const data = await res.json();
-      if (!res.ok || !data.url) throw new Error(data.error || 'Checkout could not start.');
+      if (!res.ok || !data.url) throw new Error(data.detail ? `${data.error} (${data.detail})` : data.error || 'Checkout could not start.');
       window.location.href = data.url;
     } catch (e) {
       setError(e.message);

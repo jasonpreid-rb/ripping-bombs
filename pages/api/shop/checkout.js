@@ -58,6 +58,10 @@ export default async function handler(req, res) {
     return res.status(200).json({ url: session.url });
   } catch (e) {
     console.error('Shop checkout error:', e.message);
-    return res.status(500).json({ error: 'Checkout could not start. Please try again.' });
+    // Set SHOP_DEBUG=1 in Vercel to see the real reason on the page while testing. Remove it afterwards.
+    return res.status(500).json({
+      error: 'Checkout could not start. Please try again.',
+      ...(process.env.SHOP_DEBUG === '1' ? { detail: e.message } : {}),
+    });
   }
 }
