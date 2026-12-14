@@ -26,8 +26,6 @@ export default async function handler(req, res) {
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
-      // Cards only for now. Remove this line to use whatever is switched on in the Stripe dashboard.
-      payment_method_types: ['card'],
       line_items: [
         {
           quantity,
