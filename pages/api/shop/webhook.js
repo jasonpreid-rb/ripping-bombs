@@ -87,7 +87,11 @@ export default async function handler(req, res) {
       }),
     });
 
-    // Confirming submits the order for production; Printful charges your billing method now.
+    // Printful has no test mode: confirming an order sends it to production and charges you.
+    // Until SHOP_CONFIRM_ORDERS=1 is set in Vercel, orders stay as drafts that you can review or delete in Printful.
+    if (process.env.SHOP_CONFIRM_ORDERS !== '1') {
+      return res.status(200).json({ ok: true, draft: true, printfulOrderId: order.id });
+    }
     await pf(`/orders/${order.id}/confirm`, { method: 'POST' });
     return res.status(200).json({ ok: true, printfulOrderId: order.id });
   } catch (e) {
