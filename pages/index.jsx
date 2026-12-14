@@ -714,11 +714,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           ];
           return (
             <div style={{padding:`${SECTION_TOP} 0 0`}}>
-              <div style={{...WRAP,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'32px 24px'}}>
+              <div className="rb-stats" style={{...WRAP,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'32px 24px'}}>
                 {stats.map(({value,label})=>(
                   <div key={label}>
-                    <div style={{fontFamily:SANS,fontSize:'clamp(40px,6vw,64px)',fontWeight:700,color:TXT,letterSpacing:-1.5,lineHeight:1,fontVariantNumeric:'tabular-nums'}}>{value}</div>
-                    <div style={{fontFamily:SANS,fontSize:14,color:MUT,marginTop:8}}>{label}</div>
+                    <div className="rb-stat-num" style={{fontFamily:SANS,fontSize:'clamp(40px,6vw,64px)',fontWeight:700,color:TXT,letterSpacing:-1.5,lineHeight:1,fontVariantNumeric:'tabular-nums'}}>{value}</div>
+                    <div className="rb-stat-label" style={{fontFamily:SANS,fontSize:14,color:MUT,marginTop:8}}>{label}</div>
                   </div>
                 ))}
               </div>
@@ -933,6 +933,10 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-lb-title { font-size: 20px !important; line-height: 1.15 !important; }
           .rb-lb-more { padding: 10px 16px !important; min-height: 40px !important; }
           .rb-lb-card { min-height: 0 !important; padding: 14px !important; }
+          /* Live stats: keep all three side by side instead of stacking */
+          .rb-stats { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 12px !important; }
+          .rb-stat-num { font-size: clamp(26px, 8.5vw, 38px) !important; letter-spacing: -1px !important; }
+          .rb-stat-label { font-size: 12px !important; line-height: 1.3 !important; margin-top: 6px !important; }
         }
       `}</style>
       <style jsx>{`
