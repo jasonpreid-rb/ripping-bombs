@@ -101,11 +101,11 @@ function ProductCard({ product, country }) {
     }
   }
 
-  const label = { fontFamily: SANS, fontSize: 13, fontWeight: 600, color: TXT, marginBottom: 8 };
+  const label = { fontFamily: SANS, fontSize: 12, fontWeight: 600, color: TXT, marginBottom: 5 };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <div style={{ background: '#f2f2f2', borderRadius: R_CARD, overflow: 'hidden', aspectRatio: '1 / 1' }}>
           {image && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -113,12 +113,12 @@ function ProductCard({ product, country }) {
           )}
         </div>
         {gallery.length > 1 && (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {gallery.map((src, i) => {
               const on = i === Math.min(imgIndex, gallery.length - 1);
               return (
                 <button key={src} type="button" onClick={() => setImgIndex(i)} aria-label={`Show photo ${i + 1} of ${gallery.length}`} aria-pressed={on}
-                  style={{ width: 56, height: 56, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
+                  style={{ width: 40, height: 40, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={src} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 </button>
@@ -128,22 +128,24 @@ function ProductCard({ product, country }) {
         )}
       </div>
 
-      <div>
-        <div style={{ fontFamily: SANS, fontSize: 17, fontWeight: 700, color: TXT }}>{product.name}</div>
-        {color && <div style={{ fontFamily: SANS, fontSize: 14, color: MUT, marginTop: 2 }}>{color}</div>}
-        <div style={{ fontFamily: SANS, fontSize: 16, fontWeight: 600, color: TXT, marginTop: 8 }}>{money(shown.price, shown.currency)}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 700, color: TXT }}>{product.name}</div>
+          {color && <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginTop: 1 }}>{color}</div>}
+        </div>
+        <div style={{ fontFamily: SANS, fontSize: 15, fontWeight: 600, color: TXT, textAlign: 'right', whiteSpace: 'nowrap', flexShrink: 0 }}>{money(shown.price, shown.currency)}</div>
       </div>
 
       {colors.length > 1 && (
         <div>
           <div style={label}>Colour</div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             {colors.map((c) => {
               const swatch = product.variants.find((v) => v.color === c)?.images?.[0] || product.image;
               const on = c === color;
               return (
                 <button key={c} type="button" onClick={() => pickColor(c)} aria-label={c} aria-pressed={on} title={c}
-                  style={{ width: 52, height: 52, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
+                  style={{ width: 36, height: 36, padding: 0, borderRadius: R_BTN, overflow: 'hidden', background: '#f2f2f2', cursor: 'pointer', border: on ? `2px solid ${TXT}` : `1px solid ${BDR}` }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {swatch ? <img src={swatch} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : c}
                 </button>
@@ -156,12 +158,12 @@ function ProductCard({ product, country }) {
       {hasSizes && (
         <div>
           <div style={label}>Size</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(64px,1fr))', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(44px,1fr))', gap: 6 }}>
             {sizes.map((v) => {
               const on = v.size === size;
               return (
                 <button key={v.id} type="button" disabled={!v.available} aria-pressed={on} onClick={() => { setSize(v.size); setError(''); }}
-                  style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: v.available ? TXT : MUT, background: 'transparent', padding: '12px 0', borderRadius: R_BTN,
+                  style={{ fontFamily: SANS, fontSize: 13, fontWeight: 600, color: v.available ? TXT : MUT, background: 'transparent', padding: '7px 0', borderRadius: R_BTN,
                     border: on ? `2px solid ${TXT}` : `1px solid ${BDR}`, cursor: v.available ? 'pointer' : 'not-allowed', opacity: v.available ? 1 : 0.45, textDecoration: v.available ? 'none' : 'line-through' }}>
                   {v.size}
                 </button>
@@ -171,17 +173,17 @@ function ProductCard({ product, country }) {
         </div>
       )}
 
-      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'stretch' }}>
-        <select aria-label="Quantity" value={qty} onChange={(e) => setQty(Number(e.target.value))}
-          style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 12px', flex: '0 0 76px' }}>
-          {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
-        </select>
-        <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
-          {busy ? 'Opening checkout…' : 'Buy now'}
-        </button>
-      </div>
-      {error && <div role="alert" style={{ fontFamily: SANS, fontSize: 14, color: '#ff8aa8' }}>{error}</div>}
+      <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'stretch' }}>
+          <select aria-label="Quantity" value={qty} onChange={(e) => setQty(Number(e.target.value))}
+            style={{ fontFamily: SANS, fontSize: 14, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '0 8px', flex: '0 0 60px' }}>
+            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+          <button onClick={buy} disabled={busy} style={{ ...btnPrimary, flex: 1, justifyContent: 'center', padding: '10px 16px', fontSize: 14, opacity: busy ? 0.6 : 1, cursor: busy ? 'default' : 'pointer' }}>
+            {busy ? 'Opening checkout…' : 'Buy now'}
+          </button>
+        </div>
+        {error && <div role="alert" style={{ fontFamily: SANS, fontSize: 13, color: '#ff8aa8' }}>{error}</div>}
       </div>
     </div>
   );
@@ -217,7 +219,7 @@ export default function Merch({ products }) {
           {products.length === 0 ? (
             <p style={LEAD}>New items are on the way. Check back soon.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: '40px 20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: '32px 20px' }}>
               {products.map((p) => <ProductCard key={p.id} product={p} country={country} />)}
             </div>
           )}
