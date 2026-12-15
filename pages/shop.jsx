@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { useState } from 'react';
-import { MUT, TXT, BDR, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
+import { MUT, TXT, BDR, BG2, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
 import { getShopProducts } from '../lib/printful';
 import { SHIP_COUNTRIES, DEFAULT_COUNTRY } from '../lib/shipCountries';
 
@@ -201,13 +201,24 @@ export default function Merch({ products }) {
         <meta name="description" content="Official Ripping Bombs merch. Caps, tees and more from Ripping Bombs." />
         <link rel="canonical" href="https://www.rippingbombs.com/shop" />
       </Head>
-      <div style={{ padding: `${SECTION_TOP} 0 64px` }}>
-        <div style={WRAP}>
-          <div style={{ marginBottom: 28 }}>
-            <h1 style={H2}>Ripping Bombs Merch</h1>
+      <div style={{ position: 'relative', overflow: 'hidden', padding: `${SECTION_TOP} 0 110px` }}>
+        <div style={{ position: 'absolute', top: 0, left: '50%', width: '100vw', height: '100%', transform: 'translateX(-50%)', zIndex: 0 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/shop-BG.png" alt="" aria-hidden="true"
+            style={{ position: 'absolute', top: '50%', left: '50%', width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 35%', transform: 'translate(-50%,-50%) scale(1.08)', filter: 'blur(4px) brightness(0.7)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'rgba(8,8,12,0.3)' }} />
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '20%', background: `linear-gradient(180deg, rgba(8,8,12,0) 0%, ${BG2} 100%)` }} />
+        </div>
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <div style={WRAP}>
+            <h1 style={{ ...H2, textShadow: '0 2px 24px rgba(0,0,0,0.55)' }}>Ripping Bombs Merch</h1>
             <p style={LEAD}>Official Ripping Bombs gear, shipped internationally.</p>
           </div>
+        </div>
+      </div>
 
+      <div style={{ background: BG2, padding: '0 0 64px' }}>
+        <div style={WRAP}>
           <TrustStrip />
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 28px' }}>
