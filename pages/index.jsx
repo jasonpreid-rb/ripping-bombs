@@ -729,7 +729,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           ];
           return (
             <div style={{padding:`${SECTION_TOP} 0 0`}}>
-              <div className="rb-stats" style={{...WRAP,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'32px 24px'}}>
+              <div className="rb-stats" style={{...WRAP,display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:'32px 24px',textAlign:'center'}}>
                 {stats.map(({value,label})=>(
                   <div key={label}>
                     <div className="rb-stat-num" style={{fontFamily:SANS,fontSize:'clamp(40px,6vw,64px)',fontWeight:700,color:TXT,letterSpacing:-1.5,lineHeight:1,fontVariantNumeric:'tabular-nums'}}>{value}</div>
@@ -803,6 +803,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                 </div>
               </div>
               <div style={{display:'flex',flexDirection:'column',gap:10,flexShrink:0,width:'100%',maxWidth:240}}>
+                <Link href="/trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'2027_promo'});}}
+                  style={{display:'flex',justifyContent:'center',marginBottom:10,padding:'8px 0',background:'radial-gradient(closest-side, rgba(255,255,255,0.10), rgba(255,255,255,0))'}}>
+                  <img src={HERO_TROPHY_SRC} width={466} height={979} loading="lazy" decoding="async" alt="The 2027 Golf Simulator League trophy"
+                    style={{display:'block',height:'clamp(170px,26vw,230px)',width:'auto',filter:'drop-shadow(0 14px 14px rgba(0,0,0,0.6))'}}/>
+                </Link>
                 <button onClick={()=>{
                   if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_2027_find_out_more_click',{event_category:'engagement'});
                   router.push('/2027-championship');
