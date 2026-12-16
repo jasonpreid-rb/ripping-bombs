@@ -57,7 +57,7 @@ function TrustStrip() {
   );
 }
 
-function ProductCard({ product, country }) {
+function ProductCard({ product, country, onNeedCountry }) {
   const colors = [...new Set(product.variants.map((v) => v.color))];
   const [color, setColor] = useState(colors[0]);
   const [size, setSize] = useState(null);
@@ -85,6 +85,11 @@ function ProductCard({ product, country }) {
   async function buy() {
     if (!selected) {
       setError(hasSizes ? 'Select a size first.' : 'This item is not available right now.');
+      return;
+    }
+    if (!country) {
+      onNeedCountry();
+      setError('Choose where we are shipping to first.');
       return;
     }
     setBusy(true);
@@ -195,6 +200,12 @@ function ProductCard({ product, country }) {
 
 export default function Merch({ products }) {
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
+  const [countryMissing, setCountryMissing] = useState(false);
+  function needCountry() {
+    setCountryMissing(true);
+    const el = document.getElementById('ship-country');
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
+  }
   return (
     <>
       <Head>
@@ -224,18 +235,19 @@ export default function Merch({ products }) {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 28px' }}>
             <label htmlFor="ship-country" style={{ fontFamily: SANS, fontSize: 14, fontWeight: 600, color: TXT }}>Shipping to</label>
-            <select id="ship-country" value={country} onChange={(e) => setCountry(e.target.value)}
-              style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${BDR}`, borderRadius: R_BTN, padding: '10px 12px', colorScheme: 'dark' }}>
+            <select id="ship-country" value={country} aria-invalid={countryMissing && !country} onChange={(e) => { setCountry(e.target.value); setCountryMissing(false); }}
+              style={{ fontFamily: SANS, fontSize: 15, color: TXT, background: 'transparent', border: `1px solid ${countryMissing && !country ? '#ff8aa8' : BDR}`, borderRadius: R_BTN, padding: '10px 12px', colorScheme: 'dark' }}>
+              <option value="" disabled style={OPTION_STYLE}>Select your country</option>
               {COUNTRIES.map(([code, name]) => <option key={code} value={code} style={OPTION_STYLE}>{name}</option>)}
             </select>
-            <span style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>The shipping cost for your country is shown at checkout.</span>
+            <span style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>Choose your country before you buy. Shipping for it is shown at checkout.</span>
           </div>
 
           {products.length === 0 ? (
             <p style={LEAD}>New items are on the way. Check back soon.</p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,280px),1fr))', gap: '32px 20px' }}>
-              {products.map((p) => <ProductCard key={p.id} product={p} country={country} />)}
+              {products.map((p) => <ProductCard key={p.id} product={p} country={country} onNeedCountry={needCountry} />)}
             </div>
           )}
         </div>

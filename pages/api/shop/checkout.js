@@ -1,6 +1,6 @@
 import Stripe from 'stripe';
 import { getVariant, getShippingRate } from '../../../lib/printful';
-import { isShipCountry } from '../../../lib/shipCountries';
+import { isShipCountry, SHIP_COUNTRIES } from '../../../lib/shipCountries';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://rippingbombs.com';
@@ -33,6 +33,8 @@ export default async function handler(req, res) {
       });
     }
 
+    const countryName = (SHIP_COUNTRIES.find(([c]) => c === country) || [])[1] || country;
+
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: [
@@ -49,6 +51,11 @@ export default async function handler(req, res) {
         },
       ],
       shipping_address_collection: { allowed_countries: [country] },
+      custom_text: {
+        shipping_address: {
+          message: `Shipping to ${countryName}. To ship somewhere else, go back to the shop and choose a different country.`,
+        },
+      },
       shipping_options: [
         {
           shipping_rate_data: {
