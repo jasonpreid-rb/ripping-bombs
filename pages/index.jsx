@@ -637,7 +637,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
               <div className="rb-hero-trophy-glow" aria-hidden="true"/>
               <Link href="/trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'hero'});}} style={{position:'relative',display:'flex',flexDirection:'column',alignItems:'center',textDecoration:'none'}}>
                 <img className="rb-hero-trophy-img" src={HERO_TROPHY_SRC} width={466} height={979} decoding="async" alt="The 2027 Golf Simulator League trophy"/>
-                <span className="rb-hero-trophy-cap">See the trophy &rarr;</span>
               </Link>
             </div>
             <div className="rb-hero-badge" style={{display:'inline-flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:'#fff',background:'rgba(255,255,255,0.12)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',borderRadius:999,padding:'6px 14px',marginBottom:18}}>
@@ -961,14 +960,13 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .rb-hero-trophy { display: none; position: absolute; top: 28px; bottom: 24px; right: clamp(24px,4vw,72px); z-index: 0; flex-direction: column; align-items: center; justify-content: flex-end; }
         .rb-hero-trophy-glow { position: absolute; left: 50%; top: 46%; width: 130%; height: 120%; transform: translate(-50%,-50%); pointer-events: none;
           background: radial-gradient(closest-side, rgba(255,255,255,0.18), rgba(255,255,255,0) 100%); }
-        .rb-hero-trophy-img { display: block; height: calc(clamp(440px,66vh,620px) - 120px); width: auto; filter: drop-shadow(0 22px 22px rgba(0,0,0,0.6)); transition: transform .4s ease; }
+        .rb-hero-trophy-img { display: block; height: calc(clamp(440px,66vh,620px) - 100px); width: auto; filter: drop-shadow(0 22px 22px rgba(0,0,0,0.6)); transition: transform .4s ease; }
         .rb-hero-trophy:hover .rb-hero-trophy-img { transform: translateY(-4px); }
-        .rb-hero-trophy-cap { margin-top: 12px; font-family: inherit; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); }
         @media (min-width: 1100px) { .rb-hero-trophy { display: flex; } }
         @media (max-width: 1099px) {
           .rb-hero-trophy-m { display: flex; top: 16px; bottom: auto; right: 12px; }
           .rb-hero-trophy-m .rb-hero-trophy-img { height: 150px; }
-          .rb-hero-trophy-m .rb-hero-trophy-cap, .rb-hero-trophy-m .rb-hero-trophy-glow { display: none; }
+          .rb-hero-trophy-m .rb-hero-trophy-glow { display: none; }
         }
         @media (max-width: 640px) {
           /* Hero: less vertical padding, tighter title, shorter subtitle */

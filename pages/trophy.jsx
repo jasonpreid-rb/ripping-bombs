@@ -14,7 +14,7 @@ import { HIGH_HCP_THRESHOLD } from '../lib/categories';
 const TROPHY_SRC = '/trophy/trophy-2027.webp';   // transparent cut-out, 466 x 979
 const TROPHY_W = 466;
 const TROPHY_H = 979;
-const TROPHY_COMP = 'Competition 01';
+const TROPHY_COMP = 'RB 2027 Comp 1/4';
 const PAGE_URL = 'https://www.rippingbombs.com/trophy';
 const OG_IMAGE = 'https://www.rippingbombs.com/og-trophy.jpg';
 
@@ -33,7 +33,7 @@ const CATEGORIES = [
 ];
 
 // After a competition ends, add its winners here, e.g.
-// { comp: 'Competition 01', winners: [{ category: 'Men', name: 'Player Name', result: '312 yds', href: '/player/slug' }] }
+// { comp: 'RB 2027 Comp 1/4', winners: [{ category: 'Men', name: 'Player Name', result: '312 yds', href: '/player/slug' }] }
 const PAST_WINNERS = [];
 
 const STEPS = [
@@ -163,7 +163,7 @@ export default function TrophyPage() {
               </div>
               <div className="rb-tp-floor" aria-hidden="true"/>
               <div style={{position:'relative',marginTop:18,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,letterSpacing:0.4}}>
-                {TROPHY_COMP} trophy
+                {TROPHY_COMP}
               </div>
             </div>
 
