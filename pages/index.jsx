@@ -312,6 +312,12 @@ const SHOW_REGISTERED_VENUES = false;
 // Show the email signup block at the bottom of the homepage.
 const SHOW_EMAIL_SIGNUP = false;
 
+// Hero trophy: right-aligned image of the current competition trophy, links to /trophy.
+// Shown on desktop (>= 1100px). Set HERO_TROPHY_ON_MOBILE to true to also show a small
+// one in the top-right corner on phones and tablets (it can crowd the badge and title).
+const HERO_TROPHY_SRC = '/trophy/trophy-2027.webp';
+const HERO_TROPHY_ON_MOBILE = false;
+
 // Weekly and all-time rows share one look. The accent is only used for the
 // live dot and the #1 rank number — everything else stays neutral.
 const VIEW_THEME = {
@@ -627,6 +633,13 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           )}
           <div style={{position:'absolute',inset:0,background:'linear-gradient(90deg,rgba(0,0,0,0.8) 0%,rgba(0,0,0,0.5) 55%,rgba(0,0,0,0.15) 100%),linear-gradient(to top,rgba(0,0,0,0.5),rgba(0,0,0,0) 45%)'}}/>
           <div className="rb-hero-content" style={{...WRAP,position:'relative',zIndex:1,minHeight:'clamp(440px,66vh,620px)',padding:'48px 24px clamp(36px,6vw,64px)',display:'flex',flexDirection:'column',justifyContent:'flex-end',alignItems:'flex-start',textAlign:'left'}}>
+            <div className={`rb-hero-trophy${HERO_TROPHY_ON_MOBILE ? ' rb-hero-trophy-m' : ''}`}>
+              <div className="rb-hero-trophy-glow" aria-hidden="true"/>
+              <Link href="/trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'hero'});}} style={{position:'relative',display:'flex',flexDirection:'column',alignItems:'center',textDecoration:'none'}}>
+                <img className="rb-hero-trophy-img" src={HERO_TROPHY_SRC} width={466} height={979} decoding="async" alt="The 2027 Golf Simulator League trophy"/>
+                <span className="rb-hero-trophy-cap">See the trophy &rarr;</span>
+              </Link>
+            </div>
             <div className="rb-hero-badge" style={{display:'inline-flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:'#fff',background:'rgba(255,255,255,0.12)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',borderRadius:999,padding:'6px 14px',marginBottom:18}}>
               <span style={{width:8,height:8,borderRadius:'50%',background:ORG}}/>
               2027 Golf Simulator League
@@ -943,6 +956,20 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         }
       `}</style>
       <style jsx>{`
+        /* Hero trophy (desktop). Height tracks the hero's min-height so it never
+           crowds the text column; the hero-content wrapper is position: relative. */
+        .rb-hero-trophy { display: none; position: absolute; top: 28px; bottom: 24px; right: clamp(24px,4vw,72px); z-index: 0; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .rb-hero-trophy-glow { position: absolute; left: 50%; top: 46%; width: 130%; height: 120%; transform: translate(-50%,-50%); pointer-events: none;
+          background: radial-gradient(closest-side, rgba(255,255,255,0.18), rgba(255,255,255,0) 100%); }
+        .rb-hero-trophy-img { display: block; height: calc(clamp(440px,66vh,620px) - 120px); width: auto; filter: drop-shadow(0 22px 22px rgba(0,0,0,0.6)); transition: transform .4s ease; }
+        .rb-hero-trophy:hover .rb-hero-trophy-img { transform: translateY(-4px); }
+        .rb-hero-trophy-cap { margin-top: 12px; font-family: inherit; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.85); }
+        @media (min-width: 1100px) { .rb-hero-trophy { display: flex; } }
+        @media (max-width: 1099px) {
+          .rb-hero-trophy-m { display: flex; top: 16px; bottom: auto; right: 12px; }
+          .rb-hero-trophy-m .rb-hero-trophy-img { height: 150px; }
+          .rb-hero-trophy-m .rb-hero-trophy-cap, .rb-hero-trophy-m .rb-hero-trophy-glow { display: none; }
+        }
         @media (max-width: 640px) {
           /* Hero: less vertical padding, tighter title, shorter subtitle */
           .rb-hero-content {
