@@ -84,6 +84,7 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
     ['Hall of Fame', '/hall-of-fame', ''],
     ['For Venues', '/for-venues', ''],
     ['Create Your Own Leaderboard', '/create-your-own-golf-leaderboard', ''],
+    ['Shop', '/shop', ''],
     ['Contact', '/contact', ''],
   ];
   const menuLink = (label, href, cls = '') => (
@@ -385,6 +386,7 @@ function SiteFooter() {
             <Link href="/how-verification-works" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>How Verification Works</Link>
             <Link href="/privacy" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>Privacy</Link>
             <Link href="/terms" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>Terms</Link>
+            <Link href="/shop-policies" style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.5)'}>Shop Policies</Link>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
             <span style={{ fontFamily: SANS, fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>The global home of competition longest drives</span>

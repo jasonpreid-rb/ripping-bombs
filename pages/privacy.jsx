@@ -1,6 +1,6 @@
 import Head from 'next/head';
 
-const LAST_UPDATED = 'August 17, 2026';
+const LAST_UPDATED = 'December 16, 2026';
 
 export default function Privacy() {
   return (
@@ -58,12 +58,25 @@ export default function Privacy() {
           <li>Cookies and similar technologies (see Section 6)</li>
         </ul>
 
+        <h3>Shop Orders</h3>
+        <ul>
+          <li>Name, email address and shipping address</li>
+          <li>Phone number, if you provide one at checkout</li>
+          <li>Items ordered, order amount and order status</li>
+        </ul>
+        <p>
+          Payment is handled by Stripe on its own secure checkout page. We never see or store
+          your full card details.
+        </p>
+
         <h2>3. How We Use Your Information</h2>
         <ul>
           <li>To operate leaderboards, rankings, and competition categories</li>
           <li>To verify drive submissions and prevent fraudulent entries</li>
           <li>To send transactional emails (account confirmations, submission receipts, leaderboard updates) via our email provider, Resend</li>
           <li>To operate paid features for venue accounts (e.g. TV display/kiosk tools)</li>
+          <li>To process, produce and ship merchandise orders from our shop, send order receipts and notifications, and handle refunds and support</li>
+          <li>To keep the records we are required to keep for accounting, tax and legal purposes</li>
           <li>To improve the platform and understand how it's used, via analytics</li>
           <li>To communicate with you about your account or support requests</li>
         </ul>
@@ -71,7 +84,8 @@ export default function Privacy() {
         <h2>4. Legal Basis for Processing (EEA/UK Users)</h2>
         <p>
           Where GDPR applies, we process your data based on: performance of a contract (running
-          your leaderboard account), legitimate interests (fraud prevention, product
+          your leaderboard account and fulfilling shop orders), legal obligation (keeping order
+          and tax records), legitimate interests (fraud prevention, product
           improvement), and consent (marketing communications, non-essential cookies), which you
           may withdraw at any time.
         </p>
@@ -82,8 +96,16 @@ export default function Privacy() {
           <li><strong>Supabase</strong> — database and file storage</li>
           <li><strong>Vercel</strong> — application hosting</li>
           <li><strong>Resend</strong> — transactional email delivery</li>
+          <li><strong>Stripe</strong> — payment processing for shop orders</li>
+          <li><strong>Printful</strong> — production and delivery of shop orders</li>
           <li><strong>Analytics providers</strong> (e.g. Google Analytics/Search Console) — site usage insights</li>
         </ul>
+        <p>
+          When you buy from the shop, Printful receives your name, shipping address, email
+          address and order details so it can produce and deliver your order, and may share
+          delivery details with shipping carriers. Stripe collects and processes your payment
+          details under its own privacy policy.
+        </p>
         <p>
           Your username, country, category, and drive results are displayed publicly on
           leaderboards as part of the core function of the service. Avatar images, if uploaded,
@@ -105,15 +127,17 @@ export default function Privacy() {
         <h2>7. Data Retention</h2>
         <p>
           We retain account and submission data for as long as your account is active, or as
-          needed to maintain accurate historical leaderboards. You can request deletion at any
+          needed to maintain accurate historical leaderboards. Shop order records are kept for as
+          long as we need them to provide support and to meet accounting, tax and legal
+          obligations. You can request deletion at any
           time (Section 9); note that some anonymized or aggregated competition data may be
           retained to preserve leaderboard history and integrity.
         </p>
 
         <h2>8. International Data Transfers</h2>
         <p>
-          Ripping Bombs serves a global audience and our service providers operate
-          infrastructure in multiple countries, including the United States. Where required, we
+          Ripping Bombs serves a global audience and our service providers, including
+          Stripe and Printful, operate infrastructure in multiple countries, including the United States. Where required, we
           rely on appropriate safeguards (such as standard contractual clauses) for transfers of
           personal data outside the EEA/UK.
         </p>

@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import Link from 'next/link';
 import { useState } from 'react';
 import { MUT, TXT, BDR, BG2, SANS, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary } from '../lib/constants';
 import { getShopProducts } from '../lib/printful';
@@ -242,6 +243,11 @@ export default function Merch({ products }) {
             </select>
             <span style={{ fontFamily: SANS, fontSize: 13, color: MUT }}>Choose your country before you buy. Shipping for it is shown at checkout.</span>
           </div>
+
+          <p style={{ fontFamily: SANS, fontSize: 13, lineHeight: 1.5, color: MUT, margin: '0 0 28px' }}>
+            Made to order: no returns or exchanges for size or change of mind. Damaged or misprinted items are replaced or refunded within 30 days.{' '}
+            <Link href="/shop-policies" style={{ color: TXT }}>Shop terms and policies</Link>
+          </p>
 
           {products.length === 0 ? (
             <p style={LEAD}>New items are on the way. Check back soon.</p>
