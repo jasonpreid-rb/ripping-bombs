@@ -15,7 +15,8 @@ export async function getStaticProps() {
 }
 
 function money(amount, currency) {
-  return new Intl.NumberFormat('en-IE', { style: 'currency', currency }).format(amount);
+  const formatted = new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(amount);
+  return `${formatted} ${currency}`;
 }
 
 const SIZE_ORDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'];
@@ -39,7 +40,7 @@ function TrustStrip() {
   const items = [
     { icon: 'lock', title: 'Secure checkout', body: 'Payments are handled by Stripe. We never see your card details.' },
     { icon: 'box', title: 'Made to order', body: 'Each item is produced for you after you order, then shipped internationally.' },
-    { icon: 'clock', title: 'Clear pricing', body: 'Prices are shown in euros. Shipping is worked out for your country. Import duties and taxes may apply outside the EU.' },
+    { icon: 'clock', title: 'Clear pricing', body: 'Prices are shown in US dollars. Shipping is worked out for your country. Import duties and taxes may apply on delivery.' },
   ];
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 16, padding: '20px 0', margin: '0 0 36px', borderTop: `1px solid ${BDR}`, borderBottom: `1px solid ${BDR}` }}>
