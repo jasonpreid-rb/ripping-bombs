@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { useRef, useEffect } from 'react';
-import { ORG, MUT, TXT, BG2, BDR, DISP, SANS } from '../lib/constants';
+import { ORG, MUT, TXT, BG2, BDR, SANS } from '../lib/constants';
 
 // ── How to run a knockout competition ─────────────────────────────────────────
 // Illustrated organizer guide (animated mock-ups, not live software).
@@ -98,7 +98,7 @@ export default function KnockoutSetupGuide() {
 
       <div
         className="ks-root"
-        style={{ '--pk': ORG, '--fg': TXT, '--mut': MUT, '--line': BDR, '--card': BG2, '--disp': DISP, '--sans': SANS }}
+        style={{ '--pk': ORG, '--fg': TXT, '--mut': MUT, '--line': BDR, '--card': BG2, '--sans': SANS }}
       >
         <noscript><style>{`[data-at]{opacity:1!important;transform:none!important}`}</style></noscript>
         <div className="ks-main">
@@ -275,10 +275,10 @@ export default function KnockoutSetupGuide() {
       </div>
 
       <style jsx global>{`
-.ks-root{--pk:#ff0090;--fg:#f5f5f5;--mut:#a3a3a3;--card:#171717;--line:#2a2a2a;--disp:Impact,'Arial Narrow',sans-serif;--sans:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;color:var(--fg);font:15px/1.55 var(--sans)}
+.ks-root{--pk:#ff0090;--fg:#f5f5f5;--mut:#a3a3a3;--card:#171717;--line:#2a2a2a;--sans:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;box-sizing:border-box;color:var(--fg);font:15px/1.55 var(--sans)}
 .ks-root .ks-main{max-width:920px;margin:0 auto;padding:36px 18px 70px}
 .ks-root *,.ks-root *::before,.ks-root *::after{box-sizing:border-box}
-.ks-root h1{font:400 36px/1.1 var(--disp);letter-spacing:1px;text-align:center;margin:0 0 8px}
+.ks-root h1{font:800 36px/1.1 var(--sans);letter-spacing:-.5px;text-align:center;margin:0 0 8px}
 .ks-root .ks-sub{text-align:center;color:var(--mut);max-width:560px;margin:0 auto 14px}
 .ks-root .ks-note{max-width:560px;margin:0 auto 34px;text-align:center;font-size:12px;color:var(--mut);border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
 .ks-root .ks-step{display:grid;grid-template-columns:1fr 1.15fr;gap:26px;align-items:center;margin:0 0 38px;padding-bottom:38px;border-bottom:1px solid var(--line)}
@@ -314,7 +314,7 @@ export default function KnockoutSetupGuide() {
 .ks-root .ks-win{position:relative}
 .ks-root .ks-win::before{content:"";position:absolute;inset:0;background:rgba(255,0,144,.14);opacity:0;transition:opacity .5s}
 .ks-root .ks-win.ks-on::before{opacity:1}
-.ks-root .ks-big{font:400 22px var(--disp);color:var(--pk)}
+.ks-root .ks-big{font:800 22px var(--sans);font-variant-numeric:tabular-nums;color:var(--pk)}
 .ks-root .ks-cv{background:var(--pk);color:#fff;border-radius:4px;font-size:9px;font-weight:700;padding:1px 5px;margin-left:6px;letter-spacing:.5px}
 .ks-root [data-at]{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
 .ks-root [data-at].ks-on{opacity:1;transform:none}
@@ -323,11 +323,11 @@ export default function KnockoutSetupGuide() {
 .ks-root .ks-st:has(.ks-ok.ks-on) b{opacity:0}
 .ks-root .ks-pdl{display:inline-block;width:28px;color:#4ade80;font-size:10px}
 .ks-root .ks-cta{text-align:center;margin:46px auto 0;max-width:560px;padding:30px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
-.ks-root .ks-cta h2{font:400 28px var(--disp);letter-spacing:1px;margin:0 0 8px}
+.ks-root .ks-cta h2{font:800 28px/1.15 var(--sans);letter-spacing:-.3px;margin:0 0 8px}
 .ks-root .ks-cta p{color:var(--mut);margin:0 0 18px}
 .ks-root .ks-cta a{display:inline-block;background:var(--pk);color:#fff;font-weight:700;text-decoration:none;border-radius:9px;padding:13px 26px}
 .ks-root .ks-cta a:hover{filter:brightness(1.1)}
-.ks-root h3.ks-part{text-align:center;font:400 22px var(--disp);letter-spacing:1px;margin:6px 0 28px;color:var(--pk)}
+.ks-root h3.ks-part{text-align:center;font:800 22px var(--sans);letter-spacing:-.2px;margin:6px 0 28px;color:var(--pk)}
 .ks-root .ks-tw{overflow-x:auto}
 .ks-root .ks-tree{display:flex;gap:26px;min-width:430px;min-height:240px}
 .ks-root .ks-col{flex:1;display:flex;flex-direction:column;min-width:0}

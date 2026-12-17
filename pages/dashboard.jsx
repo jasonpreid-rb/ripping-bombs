@@ -8,7 +8,7 @@ import PlayerAvatar from '../components/PlayerAvatar';
 import RBLoader from '../components/RBLoader';
 import { getVenueEvents } from '../lib/events';
 import { countryFlag } from '../components/UI';
-import { COUNTRIES } from '../lib/constants';
+import { COUNTRIES, SANS } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD } from '../lib/categories';
 import SeasonChaseCard, { SeasonChaseSkeleton, SeasonTeaserCard } from '../components/SeasonChaseCard';
 import {
