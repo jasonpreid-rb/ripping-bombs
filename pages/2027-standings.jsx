@@ -2,35 +2,11 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
-import { supabase } from '../lib/supabaseClient'
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, DIST_UNIT, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
   buildChampionships, currentChampionshipIndex,
 } from '../lib/championship'
-import { buildStandingsByCategory } from '../lib/standingsBuild'
-
-async function fetchAll(table, cols) {
-  let all = [], from = 0
-  for (;;) {
-    const { data, error } = await supabase.from(table).select(cols).range(from, from + 999)
-    if (error) throw error
-    all = all.concat(data || [])
-    if (!data || data.length < 1000) break
-    from += 1000
-  }
-  return all
-}
-
-// clubs table uses camelCase columns; the scoring code expects { id, name, country }.
-// Only safe columns are ever selected (never pw or other private fields).
-const CLUB_COLUMNS = 'id,courseName,fullName,country,instagram'
-const normalizeClub = c => ({
-  id: c.id,
-  name: c.courseName || c.fullName || '',
-  country: c.country || '',
-  instagram: c.instagram || '',
-})
 
 // "@jason", "jason", "instagram.com/jason/" -> "@jason". Anything that doesn't
 // look like a handle returns '' so nothing is shown under the name.
@@ -83,10 +59,11 @@ function Podium({ rows, handleOf, onOpen }) {
         const handle = handleOf(r)
         return (
           <button
-            key={slot.pos}
+            key={r.key}
             className="rb-pod"
             onClick={() => onOpen(r.key)}
             style={{
+              animationDelay: `${(3 - slot.pos) * 120}ms`,
               display: 'flex', flexDirection: 'column', alignItems: 'stretch', padding: 0, border: 'none',
               background: 'transparent', cursor: 'pointer', textAlign: 'center', minWidth: 0,
               filter: first ? 'drop-shadow(0 0 22px rgba(255,0,144,0.35))' : 'none',
@@ -133,10 +110,7 @@ export default function Standings2027Page() {
   const year = preview ? (Number(router.query.year) || new Date().getFullYear()) : SEASON_YEAR
   const champs = useMemo(() => buildChampionships(year), [year])
 
-  const [entries, setEntries] = useState(null)
-  const [clubs, setClubs] = useState([])
-  const [archive, setArchive] = useState(null)   // frozen final results for a finished championship, once saved
-  const [roster, setRoster] = useState([])   // every registered simulator account (from /api/standings-roster)
+  const [loaded, setLoaded] = useState({})   // results from /api/championship/standings, by year-championship
   const [error, setError] = useState('')
   const [tIndex, setTIndex] = useState(null)
   const [cat, setCat] = useState('men')
@@ -145,52 +119,27 @@ export default function Standings2027Page() {
 
   useEffect(() => { setNow(Date.now()) }, [])
 
-  // Finished championships use their frozen final results (saved by /api/championship/freeze).
-  // If none are saved yet, the page falls back to calculating them live from the entries.
-  const isDone = useMemo(() => {
-    const t = champs.find(c => c.index === tIndex)
-    return now != null && !!t && now > t.end
-  }, [champs, tIndex, now])
-  useEffect(() => {
-    setArchive(null)
-    if (!allowed || !isDone) return
-    let live = true
-    fetch(`/api/championship/archive?year=${year}&index=${tIndex}`)
-      .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (live && d && d.archive) setArchive(d.archive) })
-      .catch(() => {})
-    return () => { live = false }
-  }, [allowed, isDone, year, tIndex])
-
+  // Standings are calculated (or read from the archive) on the server.
   useEffect(() => {
     if (!router.isReady || !allowed) return
-    setTIndex(i => i ?? currentChampionshipIndex(champs))
-    Promise.all([fetchAll('entries', '*'), fetchAll('clubs', CLUB_COLUMNS)])
-      .then(([e, c]) => { setEntries(e); setClubs(c.map(normalizeClub)) })
-      .catch(err => setError(err.message || 'Could not load standings'))
-    // Registered players, so people who haven't scored yet still appear on 0 pts. Non-critical: the page works without it.
-    fetch('/api/standings-roster').then(r => (r.ok ? r.json() : { players: [] })).then(d => setRoster(d.players || [])).catch(() => {})
-  }, [router.isReady, allowed, champs])
+    if (!tIndex) { setTIndex(currentChampionshipIndex(champs)); return }
+    let live = true
+    setError('')
+    fetch(`/api/championship/standings?year=${year}&index=${tIndex}`)
+      .then(r => { if (!r.ok) throw new Error('Could not load standings'); return r.json() })
+      .then(d => { if (live) setLoaded(all => ({ ...all, [`${year}-${tIndex}`]: d })) })
+      .catch(err => { if (live) setError(err.message) })
+    return () => { live = false }
+  }, [router.isReady, allowed, year, tIndex, champs])
 
-  // Standings for every category (so each tab can show its player count): the frozen archive
-  // when there is one, otherwise calculated live. Registered players with no scoring drive are
-  // included on 0 pts either way.
-  const byCat = useMemo(() => {
-    if (archive && archive.standings) return archive.standings
-    if (!entries || !tIndex) return {}
-    return buildStandingsByCategory({ entries, clubs, roster, championships: champs, championshipIndex: tIndex })
-  }, [archive, entries, clubs, roster, champs, tIndex])
+  const data = loaded[`${year}-${tIndex}`] || null
+  const byCat = data ? data.standings : {}
   const rows = byCat[cat] || []
   const scorers = useMemo(() => rows.filter(r => !r.zero), [rows])
   const firstZero = rows.findIndex(r => r.zero)
 
   // Player's social handle (from their account), or '' if none
-  const handleByOrg = useMemo(() => {
-    const m = {}
-    clubs.forEach(c => { m[c.id] = igHandle(c.instagram) })
-    return m
-  }, [clubs])
-  const handleOf = r => handleByOrg[r.orgId] || ''
+  const handleOf = r => igHandle(data?.handles[r.orgId])
 
   const selected = selectedKey ? rows.find(r => r.key === selectedKey) : null
   const tour = champs.find(t => t.index === tIndex)
@@ -219,6 +168,10 @@ export default function Standings2027Page() {
         .rb-chip:hover { transform: translateY(-1px); border-color: ${ORG} !important; }
         .rb-pod { transition: transform .15s ease; }
         .rb-pod:hover { transform: translateY(-3px); }
+        @keyframes rbIn { from { opacity: 0; transform: translateY(10px) } }
+        .rb-row { animation: rbIn .35s ease-out backwards; }
+        .rb-pod { animation: rbIn .5s ease-out backwards; }
+        @media (prefers-reduced-motion: reduce) { .rb-row, .rb-pod { animation: none; } }
       `}</style>
       <div style={{ maxWidth: 760, margin: '0 auto', padding: '40px 0 80px' }}>
 
@@ -286,7 +239,7 @@ export default function Standings2027Page() {
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 22 }}>
                   {CHAMPIONSHIP_CATEGORIES.map(c => {
                     const active = cat === c.id
-                    const count = entries ? (byCat[c.id] || []).length : null
+                    const count = data ? (byCat[c.id] || []).length : null
                     const empty = count === 0
                     return (
                       <button
@@ -310,19 +263,19 @@ export default function Standings2027Page() {
                   })}
                 </div>
 
-                {tour && <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>{tour.name} · {fmtDate(tour.start)} – {fmtDate(tour.end)} · points reset every championship{archive && ` · Final results, archived ${fmtDate(Date.parse(archive.frozenAt))}`}</div>}
+                {tour && <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>{tour.name} · {fmtDate(tour.start)} – {fmtDate(tour.end)} · points reset every championship{data?.frozenAt && ` · Final results, archived ${fmtDate(Date.parse(data.frozenAt))}`}</div>}
 
                 {error && <div style={{ fontFamily: SANS, fontSize: 13, color: ORG }}>{error}</div>}
-                {!entries && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
+                {!data && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
 
                 {/* Podium: top 3 */}
                 {/* Podium is only revealed once the championship has finished */}
-                {entries && scorers.length > 0 && tour && champStatus(tour) === 'done' && <Podium rows={scorers} handleOf={handleOf} onOpen={openPlayer} />}
-                {entries && tour && champStatus(tour) === 'live' && (
+                {data && scorers.length > 0 && tour && champStatus(tour) === 'done' && <Podium rows={scorers} handleOf={handleOf} onOpen={openPlayer} />}
+                {data && tour && champStatus(tour) === 'live' && (
                   <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>The podium is revealed when {tour.name} ends on {fmtDate(tour.end)}.</div>
                 )}
 
-                {entries && (
+                {data && (
                   <div style={{ border: `1px solid ${BDR}` }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', background: BG3, borderBottom: `2px solid ${BDR}` }}>
                       {['Pos', '', 'Player', 'Pts'].map((h, i) => (
@@ -333,13 +286,14 @@ export default function Standings2027Page() {
                     {rows.map((r, i) => {
                       const handle = handleOf(r)
                       return (
-                        <Fragment key={r.key}>
+                        <Fragment key={`${tIndex}-${cat}-${r.key}`}>
                         {i === firstZero && (
                           <div style={{ padding: '9px 14px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: DIM, background: BG2, borderTop: i > 0 ? `1px solid ${BDR}` : 'none', borderBottom: `1px solid ${BDR}` }}>
                             Registered · no points yet
                           </div>
                         )}
-                        <div onClick={() => openPlayer(r.key)} style={{
+                        <div className="rb-row" onClick={() => openPlayer(r.key)} style={{
+                          animationDelay: `${Math.min(i, 12) * 40}ms`,
                           display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', alignItems: 'center', cursor: 'pointer',
                           borderBottom: i < rows.length - 1 ? `1px solid ${BDR}` : 'none',
                           borderLeft: `3px solid ${r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
@@ -436,7 +390,7 @@ export default function Standings2027Page() {
               </>
             )}
 
-            {router.isReady && selectedKey && entries && !selected && (
+            {router.isReady && selectedKey && data && !selected && (
               <div style={{ fontFamily: SANS, fontSize: 13, color: DIM, marginTop: 16 }}>That player isn't in this championship/category.</div>
             )}
           </>
