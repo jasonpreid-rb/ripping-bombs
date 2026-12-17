@@ -4,17 +4,18 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, R_CARD, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
 import { HIGH_HCP_THRESHOLD } from '../lib/categories';
+import { CHAMPIONSHIP_CATEGORIES, DIST_UNIT } from '../lib/championship';
 
 // ── Trophy page ─────────────────────────────────────────────────────────────
 // Showcases the trophy currently being played for. When a new competition's
 // trophy is designed, drop the new image in /public/trophy/ and change
-// TROPHY_SRC (and TROPHY_COMP) below. Past winners can be added to PAST_WINNERS
-// and a "Past champions" block appears automatically.
+// TROPHY_SRC (and TROPHY_COMP) below. The "Past champions" block fills itself from
+// /api/championship/winners once a championship has been frozen.
 
 const TROPHY_SRC = '/trophy/trophy-2027.webp';   // transparent cut-out, 466 x 979
 const TROPHY_W = 466;
 const TROPHY_H = 979;
-const TROPHY_COMP = 'RB 2027 Comp 1/4';
+const TROPHY_COMP = 'Competition 01';
 const PAGE_URL = 'https://www.rippingbombs.com/trophy';
 const OG_IMAGE = 'https://www.rippingbombs.com/og-trophy.jpg';
 
@@ -31,10 +32,6 @@ const CATEGORIES = [
   { key: 'youth',    label: 'Youth (14–16)',     note: 'Ages 14–16' },
   { key: 'senior',   label: 'Senior (55+)',      note: 'Age 55 and over' },
 ];
-
-// After a competition ends, add its winners here, e.g.
-// { comp: 'RB 2027 Comp 1/4', winners: [{ category: 'Men', name: 'Player Name', result: '312 yds', href: '/player/slug' }] }
-const PAST_WINNERS = [];
 
 const STEPS = [
   { n: '01', title: 'Register free', text: 'Create your player profile and pick the category you play in. It costs nothing to enter.' },
@@ -78,6 +75,26 @@ export default function TrophyPage() {
     check();
     const t = setInterval(check, 30000);
     return () => clearInterval(t);
+  }, []);
+
+  // Category winners of finished (frozen) championships, grouped per competition, newest first
+  const [past, setPast] = useState([]);
+  useEffect(() => {
+    fetch('/api/championship/winners')
+      .then(r => (r.ok ? r.json() : { winners: [] }))
+      .then(d => {
+        const groups = {};
+        (d.winners || []).forEach(w => {
+          const comp = `RB ${w.season_year} Comp ${w.championship_index}/4`;
+          const ci = CHAMPIONSHIP_CATEGORIES.findIndex(c => c.id === w.category_id);
+          (groups[comp] = groups[comp] || []).push({
+            ci, category: ci >= 0 ? CHAMPIONSHIP_CATEGORIES[ci].label : w.category_id, name: w.player_name,
+            result: `${w.points} pts \u00b7 best ${w.best_dist} ${DIST_UNIT}`,
+          });
+        });
+        setPast(Object.keys(groups).map(comp => ({ comp, winners: groups[comp].sort((a, b) => a.ci - b.ci) })));
+      })
+      .catch(() => {});
   }, []);
 
   const track = (name, location) => {
@@ -163,7 +180,7 @@ export default function TrophyPage() {
               </div>
               <div className="rb-tp-floor" aria-hidden="true"/>
               <div style={{position:'relative',marginTop:18,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,letterSpacing:0.4}}>
-                {TROPHY_COMP}
+                {TROPHY_COMP} trophy
               </div>
             </div>
 
@@ -246,14 +263,14 @@ export default function TrophyPage() {
           </div>
         </div>
 
-        {/* PAST CHAMPIONS — appears once PAST_WINNERS has entries */}
-        {PAST_WINNERS.length > 0 && (
+        {/* PAST CHAMPIONS — fills from the frozen winners table */}
+        {past.length > 0 && (
           <div style={{padding:`${SECTION_TOP} 0 0`}}>
             <div style={WRAP}>
               <div style={{marginBottom:20}}>
                 <h2 style={H2}>Past champions</h2>
               </div>
-              {PAST_WINNERS.map(p => (
+              {past.map(p => (
                 <div key={p.comp} style={{marginBottom:24}}>
                   <div style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:8}}>{p.comp}</div>
                   <div style={{borderTop:`1px solid ${BDR}`}}>

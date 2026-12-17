@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
@@ -6,8 +6,9 @@ import { supabase } from '../lib/supabaseClient'
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, DIST_UNIT, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
-  buildChampionships, currentChampionshipIndex, computeStandings,
+  buildChampionships, currentChampionshipIndex,
 } from '../lib/championship'
+import { buildStandingsByCategory } from '../lib/standingsBuild'
 
 async function fetchAll(table, cols) {
   let all = [], from = 0
@@ -60,7 +61,7 @@ function DriverName({ name, size = 16 }) {
   )
 }
 
-const posColor = p => (p === 1 ? ORG : p <= 3 ? TXT : DIM)
+const posColor = p => (p == null ? DIM : p === 1 ? ORG : p <= 3 ? TXT : DIM)
 
 const CARD_CLIP = 'polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%)'
 
@@ -134,6 +135,8 @@ export default function Standings2027Page() {
 
   const [entries, setEntries] = useState(null)
   const [clubs, setClubs] = useState([])
+  const [archive, setArchive] = useState(null)   // frozen final results for a finished championship, once saved
+  const [roster, setRoster] = useState([])   // every registered simulator account (from /api/standings-roster)
   const [error, setError] = useState('')
   const [tIndex, setTIndex] = useState(null)
   const [cat, setCat] = useState('men')
@@ -142,24 +145,44 @@ export default function Standings2027Page() {
 
   useEffect(() => { setNow(Date.now()) }, [])
 
+  // Finished championships use their frozen final results (saved by /api/championship/freeze).
+  // If none are saved yet, the page falls back to calculating them live from the entries.
+  const isDone = useMemo(() => {
+    const t = champs.find(c => c.index === tIndex)
+    return now != null && !!t && now > t.end
+  }, [champs, tIndex, now])
+  useEffect(() => {
+    setArchive(null)
+    if (!allowed || !isDone) return
+    let live = true
+    fetch(`/api/championship/archive?year=${year}&index=${tIndex}`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => { if (live && d && d.archive) setArchive(d.archive) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [allowed, isDone, year, tIndex])
+
   useEffect(() => {
     if (!router.isReady || !allowed) return
     setTIndex(i => i ?? currentChampionshipIndex(champs))
     Promise.all([fetchAll('entries', '*'), fetchAll('clubs', CLUB_COLUMNS)])
       .then(([e, c]) => { setEntries(e); setClubs(c.map(normalizeClub)) })
       .catch(err => setError(err.message || 'Could not load standings'))
+    // Registered players, so people who haven't scored yet still appear on 0 pts. Non-critical: the page works without it.
+    fetch('/api/standings-roster').then(r => (r.ok ? r.json() : { players: [] })).then(d => setRoster(d.players || [])).catch(() => {})
   }, [router.isReady, allowed, champs])
 
-  // Standings for every category, so each tab can show how many players it holds
+  // Standings for every category (so each tab can show its player count): the frozen archive
+  // when there is one, otherwise calculated live. Registered players with no scoring drive are
+  // included on 0 pts either way.
   const byCat = useMemo(() => {
-    const out = {}
-    if (!entries || !tIndex) return out
-    CHAMPIONSHIP_CATEGORIES.forEach(c => {
-      out[c.id] = computeStandings({ entries, clubs, championships: champs, championshipIndex: tIndex, categoryId: c.id })
-    })
-    return out
-  }, [entries, clubs, champs, tIndex])
+    if (archive && archive.standings) return archive.standings
+    if (!entries || !tIndex) return {}
+    return buildStandingsByCategory({ entries, clubs, roster, championships: champs, championshipIndex: tIndex })
+  }, [archive, entries, clubs, roster, champs, tIndex])
   const rows = byCat[cat] || []
+  const scorers = useMemo(() => rows.filter(r => !r.zero), [rows])
+  const firstZero = rows.findIndex(r => r.zero)
 
   // Player's social handle (from their account), or '' if none
   const handleByOrg = useMemo(() => {
@@ -287,13 +310,17 @@ export default function Standings2027Page() {
                   })}
                 </div>
 
-                {tour && <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>{tour.name} · {fmtDate(tour.start)} – {fmtDate(tour.end)} · points reset every championship</div>}
+                {tour && <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>{tour.name} · {fmtDate(tour.start)} – {fmtDate(tour.end)} · points reset every championship{archive && ` · Final results, archived ${fmtDate(Date.parse(archive.frozenAt))}`}</div>}
 
                 {error && <div style={{ fontFamily: SANS, fontSize: 13, color: ORG }}>{error}</div>}
                 {!entries && !error && <div style={{ fontFamily: SANS, fontSize: 13, color: DIM }}>Loading…</div>}
 
                 {/* Podium: top 3 */}
-                {entries && rows.length > 0 && <Podium rows={rows} handleOf={handleOf} onOpen={openPlayer} />}
+                {/* Podium is only revealed once the championship has finished */}
+                {entries && scorers.length > 0 && tour && champStatus(tour) === 'done' && <Podium rows={scorers} handleOf={handleOf} onOpen={openPlayer} />}
+                {entries && tour && champStatus(tour) === 'live' && (
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>The podium is revealed when {tour.name} ends on {fmtDate(tour.end)}.</div>
+                )}
 
                 {entries && (
                   <div style={{ border: `1px solid ${BDR}` }}>
@@ -306,27 +333,34 @@ export default function Standings2027Page() {
                     {rows.map((r, i) => {
                       const handle = handleOf(r)
                       return (
-                        <div key={r.key} onClick={() => openPlayer(r.key)} style={{
+                        <Fragment key={r.key}>
+                        {i === firstZero && (
+                          <div style={{ padding: '9px 14px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: DIM, background: BG2, borderTop: i > 0 ? `1px solid ${BDR}` : 'none', borderBottom: `1px solid ${BDR}` }}>
+                            Registered · no points yet
+                          </div>
+                        )}
+                        <div onClick={() => openPlayer(r.key)} style={{
                           display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', alignItems: 'center', cursor: 'pointer',
                           borderBottom: i < rows.length - 1 ? `1px solid ${BDR}` : 'none',
-                          borderLeft: `3px solid ${r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
-                          background: r.position === 1 ? 'rgba(255,0,144,0.05)' : 'transparent',
+                          borderLeft: `3px solid ${r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
+                          background: !r.zero && r.position === 1 ? 'rgba(255,0,144,0.05)' : 'transparent',
                         }}>
-                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 22, color: posColor(r.position), fontWeight: 700, letterSpacing: -0.2 }}>{r.position}</div>
+                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 22, color: posColor(r.position), fontWeight: 700, letterSpacing: -0.2 }}>{r.zero ? '–' : r.position}</div>
                           <div style={{ padding: '14px 0' }}><Flag code={r.country} /></div>
                           <div style={{ padding: '12px 14px', minWidth: 0 }}>
                             <DriverName name={r.player} />
                             {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
                           </div>
-                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
+                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.zero ? DIM : r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
                         </div>
+                        </Fragment>
                       )
                     })}
                   </div>
                 )}
 
                 <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, lineHeight: 1.7, marginTop: 14 }}>
-                  Weekly points: {POINTS_TABLE.map((p, i) => `${i + 1}${['st', 'nd', 'rd'][i] || 'th'} ${p}`).join(' · ')} · 7th+ {POINTS_FLOOR}. Ties are split by countback (most 1st places, then 2nd places, and so on), then longest drive. Tap a player for their scoring drives.
+                  Weekly points: {POINTS_TABLE.map((p, i) => `${i + 1}${['st', 'nd', 'rd'][i] || 'th'} ${p}`).join(' · ')} · 7th+ {POINTS_FLOOR}. Ties are split by countback (most 1st places, then 2nd places, and so on), then longest drive. Registered players who haven't scored yet are listed on 0 pts. Tap a player for their scoring drives.
                 </div>
               </>
             )}
@@ -335,7 +369,7 @@ export default function Standings2027Page() {
               <>
                 <button onClick={closePlayer} style={{ ...pill(false), marginBottom: 20 }}>← Standings</button>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 6 }}>
-                  <div style={{ fontFamily: SANS, fontSize: 44, color: posColor(selected.position), fontWeight: 800, letterSpacing: -1.5 }}>P{selected.position}</div>
+                  <div style={{ fontFamily: SANS, fontSize: 44, color: posColor(selected.position), fontWeight: 800, letterSpacing: -1.5 }}>{selected.zero ? '–' : `P${selected.position}`}</div>
                   <Flag code={selected.country} />
                   <div style={{ minWidth: 0 }}>
                     <DriverName name={selected.player} size={22} />
@@ -353,9 +387,16 @@ export default function Standings2027Page() {
                   </div>
                 </div>
                 <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, margin: '10px 0 20px' }}>
-                  {selected.weeks.length} week{selected.weeks.length === 1 ? '' : 's'} scored · {selected.wins} win{selected.wins === 1 ? '' : 's'} · best {selected.bestDist} {DIST_UNIT}
+                  {selected.zero
+                    ? 'Registered · no drives scored in this championship yet'
+                    : <>{selected.weeks.length} week{selected.weeks.length === 1 ? '' : 's'} scored · {selected.wins} win{selected.wins === 1 ? '' : 's'} · best {selected.bestDist} {DIST_UNIT}</>}
                 </div>
 
+                {selected.zero ? (
+                  <div style={{ border: `1px solid ${BDR}`, padding: 24, fontFamily: SANS, fontSize: 13, color: DIM }}>
+                    No drives submitted yet. Points appear here after their first qualifying drive.
+                  </div>
+                ) : (
                 <div style={{ border: `1px solid ${BDR}` }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '64px 1fr 90px 64px 64px', background: BG3, borderBottom: `2px solid ${BDR}` }}>
                     {['Week', 'Drive date', 'Distance', 'Rank', 'Pts'].map((h, i) => (
@@ -391,6 +432,7 @@ export default function Standings2027Page() {
                     <div style={{ padding: '12px', fontFamily: SANS, fontSize: 22, color: ORG, textAlign: 'right', fontWeight: 700, letterSpacing: -0.2 }}>{selected.points}</div>
                   </div>
                 </div>
+                )}
               </>
             )}
 
