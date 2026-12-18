@@ -9,7 +9,7 @@ import RBLoader from '../components/RBLoader';
 import { getVenueEvents } from '../lib/events';
 import { countryFlag } from '../components/UI';
 import { COUNTRIES, SANS } from '../lib/constants';
-import { HIGH_HCP_THRESHOLD } from '../lib/categories';
+import { viewForEntry, playerKeyOf, bestDistByPlayer } from '../lib/categories';
 import SeasonChaseCard, { SeasonChaseSkeleton, SeasonTeaserCard } from '../components/SeasonChaseCard';
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
@@ -45,13 +45,12 @@ function q(builder, label) {
 }
 
 // Global averages by category (yards) — used for vs-average comparisons
+// Keyed by the category ids in lib/categories.js. Rough figures carried over from the old
+// categories; Bomb Squad and 13 & Under have no average yet, so no vs-average bar shows for them.
 const GLOBAL_AVGS = {
-  male_open:      245,
-  male_high_hcp:  210,
-  female_open:    185,
-  female_high_hcp:165,
-  senior:         215,
-  youth:          200,
+  men:     245,
+  women:   185,
+  youth:   200,
 };
 
 function nameToSlug(name) {
@@ -68,24 +67,23 @@ const avg = (arr) => arr.length ? Math.round(arr.reduce((s, v) => s + v, 0) / ar
 const fmt = (n) => n == null ? '—' : `${n} yds`;
 const fmtDate = (str) => str ? new Date(str).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 
-function getCategory(entry) {
-  const age = Number(entry.age);
-  const hcp = Number(entry.hcp);
-  const gender = (entry.gender || '').toLowerCase();
-  if (age < 16) return 'youth';
-  if (age >= 55) return 'senior';
-  if (gender === 'female') return hcp >= HIGH_HCP_THRESHOLD ? 'female_high_hcp' : 'female_open';
-  return hcp >= HIGH_HCP_THRESHOLD ? 'male_high_hcp' : 'male_open';
+// Categories come from lib/categories.js (single source of truth): bomb400, bomb300, men
+// (Men's Open), women, under12 (13 & Under), youth (14-16). Bomb Squad is based on a
+// player's LONGEST drive, so pass `bestMap` (from bestDistByPlayer) whenever the entry
+// isn't already that player's longest drive; without it the drive's own distance is used.
+function getCategory(entry, bestMap) {
+  const best = bestMap ? bestMap.get(playerKeyOf(entry)) : undefined;
+  return viewForEntry({ ...entry, gender: (entry.gender || '').toLowerCase() }, best).id;
 }
 
 function getCategoryLabel(cat) {
   return {
-    male_open: 'Men (Open)',
-    male_high_hcp: 'Men High Handicap',
-    female_open: 'Women (Open)',
-    female_high_hcp: 'Women High Handicap',
-    senior: 'Seniors',
-    youth: 'Youth',
+    bomb400: 'Bomb Squad 400+',
+    bomb300: 'Bomb Squad 300+',
+    men: "Men's Open",
+    women: 'Women',
+    under12: '13 & Under',
+    youth: 'Youth (14–16)',
   }[cat] || 'All';
 }
 
@@ -93,16 +91,16 @@ function getCategoryLabel(cat) {
 // are collected on the /submit form). A brand-new account — especially via
 // Google sign-up, which collects neither — has no submissions yet, so there's
 // nothing to derive a category from. This approximates one from profile-level
-// gender + date of birth instead (handicap isn't a profile field, so this
-// can't distinguish open vs. high-handicap — it defaults to "open" until a
-// real submission refines it).
+// gender + date of birth instead. Men start in Men's Open until a drive of
+// 300+ yards moves them up to Bomb Squad.
 function getCategoryFromProfile(club) {
   if (!club?.dob) return null;
   const ageMs = Date.now() - new Date(club.dob).getTime();
   const age = Math.floor(ageMs / (365.25 * 24 * 60 * 60 * 1000));
-  if (age < 16) return 'youth';
-  if (age >= 55) return 'senior';
-  return (club.gender || '').toLowerCase() === 'female' ? 'female_open' : 'male_open';
+  if ((club.gender || '').toLowerCase() === 'female') return 'women';
+  if (age <= 13) return 'under12';
+  if (age <= 16) return 'youth';
+  return 'men';
 }
 
 // ——— Peer-group bands (age / handicap) — narrower cuts than the six main
@@ -793,6 +791,9 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
     ? (isClub ? `It's been ${daysSince} days since your last submission. Time to log another one?` : `It's been ${daysSince} days since your last submission. Time to rip another one?`)
     : null;
 
+  // Category labels: Bomb Squad is based on each player's longest drive in this list.
+  const bestMap = bestDistByPlayer(entries);
+
   // Long lists paginate since they can otherwise get massive.
   const usePagination = entries.length > DRIVES_PAGE_SIZE;
   const pageCount = usePagination ? Math.ceil(entries.length / DRIVES_PAGE_SIZE) : 1;
@@ -847,7 +848,7 @@ function DriveHistory({ entries, lastDriveDate, isClub }) {
                   <td style={{ padding: '0.8rem 1rem', color: MUT, fontSize: '0.8rem' }}>{fmtDate(e.date)}</td>
                   <td style={{ padding: '0.8rem 1rem' }}>
                     <span style={{ background: BG3, border: `1px solid ${BDR}`, borderRadius: 20, padding: '2px 8px', fontSize: '0.68rem', color: MUT, whiteSpace: 'nowrap' }}>
-                      {getCategoryLabel(getCategory(e))}
+                      {getCategoryLabel(getCategory(e, bestMap))}
                     </span>
                   </td>
                 </tr>
@@ -1964,7 +1965,7 @@ export default function DashboardPage({ onImpersonate }) {
     const mostRecent = clubEntries
       .slice()
       .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
-    setPrimaryCategory(mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(freshClub || clubData));
+    setPrimaryCategory(mostRecent ? getCategory(mostRecent, bestDistByPlayer(clubEntries)) : getCategoryFromProfile(freshClub || clubData));
 
     setLoading(false);
 
@@ -1998,7 +1999,7 @@ export default function DashboardPage({ onImpersonate }) {
     })();
 
     const [allRes, countryRes, venueRes, venueRowsRes, weekly] = await Promise.all([
-      needAll ? q(supabase.from('entries').select('orgId, dist, age, hcp, gender, evidence_required'), 'all entries') : Promise.resolve({ data: null }),
+      needAll ? q(supabase.from('entries').select('orgId, dist, age, hcp, gender, player, evidence_required'), 'all entries') : Promise.resolve({ data: null }),
       sorted.length > 0 && myCountry ? q(supabase.from('clubs').select('id').eq('country', myCountry), 'country accounts') : Promise.resolve({ data: null }),
       sorted.length > 0 && myVenue ? q(supabase.from('entries').select('orgId, dist, evidence_required').eq('courseName', myVenue), 'venue entries') : Promise.resolve({ data: null }),
       isClubAcct ? q(supabase.from('clubs').select('id').eq('accountType', 'club'), 'venue accounts') : Promise.resolve({ data: null }),
@@ -2007,6 +2008,9 @@ export default function DashboardPage({ onImpersonate }) {
     if (stale()) return;
 
     const allEntries = allRes.data ? allRes.data.filter((e) => !e.evidence_required) : allRes.data;
+    // Longest drive per player across the platform: Bomb Squad membership is based on it.
+    // (This week's rows are included too, so it still works when allEntries wasn't loaded.)
+    const platformBest = bestDistByPlayer([...(allEntries || []), ...(weekly.rows || [])]);
 
     // Global / country / venue / age-group / handicap-group rank
     if (allEntries && sorted.length > 0) {
@@ -2072,14 +2076,14 @@ export default function DashboardPage({ onImpersonate }) {
     // this is built: per-category percentile, averaged across categories.
     if (isClubAcct && allEntries && venueRowsRes.data) {
       const MIN_DRIVES_PER_CATEGORY = 3;
-      const CATEGORY_KEYS = ['male_open', 'male_high_hcp', 'female_open', 'female_high_hcp', 'senior', 'youth'];
+      const CATEGORY_KEYS = ['bomb400', 'bomb300', 'men', 'women', 'under12', 'youth'];
       const venueIds = new Set(venueRowsRes.data.map((v) => v.id));
       const venueSideEntries = allEntries.filter((e) => venueIds.has(e.orgId));
 
       const perCategory = {};
       CATEGORY_KEYS.forEach((key) => { perCategory[key] = {}; });
       venueSideEntries.forEach((e) => {
-        const bucket = perCategory[getCategory(e)];
+        const bucket = perCategory[getCategory(e, platformBest)];
         if (!bucket) return;
         const d = Number(e.dist);
         if (!bucket[e.orgId]) bucket[e.orgId] = { best: d, count: 1 };
@@ -2134,7 +2138,7 @@ export default function DashboardPage({ onImpersonate }) {
       .sort((a, b) => Number(b.dist) - Number(a.dist));
 
     if (isClubAcct) {
-      const CATEGORY_KEYS = ['male_open', 'male_high_hcp', 'female_open', 'female_high_hcp', 'youth', 'senior'];
+      const CATEGORY_KEYS = ['bomb400', 'bomb300', 'men', 'women', 'under12', 'youth'];
       setWeeklyCategoryLeaders(CATEGORY_KEYS.map((key) => ({
         key,
         label: getCategoryLabel(key),
@@ -2142,7 +2146,7 @@ export default function DashboardPage({ onImpersonate }) {
         // many players under one orgId, so the key is orgId + player name.
         top3: Object.values(
           weeklyAllEntries
-            .filter((e) => getCategory(e) === key)
+            .filter((e) => getCategory(e, platformBest) === key)
             .reduce((best, e) => {
               const k = `${e.orgId}|${String(e.player || '').trim().toLowerCase()}`;
               if (!best[k] || Number(e.dist) > Number(best[k].dist)) best[k] = e;
@@ -2158,7 +2162,7 @@ export default function DashboardPage({ onImpersonate }) {
     const bestPerAccountFor = (category) => {
       const best = {};
       weeklyAllEntries.forEach((e) => {
-        if (category && getCategory(e) !== category) return;
+        if (category && getCategory(e, platformBest) !== category) return;
         const d = Number(e.dist);
         if (!best[e.orgId] || d > Number(best[e.orgId].dist)) best[e.orgId] = e;
       });
@@ -2168,7 +2172,7 @@ export default function DashboardPage({ onImpersonate }) {
     if (myWeeklyEntries.length === 0) {
       // Not submitted yet this week: use their known category (most recent
       // entry, else profile) so the widget still reads correctly.
-      const knownCategory = mostRecent ? getCategory(mostRecent) : getCategoryFromProfile(clubData);
+      const knownCategory = mostRecent ? getCategory(mostRecent, platformBest) : getCategoryFromProfile(clubData);
       const ranked = bestPerAccountFor(knownCategory);
       setWeeklyData({
         weekStart, weekEnd, hasSubmitted: false, category: knownCategory, myBest: null, rank: null,
@@ -2178,7 +2182,7 @@ export default function DashboardPage({ onImpersonate }) {
       });
     } else {
       const myBestEntry = myWeeklyEntries[0];
-      const category = getCategory(myBestEntry);
+      const category = getCategory(myBestEntry, platformBest);
       const ranked = bestPerAccountFor(category);
       const myIndex = ranked.findIndex((e) => e.orgId === clubData.id);
       setWeeklyData({
@@ -2386,7 +2390,8 @@ export default function DashboardPage({ onImpersonate }) {
 
   // Best entry's category for vs-average comparison
   const bestEntry = entries[0] || null;
-  const bestCategory = bestEntry ? getCategory(bestEntry) : null;
+  const entriesBest = bestDistByPlayer(entries);
+  const bestCategory = bestEntry ? getCategory(bestEntry, entriesBest) : null;
   const globalCatAvg = bestCategory ? GLOBAL_AVGS[bestCategory] : null;
 
   // Rank percentile label
@@ -2618,7 +2623,7 @@ export default function DashboardPage({ onImpersonate }) {
         <DriveHistory
           entries={
             club?.accountType === 'simulator' && primaryCategory
-              ? entries.filter((e) => getCategory(e) === primaryCategory)
+              ? entries.filter((e) => getCategory(e, entriesBest) === primaryCategory)
               : entries
           }
           lastDriveDate={lastDriveDate}
