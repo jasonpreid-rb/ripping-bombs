@@ -14,11 +14,12 @@
 //   dark  render the (white) logo in black, for use on light/orange backgrounds
 const RATIO = 986.1 / 168;
 const H = 1.62; // em (0.9 x 1.8)
-// The lettering sits ~8% above the bottom of the artwork, so drop the image by that
+// The lettering sits ~25% above the bottom of the artwork, so drop the image by that
 // amount to put the letters on the text baseline. The extra height above the line is
 // pulled back with a negative top margin so the bigger logo doesn't push rows down.
-const LIFT = 0.083 * H;
+const LIFT = 0.25 * H; // letter bottoms are ~75% down the artwork; the rest is brush streaks
 const OVERHANG = Math.max(0, H - LIFT - 0.93);
+const UNDERHANG = Math.max(0, LIFT - 0.24);
 
 export default function BombSquadLabel({ text, dark = false }) {
   if (typeof text !== 'string') return text == null ? null : text;
@@ -37,6 +38,7 @@ export default function BombSquadLabel({ text, dark = false }) {
               display: 'inline-block',
               verticalAlign: `${(-LIFT).toFixed(3)}em`,
               marginTop: `${(-OVERHANG).toFixed(3)}em`,
+              marginBottom: `${(-UNDERHANG).toFixed(3)}em`,
               filter: dark ? 'brightness(0)' : 'none',
             }}
           />
