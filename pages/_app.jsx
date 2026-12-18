@@ -19,7 +19,7 @@ import { ORGS_KEY, ENT_KEY, SANS, ORG, MUT, BG2, BDR, TXT, DIM, DISP } from '../
 import { todayStr } from '../lib/constants';
 import { sendRegistrationNotification, sendPlayerSubmissionNotice } from '../lib/email';
 import { getEventSubmissionInfo } from '../lib/events';
-import { viewForEntry, rankInView } from '../lib/categories';
+import { viewForPlayerEntry, rankInView } from '../lib/categories';
 
 export default function App({ Component, pageProps }) {
   const router = useRouter();
@@ -360,11 +360,13 @@ export default function App({ Component, pageProps }) {
     const updatedEntries = [...entries, { ...e, video_url: null, verification: 'standard' }];
     setEntries(updatedEntries);
 
-    // Rank in the leaderboard view this drive belongs to (Men, Women High Handicap,
-    // Youth, ...), counted the way the leaderboard counts: approved accounts only,
-    // one row per player. rank is 0 if the account isn't on the leaderboard yet.
-    const view = viewForEntry(e);
+    // Rank in the leaderboard view this player belongs to (Bomb Squad 400+/300+, Men's Open,
+    // Women, Youth, ...), counted the way the leaderboard counts: approved accounts only,
+    // one row per player. Bomb Squad is based on the player's LONGEST drive, so the view is
+    // worked out from all their drives, not just this one. rank is 0 if the account isn't
+    // on the leaderboard yet.
     const approvedIds = new Set(approvedOrgs.map(o => o.id));
+    const view = viewForPlayerEntry({ entries: updatedEntries, isApproved: id => approvedIds.has(id), entry: e });
     const { rank, total } = rankInView({
       entries: updatedEntries, isApproved: id => approvedIds.has(id), entry: e, query: view.query,
     });

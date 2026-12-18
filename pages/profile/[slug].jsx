@@ -7,19 +7,15 @@ import { fmtDate, tier } from '../../lib/constants';
 import { countryFlag, BadgePill } from '../../components/UI';
 import PlayerAvatar from '../../components/PlayerAvatar';
 import EntryModal from '../../components/EntryModal';
+import { viewForEntry } from '../../lib/categories';
 
-// Category thresholds: Youth <16, Senior 55+, High Handicap 15+.
-// Age/Senior checks take priority so a 15-year-old is always Youth,
-// never "Women High Handicap" etc.
+// Category comes from lib/categories.js, the single source of truth, so the profile
+// never disagrees with the leaderboard: Bomb Squad 400+ / 300+, Men's Open, Women,
+// 13 & Under, Youth. Callers pass a player's BEST drive (one row per account), which
+// is what Bomb Squad is based on.
 function getCategory(entry) {
-  const age = Number(entry?.age);
-  const hcp = Number(entry?.hcp);
-  const isFemale = entry?.gender === 'female';
-
-  if (!Number.isNaN(age) && age < 16) return 'Youth';
-  if (!Number.isNaN(age) && age >= 55) return 'Senior';
-  if (isFemale) return !Number.isNaN(hcp) && hcp >= 15 ? 'Women High Handicap' : 'Women';
-  return !Number.isNaN(hcp) && hcp >= 15 ? 'Men High Handicap' : 'Men';
+  const label = viewForEntry(entry || {}).label;
+  return label === "Women's" ? 'Women' : label;
 }
 
 // ——— Peer-group bands (age / handicap) — mirrors dashboard.jsx exactly, so a

@@ -344,7 +344,7 @@ function SiteFooter() {
           <div>
             <div style={{ fontFamily: SANS, fontSize: 14, fontWeight: 700, color: TXT, marginBottom: 14 }}>Leaderboards</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {[['Global Leaderboard','/leaderboard'],['Hall of Fame','/hall-of-fame'],['Biggest Hitters By Country','/biggest-hitters-by-country'],["Longest Men's Drives",'/longest-mens-drive'],["Longest Women's Drives",'/longest-womens-drive'],['Low Handicap','/longest-drive-low-handicap'],['Mid Handicap','/longest-drive-mid-handicap'],['High Handicap','/longest-drive-high-handicap'],['Seniors (55+)','/longest-drive-seniors'],['Under 12','/longest-drive-juniors-u12'],['Youth (13-16)','/longest-drive-juniors-13-16']].map(([l,h]) => (
+              {[['Global Leaderboard','/leaderboard'],['Hall of Fame','/hall-of-fame'],['Biggest Hitters By Country','/biggest-hitters-by-country'],["Longest Men's Drives",'/longest-mens-drive'],["Longest Women's Drives",'/longest-womens-drive'],['Low Handicap','/longest-drive-low-handicap'],['Mid Handicap','/longest-drive-mid-handicap'],['High Handicap','/longest-drive-high-handicap'],['Seniors (55+)','/longest-drive-seniors'],['13 & Under','/longest-drive-juniors-u12'],['Youth (14-16)','/longest-drive-juniors-13-16']].map(([l,h]) => (
                 <Link key={h} href={h} style={{ display: 'block', fontFamily: SANS, fontSize: 14, color: 'rgba(255,255,255,0.6)', textDecoration: 'none' }} onMouseEnter={e=>e.target.style.color=ORG} onMouseLeave={e=>e.target.style.color='rgba(255,255,255,0.6)'}>{l}</Link>
               ))}
             </div>

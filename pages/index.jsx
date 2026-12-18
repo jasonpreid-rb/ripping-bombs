@@ -7,7 +7,7 @@ import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
 import PlayerAvatar from '../components/PlayerAvatar';
-import { HIGH_HCP_THRESHOLD, viewForEntry } from '../lib/categories';
+import { viewForEntry, playerKeyOf, bestDistByPlayer, BOMB_SQUAD_MIN, BOMB_SQUAD_ELITE, ADULT_MIN_AGE, ADULT_AGE_QUERY } from '../lib/categories';
 import InstantRankWidget from '../components/InstantRankWidget';
 
 // ── TeeClaw sponsor banner (all-time section) ─────────────────────────────────
@@ -28,7 +28,7 @@ const TEECLAW_LOGO = null;
 // can see real, manually submitted activity. The list comes from getStaticProps
 // (lib/homepagePhotos.js decides eligibility); each image loads from
 // /api/entry-photo/[id]. Renders nothing when there are no photos.
-function DrivePhotoGrid({ items, cvt, unitLbl }) {
+function DrivePhotoGrid({ items, cvt, unitLbl, bestMap }) {
   const [openId, setOpenId] = useState(null);
   useEffect(() => {
     if (!openId) return;
@@ -38,7 +38,8 @@ function DrivePhotoGrid({ items, cvt, unitLbl }) {
   }, [openId]);
   if (!items || !items.length) return null;
 
-  const labelOf = it => viewForEntry(it).label;
+  // Bomb Squad is based on the player's longest drive, so look that up (falls back to this drive's own distance).
+  const labelOf = it => viewForEntry(it, bestMap ? bestMap.get(playerKeyOf(it)) : undefined).label;
   const metaOf = it => [labelOf(it), it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
   const open = items.find(it => it.id === openId);
 
@@ -395,14 +396,20 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     return Object.values(best);
   };
 
+  // Bomb Squad is based on a player's LONGEST drive on the leaderboard (not just the
+  // drive in view), so a man who hit 308 stays in Bomb Squad 300+ after a 292.
+  const bestMap = bestDistByPlayer(approved);
+  const bestOf = e => { const d = bestMap.get(playerKeyOf(e)); return d != null ? d : Number(e.dist); };
+  const isAdultMan = e => e.gender === 'male' && Number(e.age) >= ADULT_MIN_AGE;
+
   const CATEGORIES = [
-    // Men are split at HIGH_HCP_THRESHOLD; Women are one category at any handicap and any age.
-    { key:'mens',       label:'Men',                  filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)<HIGH_HCP_THRESHOLD  },
-    { key:'mens_hcp',   label:'Men High Handicap',    filter: e => e.gender==='male'   && Number(e.age)>=17 && Number(e.age)<=54 && Number(e.hcp)>=HIGH_HCP_THRESHOLD },
+    // Women and juniors stay in their own categories at any distance.
+    { key:'bomb400',    label:'Bomb Squad 400+',      filter: e => isAdultMan(e) && bestOf(e) >= BOMB_SQUAD_ELITE },
+    { key:'bomb300',    label:'Bomb Squad 300+',      filter: e => isAdultMan(e) && bestOf(e) >= BOMB_SQUAD_MIN && bestOf(e) < BOMB_SQUAD_ELITE },
+    { key:'mens',       label:"Men's Open",           filter: e => isAdultMan(e) && bestOf(e) < BOMB_SQUAD_MIN },
     { key:'womens',     label:'Women',                filter: e => e.gender==='female' },
     { key:'under12',    label:'13 & Under',            filter: e => Number(e.age) < 14 },
     { key:'youth',      label:'Youth (14–16)',         filter: e => Number(e.age) >= 14 && Number(e.age) <= 16 },
-    { key:'senior',     label:'Senior (55+)',         filter: e => Number(e.age) >= 55 },
   ];
 
   const weeklyLeaders = CATEGORIES.map(cat => {
@@ -461,12 +468,12 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     // app-level state, so a link that says nothing could open on whatever the
     // visitor happened to be looking at last time.
     params.set('allTime', allTime ? '1' : '0');
-    if (key === 'mens')       { params.set('gender','male');   params.set('hcp','u15'); params.set('age','age:17-54'); }
-    else if (key === 'mens_hcp')   { params.set('gender','male');   params.set('hcp','o15'); params.set('age','age:17-54'); }
+    if (key === 'bomb400')         { params.set('gender','male');   params.set('age', ADULT_AGE_QUERY); params.set('best','400+'); }
+    else if (key === 'bomb300')    { params.set('gender','male');   params.set('age', ADULT_AGE_QUERY); params.set('best','300-399'); }
+    else if (key === 'mens')       { params.set('gender','male');   params.set('age', ADULT_AGE_QUERY); params.set('best','u300'); }
     else if (key === 'womens')     { params.set('gender','female'); }
     else if (key === 'under12')    { params.set('age','u14'); }
     else if (key === 'youth')      { params.set('age','14-16'); }
-    else if (key === 'senior')     { params.set('age','55+'); }
     const qs = params.toString();
     return qs ? `/leaderboard?${qs}` : '/leaderboard';
   };
@@ -692,7 +699,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         })}
 
         {/* REAL DRIVES — latest proof photos, below both leaderboards */}
-        <DrivePhotoGrid items={drivePhotos} cvt={cvt} unitLbl={unitLbl}/>
+        <DrivePhotoGrid items={drivePhotos} cvt={cvt} unitLbl={unitLbl} bestMap={bestMap}/>
 
         {/* WHERE DO I RANK — moved out of the hero (now the 2027 countdown) to sit below both leaderboards.
             Computed live against real entries/orgs; registering from here carries the visitor's

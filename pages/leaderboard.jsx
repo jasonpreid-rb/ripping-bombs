@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useMemo, cloneElement } from 'react';
 
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, R_CARD, R_BTN, profileSlugFor } from '../lib/constants';
 import { fmtDate, tier, nowWeek, weekLabel, prevWeek, nextWeek, sameWeek } from '../lib/constants';
-import { HIGH_HCP_THRESHOLD, playerKeyOf } from '../lib/categories';
+import { HIGH_HCP_THRESHOLD, playerKeyOf, bestDistByPlayer, BOMB_SQUAD_MIN, BOMB_SQUAD_ELITE, ADULT_AGE_QUERY } from '../lib/categories';
 import { countryFlag, BadgePill, FoundingStar } from '../components/UI';
 import EntryModal from '../components/EntryModal';
 import ShareModal from '../components/ShareModal';
@@ -305,16 +305,21 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
   );
 }
 
-// The six championship categories as filter presets. Each one sets gender / hcp / age
+// The six categories as filter presets. Each one sets gender / hcp / age / best
 // together, using the same URL values as the homepage category cards (and lib/categories.js).
+// 'best' is the player's longest drive: '400+', '300-399' or 'u300' (yards).
 const CATEGORY_PRESETS = [
-  { id:'men',     label:'Men',                f:{ gender:'male',   hcp:'u15', age:'age:17-54' } },
-  { id:'men-hh',  label:'Men High Handicap',  f:{ gender:'male',   hcp:'o15', age:'age:17-54' } },
-  { id:'women',   label:'Women',              f:{ gender:'female', hcp:'',    age:'' } },
-  { id:'under12', label:'13 & Under',         f:{ gender:'',       hcp:'',    age:'u14' } },
-  { id:'youth',   label:'Youth (14–16)',      f:{ gender:'',       hcp:'',    age:'14-16' } },
-  { id:'senior',  label:'Senior (55+)',       f:{ gender:'',       hcp:'',    age:'55+' } },
+  { id:'bomb400', label:'Bomb Squad 400+',    f:{ gender:'male',   hcp:'',    age:ADULT_AGE_QUERY, best:'400+' } },
+  { id:'bomb300', label:'Bomb Squad 300+',    f:{ gender:'male',   hcp:'',    age:ADULT_AGE_QUERY, best:'300-399' } },
+  { id:'men',     label:"Men's Open",         f:{ gender:'male',   hcp:'',    age:ADULT_AGE_QUERY, best:'u300' } },
+  { id:'women',   label:'Women',              f:{ gender:'female', hcp:'',    age:'',              best:'' } },
+  { id:'under12', label:'13 & Under',         f:{ gender:'',       hcp:'',    age:'u14',           best:'' } },
+  { id:'youth',   label:'Youth (14–16)',      f:{ gender:'',       hcp:'',    age:'14-16',         best:'' } },
 ];
+
+// The 'best' filter lives in local state (not _app.jsx). This module-level copy keeps it
+// when the visitor opens a profile and comes Back, the same way the app-level filters survive.
+let persistedBest = '';
 
 // Custom age filter values are stored in the same fAge string as the presets,
 // as 'age:LO-HI' (inclusive on both ends, so 'age:12-12' is exactly 12).
@@ -372,6 +377,11 @@ export default function LeaderboardPage(props) {
   const fSimulator = props.setFSimulator ? props.fSimulator : localSimulator;
   const setFSimulator = props.setFSimulator || setLocalSimulator;
 
+  // Longest-drive band ('400+', '300-399', 'u300') used by the Bomb Squad categories.
+  const [localBest, setLocalBest] = useState(persistedBest);
+  const fBest = props.setFBest ? props.fBest : localBest;
+  const setFBest = props.setFBest || (v => { persistedBest = v; setLocalBest(v); });
+
   // Prefer server-rendered data (getStaticProps below) so the leaderboard
   // has real content in the initial HTML for crawlers/SEO. Falls back to
   // the client-fetched global store (_app.jsx) only if static data is
@@ -399,10 +409,10 @@ export default function LeaderboardPage(props) {
   const PAGE_SIZE = 25;
   const [page, setPage] = useState(1);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilterCount = [fCountry,fHcp,fAge,fClub,fPlayer,fGender,fSimulator].filter(Boolean).length;
+  const activeFilterCount = [fCountry,fHcp,fAge,fClub,fPlayer,fGender,fSimulator,fBest].filter(Boolean).length;
 
   // Reset to page 1 whenever any filter or view changes
-  useEffect(() => { setPage(1); }, [fCountry, fHcp, fAge, fClub, fPlayer, fGender, fSimulator, sortBy, allTime, week]);
+  useEffect(() => { setPage(1); }, [fCountry, fHcp, fAge, fClub, fPlayer, fGender, fSimulator, fBest, sortBy, allTime, week]);
 
   // 'u15'/'o15', 'u16' and '14-16' aren't exposed in the filter dropdowns — they exist so
   // homepage category cards (e.g. "Men High Handicap", "Youth") can deep-link
@@ -410,6 +420,10 @@ export default function LeaderboardPage(props) {
   // 'u20'/'o20' values still work as aliases so previously shared links don't break.
   const hcpIn=(hcp,b)=>{if(!b)return true;if(b==='scratch')return hcp<=0;if(b==='low')return hcp>0&&hcp<=5;if(b==='mid')return hcp>5&&hcp<=14;if(b==='high')return hcp>14&&hcp<=28;if(b==='beginner')return hcp>28;if(b==='u15'||b==='u20')return hcp<HIGH_HCP_THRESHOLD;if(b==='o15'||b==='o20')return hcp>=HIGH_HCP_THRESHOLD;return true;};
   const ageIn=(age,b)=>{if(!b)return true;const c=parseCustomAge(b);if(c){const a=Number(age);return age!=null&&Number.isFinite(a)&&a>=c[0]&&a<=c[1];}if(b==='u25')return age<25;if(b==='25-40')return age>=25&&age<40;if(b==='40-55')return age>=40&&age<55;if(b==='55+')return age>=55;if(b==='u16')return age<16;if(b==='u14')return age<14;if(b==='14-16')return age>=14&&age<=16;return true;};
+  // Bomb Squad bands use the player's longest drive on the whole leaderboard (not just the
+  // drive shown in a weekly view), so one 308 keeps a man in Bomb Squad 300+ after a 292.
+  const allBest = bestDistByPlayer(entries.filter(e => !e.evidence_required && approvedOrgs.find(o => o.id === e.orgId)));
+  const bestIn=(e,b)=>{if(!b)return true;const d=allBest.get(playerKeyOf(e));const best=d!=null?d:Number(e.dist);if(b==='400+')return best>=BOMB_SQUAD_ELITE;if(b==='300-399')return best>=BOMB_SQUAD_MIN&&best<BOMB_SQUAD_ELITE;if(b==='u300')return best<BOMB_SQUAD_MIN;return true;};
 
   // Apply the view/filters named in the URL (e.g. arriving from a homepage
   // card: /leaderboard?allTime=0&gender=male&hcp=o15). The filters live in
@@ -421,7 +435,7 @@ export default function LeaderboardPage(props) {
   useEffect(() => {
     if (!router.isReady) return;
     const q = router.query;
-    const keys = ['gender','hcp','age','country','player','club','simulator','allTime'];
+    const keys = ['gender','hcp','age','best','country','player','club','simulator','allTime'];
     if (!keys.some(k => q[k] != null)) return;
     const s = k => (q[k] != null ? String(q[k]) : '');
     setFGender && setFGender(s('gender'));
@@ -431,6 +445,7 @@ export default function LeaderboardPage(props) {
     setFPlayer && setFPlayer(s('player'));
     setFClub && setFClub(s('club'));
     setFSimulator && setFSimulator(s('simulator'));
+    setFBest(s('best'));
     setAllTime && setAllTime(s('allTime') === '1' || s('allTime') === 'true');
     setWeek && setWeek(null); // back to the current week
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -467,6 +482,7 @@ export default function LeaderboardPage(props) {
     .filter(e=>!fSimulator||(fSimulator==='simulator'?e.is_simulator===true:e.is_simulator!==true))
     .filter(e=>hcpIn(e.hcp,fHcp))
     .filter(e=>ageIn(e.age,fAge))
+    .filter(e=>bestIn(e,fBest))
     .filter(e=>!fClub||e.club.toLowerCase().includes(fClub.toLowerCase()))
     .sort((a,b)=>{if(sortBy==='hcp')return a.hcp-b.hcp;if(sortBy==='age')return a.age-b.age;if(sortBy==='club')return a.club.localeCompare(b.club);if(sortBy==='date')return new Date(b.date)-new Date(a.date);return b.dist-a.dist;});
 
@@ -477,11 +493,11 @@ export default function LeaderboardPage(props) {
   if (AGE_MAX <= AGE_MIN) AGE_MAX = AGE_MIN + 1;
   const customAge = parseCustomAge(fAge);
   // Which championship category the current gender/hcp/age filters amount to ('' if none / mixed).
-  const catId = (CATEGORY_PRESETS.find(c => c.f.gender===(fGender||'') && c.f.hcp===(fHcp||'') && c.f.age===(fAge||'')) || {}).id || '';
+  const catId = (CATEGORY_PRESETS.find(c => c.f.gender===(fGender||'') && c.f.hcp===(fHcp||'') && c.f.age===(fAge||'') && c.f.best===(fBest||'')) || {}).id || '';
   const pickCategory = v => {
     const c = CATEGORY_PRESETS.find(x => x.id===v);
-    if (!c) { if (catId) { setFGender(''); setFHcp(''); setFAge(''); } return; }
-    setFGender(c.f.gender); setFHcp(c.f.hcp); setFAge(c.f.age);
+    if (!c) { if (catId) { setFGender(''); setFHcp(''); setFAge(''); setFBest(''); } return; }
+    setFGender(c.f.gender); setFHcp(c.f.hcp); setFAge(c.f.age); setFBest(c.f.best);
   };
   const clampAge = v => Math.min(AGE_MAX, Math.max(AGE_MIN, v));
   const customLo = customAge ? clampAge(customAge[0]) : AGE_MIN;
@@ -575,7 +591,7 @@ export default function LeaderboardPage(props) {
           </div>
 
           {activeFilterCount>0&&(
-            <button onClick={()=>{setFCountry('');setFHcp('');setFAge('');setFClub('');setFPlayer('');setFGender('');setFSimulator('');}} style={{background:'transparent',border:'none',color:DIM,fontFamily:SANS,fontSize:12,textDecoration:'underline',cursor:'pointer',padding:'9px 4px'}}>Clear filters</button>
+            <button onClick={()=>{setFCountry('');setFHcp('');setFAge('');setFClub('');setFPlayer('');setFGender('');setFSimulator('');setFBest('');}} style={{background:'transparent',border:'none',color:DIM,fontFamily:SANS,fontSize:12,textDecoration:'underline',cursor:'pointer',padding:'9px 4px'}}>Clear filters</button>
           )}
         </div>
 
@@ -590,6 +606,7 @@ export default function LeaderboardPage(props) {
               {label:'Age group',val:fAge,set:setFAge,ph:'All',opts:[['','All'],['u14','13 & Under'],['14-16','Youth (14–16)'],['u25','Under 25'],['25-40','25–40'],['40-55','40–55'],['55+','55+'],['custom','Exact age / custom…']],
                 shown:customAge?'custom':fAge,
                 pick:v=>setFAge(v==='custom'?`age:${AGE_MIN}-${AGE_MAX}`:v)},
+              {label:'Longest drive',val:fBest,set:setFBest,ph:'All',opts:[['','All'],['400+','400+ yds (Bomb Squad)'],['300-399','300–399 yds (Bomb Squad)'],['u300','Under 300 yds']]},
               {label:'Club brand',val:fClub,set:setFClub,ph:'e.g. TaylorMade'},
               {label:'Entry type',val:fSimulator,set:setFSimulator,ph:'All',opts:[['','All'],['official','Official only'],['simulator','Simulator only']]},
             ].map(({label,val,set,ph,opts,shown,pick})=>(
