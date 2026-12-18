@@ -9,6 +9,7 @@ import { countryFlag } from '../components/UI';
 import PlayerAvatar from '../components/PlayerAvatar';
 import { viewForEntry, playerKeyOf, bestDistByPlayer, BOMB_SQUAD_MIN, BOMB_SQUAD_ELITE, ADULT_MIN_AGE, ADULT_AGE_QUERY } from '../lib/categories';
 import InstantRankWidget from '../components/InstantRankWidget';
+import BombSquadLabel from '../components/BombSquadLabel';
 
 // ── TeeClaw sponsor banner (all-time section) ─────────────────────────────────
 // Colours sampled by eye from the Tee Claw lanyard-pack bag — tweak here if needed.
@@ -40,7 +41,8 @@ function DrivePhotoGrid({ items, cvt, unitLbl, bestMap }) {
 
   // Bomb Squad is based on the player's longest drive, so look that up (falls back to this drive's own distance).
   const labelOf = it => viewForEntry(it, bestMap ? bestMap.get(playerKeyOf(it)) : undefined).label;
-  const metaOf = it => [labelOf(it), it.date ? fmtDate(it.date) : ''].filter(Boolean).join(' · ');
+  const metaOf = it => [labelOf(it), it.date ? fmtDate(it.date) : ''].filter(Boolean)
+    .map((p, i) => <span key={i}>{i > 0 && ' · '}<BombSquadLabel text={p} /></span>);
   const open = items.find(it => it.id === openId);
 
   return (
@@ -519,7 +521,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           router.push(categoryHref(cat.key, !weekly));
         }}
         style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD,padding:'18px 18px 8px',display:'flex',flexDirection:'column',width:'100%',minWidth:0,minHeight:236,cursor:'pointer',transition:'border-color .15s'}}>
-        <span style={{fontFamily:SANS,fontSize:15,color:TXT,fontWeight:700,marginBottom:8}}>{cat.label}</span>
+        <span style={{fontFamily:SANS,fontSize:15,color:TXT,fontWeight:700,marginBottom:8}}><BombSquadLabel text={cat.label} /></span>
         <div style={{flex:1,display:'flex',flexDirection:'column',justifyContent:top3.length===0?'center':'flex-start'}}>
           {top3.length === 0 ? <EmptySlot weekly={weekly} /> : top3.map((e, i) => leaderRow(e, i, false))}
         </div>

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
+import BombSquadLabel from '../components/BombSquadLabel'
 import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, DIST_UNIT, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
@@ -248,7 +249,7 @@ export default function Standings2027Page() {
                         onClick={() => setCat(c.id)}
                         style={{display:'inline-flex',alignItems:'center',gap:10,cursor:'pointer',fontFamily:SANS,fontSize:13,fontWeight:600,padding:'6px 6px 6px 16px',borderRadius:999,background:active ? ORG : 'rgba(255,255,255,0.03)',color:active ? '#000' : empty ? DIM : TXT,border:`1px solid ${active ? ORG : BDR}`,opacity:empty && !active ? .55 : 1,boxShadow:active ? '0 0 18px rgba(255,0,144,0.4)' : 'none'}}
                       >
-                        {c.label}
+                        <span><BombSquadLabel text={c.label} dark={active} /></span>
                         {count != null && (
                           <span style={{
                             minWidth: 24, height: 24, padding: '0 7px', borderRadius: 999, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
@@ -332,7 +333,7 @@ export default function Standings2027Page() {
                         handleOf(selected),
                         CHAMPIONSHIP_CATEGORIES.find(c => c.id === cat)?.label,
                         tour ? `${tour.name} (${tour.months})` : '',
-                      ].filter(Boolean).join(' · ')}
+                      ].filter(Boolean).map((p, i) => <span key={i}>{i > 0 && ' · '}<BombSquadLabel text={p} /></span>)}
                     </div>
                   </div>
                   <div style={{ marginLeft: 'auto', textAlign: 'right' }}>
