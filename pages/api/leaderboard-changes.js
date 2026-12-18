@@ -28,10 +28,12 @@
 // `restricted: true` for anyone under 18 (or with no age on file); the video script
 // only shows a restricted player's handle if it is in youth_ok.txt on your PC.
 //
-// Keep CATEGORIES in sync with pages/index.jsx (same as weekly-social-data.js).
+// Categories come from lib/categories.js (viewForEntry), same as weekly-social-data.js.
+// Each player is reduced to their best drive FIRST, then placed in a category, so a
+// man's Bomb Squad band is based on his longest drive.
 
 import crypto from 'crypto';
-import { HIGH_HCP_THRESHOLD } from '../../lib/categories';
+import { viewForEntry } from '../../lib/categories';
 import { isSampleId } from '../../lib/data';
 
 const DAY_MS = 86400000;
@@ -41,13 +43,16 @@ const MAX_PAGES = 50;
 const OVERALL_DEFAULT = 50;
 const OVERALL_MAX = 100;
 
+const NO_TAG = ['youth', 'under13']; // categories where handles are never sent
+
+// Category ids come from viewForEntry in lib/categories.js (the single source of truth).
 const CATEGORIES = [
-  { key: 'mens',       label: `Men Low Handicap (HCP under ${HIGH_HCP_THRESHOLD})`, filter: e => e.gender === 'male'   && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) <  HIGH_HCP_THRESHOLD },
-  { key: 'mens_hcp',   label: `Men High Handicap (HCP ${HIGH_HCP_THRESHOLD}+)`,     filter: e => e.gender === 'male'   && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) >= HIGH_HCP_THRESHOLD },
-  { key: 'womens',     label: `Women Low Handicap (HCP under ${HIGH_HCP_THRESHOLD})`, filter: e => e.gender === 'female' && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) <  HIGH_HCP_THRESHOLD },
-  { key: 'womens_hcp', label: `Women High Handicap (HCP ${HIGH_HCP_THRESHOLD}+)`,     filter: e => e.gender === 'female' && Number(e.age) >= 16 && Number(e.age) <= 54 && Number(e.hcp) >= HIGH_HCP_THRESHOLD },
-  { key: 'youth',      label: 'Youth (Under 16)',    filter: e => Number(e.age) < 16 },
-  { key: 'senior',     label: 'Senior (55+)',        filter: e => Number(e.age) >= 55 },
+  { key: 'bomb400', label: 'Bomb Squad (400+)',    view: 'bomb400' },
+  { key: 'bomb300', label: 'Bomb Squad (300-399)', view: 'bomb300' },
+  { key: 'mens',    label: "Men's Open",           view: 'men' },
+  { key: 'womens',  label: 'Women',                view: 'women' },
+  { key: 'youth',   label: 'Youth (14-16)',        view: 'youth' },
+  { key: 'under13', label: '13 & Under',           view: 'under12' },
 ];
 
 const iso = d => d.toISOString().slice(0, 10);
@@ -93,12 +98,13 @@ async function fetchAll(makeQuery) {
 }
 
 function topThree(list, cat, orgById) {
-  return bestPerPlayer(list.filter(cat.filter))
+  return bestPerPlayer(list)
+    .filter(e => viewForEntry(e).id === cat.view)
     .sort((a, b) => Number(b.dist) - Number(a.dist))
     .slice(0, 3)
     .map(e => {
       const org = orgById.get(e.orgId);
-      const canTag = cat.key !== 'youth' && org.accountType !== 'club' && Number(e.age) >= TAG_MIN_AGE;
+      const canTag = !NO_TAG.includes(cat.key) && org.accountType !== 'club' && Number(e.age) >= TAG_MIN_AGE;
       return {
         id: playerKey(e),
         name: String(e.player || '').trim(),
@@ -189,7 +195,7 @@ export default async function handler(req, res) {
       const after = topThree(approved, cat, orgById);
       const found = detect(before, after);
       if (found) {
-        changes.push({ key: cat.key, name: cat.label, tagAllowed: cat.key !== 'youth', type: found.type, mover: found.mover, before, after });
+        changes.push({ key: cat.key, name: cat.label, tagAllowed: !NO_TAG.includes(cat.key), type: found.type, mover: found.mover, before, after });
       }
     });
 

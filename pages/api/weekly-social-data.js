@@ -23,24 +23,23 @@
 //     submits a drive for someone else would otherwise tag the club, not the player).
 
 import crypto from 'crypto';
-import { viewForEntry } from '../../lib/categories';
+import { viewForEntry, playerKeyOf, bestDistByPlayer } from '../../lib/categories';
 import { isSampleId } from '../../lib/data';
 
 const DAY_MS = 86400000;
 const TAG_MIN_AGE = 18; // keep in step with HANDLE_MIN_AGE in pages/register.jsx
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// Every category is defined by lib/categories.js (viewForEntry), so it always matches the site.
-const inView = id => e => viewForEntry(e).id === id;
 const NO_TAG = ['youth', 'under13']; // categories where handles are never sent
 
+// Category ids come from viewForEntry in lib/categories.js (the single source of truth).
 const CATEGORIES = [
-  { key: 'mens',     label: 'Men',               filter: inView('men') },
-  { key: 'mens_hcp', label: 'Men High Handicap', filter: inView('men-hh') },
-  { key: 'womens',   label: 'Women',             filter: inView('women') },
-  { key: 'senior',   label: 'Senior (55+)',      filter: inView('senior') },
-  { key: 'youth',    label: 'Youth (14-16)',     filter: inView('youth') },
-  { key: 'under13',  label: '13 & Under',        filter: inView('under12') },
+  { key: 'bomb400', label: 'Bomb Squad (400+)',    view: 'bomb400' },
+  { key: 'bomb300', label: 'Bomb Squad (300-399)', view: 'bomb300' },
+  { key: 'mens',    label: "Men's Open",           view: 'men' },
+  { key: 'womens',  label: 'Women',                view: 'women' },
+  { key: 'youth',   label: 'Youth (14-16)',        view: 'youth' },
+  { key: 'under13', label: '13 & Under',           view: 'under12' },
 ];
 
 function mondayOf(date) {
@@ -122,10 +121,31 @@ export default async function handler(req, res) {
     }
     const orgById = new Map(orgs.map(o => [o.id, o]));
 
+    // A man's category (Bomb Squad 400+, 300+ or Men's Open) depends on his LONGEST drive
+    // of all time, not this week's, so load every counted drive for these players.
+    const allTime = [];
+    if (orgs.length) {
+      for (let p = 0; p < 50; p++) {
+        const { data, error } = await supabase
+          .from('entries')
+          .select('id, orgId, player, dist, evidence_required')
+          .in('orgId', orgs.map(o => o.id))
+          .order('id', { ascending: true })
+          .range(p * 1000, (p + 1) * 1000 - 1);
+        if (error) throw error;
+        allTime.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+    }
+    const bestMap = bestDistByPlayer(
+      allTime.filter(e => !isSampleId(e.id) && !isSampleId(e.orgId) && !e.evidence_required)
+    );
+
     const approved = (entries || []).filter(e => orgById.has(e.orgId) && !isSampleId(e.id) && !isSampleId(e.orgId) && !e.evidence_required);
 
     const categories = CATEGORIES.map(cat => {
-      const top = bestPerPlayer(approved.filter(cat.filter))
+      const top = bestPerPlayer(approved)
+        .filter(e => viewForEntry(e, bestMap.get(playerKeyOf(e))).id === cat.view)
         .sort((a, b) => Number(b.dist) - Number(a.dist))
         .slice(0, 3);
       return {
