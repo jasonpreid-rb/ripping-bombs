@@ -1,9 +1,10 @@
 import Head from 'next/head';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/router';
-import { TXT, MUT, ORG, BG3, BDR, DIM, SANS } from '../lib/constants';
+import { TXT, MUT, ORG, BG3, BDR, DIM, SANS, DISP } from '../lib/constants';
 import { tier, todayStr } from '../lib/constants';
 import { toCompressedB64 } from '../lib/image';
+import { renderDriveCard } from '../lib/shareCard';
 
 // SHA-256 of the ORIGINAL file the player picked (before compression, which changes
 // the bytes). Saved with the drive so the same image can't be submitted twice.
@@ -61,11 +62,60 @@ function calcAge(dob, atDateStr) {
   return age;
 }
 
+
+// ---- Share helpers (result screen) ----------------------------------------
+const SITE = 'https://rippingbombs.com';
+const BEAT_MIN = 50, BEAT_MAX = 600; // same limits as the distance field
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+function downloadUrl(url, name) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+// Optional analytics hook: reports share taps to Google Analytics or Plausible
+// if either is installed on the site, otherwise does nothing.
+function trackShare(method) {
+  try {
+    if (window.gtag) window.gtag('event', 'share', { method, content_type: 'drive_card' });
+    if (window.plausible) window.plausible('Share Drive', { props: { method } });
+  } catch {}
+}
+
 export default function SubmitPage({ loggedOrg, authReady = true, form, setForm, doSubmit, updateProfileConsent, cvt, unitLbl, unit, setUnit, entries=[], approvedOrgs=[] }) {
   const [consent, setConsent] = useState(false);
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [rankResult, setRankResult] = useState(null);
-  const [redirectIn, setRedirectIn] = useState(4);
+  // Share screen: pre-rendered cards (so the share sheet opens on the tap itself),
+  // which format is showing, the animated distance, and a short status message.
+  const [cards, setCards] = useState({ story: null, square: null });
+  const [cardFormat, setCardFormat] = useState('square');
+  const [shownDist, setShownDist] = useState(0);
+  const [shareMsg, setShareMsg] = useState('');
   // Optional video link added from the success screen (see submitVideo below)
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoUrl, setVideoUrl] = useState('');
@@ -100,6 +150,10 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   const router = useRouter();
   // Arrived from the /track GPS tracker (see the prefill effect below).
   const fromGps = router.isReady && router.query.src === 'gps';
+  // Arrived from a shared card's challenge link (/submit?beat=<yards>).
+  const beatRaw = router.isReady ? Number(router.query.beat) : NaN;
+  const beat = Number.isFinite(beatRaw) && beatRaw >= BEAT_MIN && beatRaw <= BEAT_MAX ? Math.round(beatRaw) : null;
+  const beatShown = beat ? `${unit === 'm' ? Math.round(beat * 0.9144) : beat} ${unit === 'm' ? 'm' : 'yds'}` : '';
 
   // The handicap on this player's most recent drive. Used to pre-fill the
   // field and to ask for confirmation if the new value is different.
@@ -225,23 +279,55 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
     }
   }, [eventData?.event?.id, eventEligibility?.eligible, loggedOrg?.id]);
 
-  // After a successful submit, count down and take the player to the leaderboard where
-  // they'll see their name. Skipped while the one-time profile question is still to be
-  // asked — answering it does the redirect instead (see the profile prompt below).
+  // After a successful submit the result screen stays up until the player taps
+  // through (no auto-redirect), so they have time to share. Both card formats are
+  // rendered as soon as the screen opens so the share sheet can open instantly.
   useEffect(() => {
-    if (!rankResult?.dest) return;
-    if (loggedOrg?.accountType === 'simulator' && loggedOrg.profileConsent === undefined) return;
-    // Someone adding a video link needs more than 4 seconds: stop the countdown.
-    if (videoOpen) return;
-    setRedirectIn(4);
-    const tick = setInterval(() => setRedirectIn(s => (s > 1 ? s - 1 : s)), 1000);
-    const go = setTimeout(() => { setRankResult(null); router.push(rankResult.dest.path); }, 4000);
-    return () => { clearInterval(tick); clearTimeout(go); };
-  }, [rankResult, videoOpen]);
+    const s = rankResult?.share;
+    if (!s) {
+      setCards(c => (c.story || c.square ? { story: null, square: null } : c));
+      return;
+    }
+    let cancelled = false;
+    const madeUrls = [];
+    setCardFormat(typeof window !== 'undefined' && window.innerWidth < 700 ? 'story' : 'square');
+    (async () => {
+      for (const fmt of ['story', 'square']) {
+        try {
+          const blob = await renderDriveCard({ ...s.card, format: fmt });
+          if (cancelled || !blob) return;
+          const url = URL.createObjectURL(blob);
+          madeUrls.push(url);
+          const file = new File([blob], `ripping-bombs-${s.card.dist}-${s.card.unitLabel.toLowerCase()}.png`, { type: 'image/png' });
+          setCards(c => ({ ...c, [fmt]: { blob, url, file } }));
+        } catch {}
+      }
+    })();
+    return () => { cancelled = true; madeUrls.forEach(u => URL.revokeObjectURL(u)); };
+  }, [rankResult?.id]);
+
+  // Count the distance up from 0 when the result screen opens.
+  useEffect(() => {
+    const target = rankResult?.share?.card?.dist;
+    if (!target) { setShownDist(0); return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setShownDist(target);
+      return;
+    }
+    let raf, t0;
+    const step = t => {
+      if (t0 == null) t0 = t;
+      const p = Math.min(1, (t - t0) / 1100);
+      setShownDist(Math.round(target * (1 - Math.pow(1 - p, 3))));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [rankResult?.id]);
 
   // Reset the video box whenever the success screen closes.
   useEffect(() => {
-    if (!rankResult) { setVideoOpen(false); setVideoUrl(''); setVideoState('idle'); setVideoMsg(''); }
+    if (!rankResult) { setVideoOpen(false); setVideoUrl(''); setVideoState('idle'); setVideoMsg(''); setShareMsg(''); }
   }, [rankResult]);
 
   if (!loggedOrg) {
@@ -261,6 +347,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
     // login/registration so the player comes back to a pre-filled form.
     const carried = new URLSearchParams();
     if (venueParam) carried.set('venue', String(venueParam));
+    if (beat) carried.set('beat', String(beat));
     if (fromGps) {
       ['src', 'dist', 'facility', 'date'].forEach(k => {
         if (typeof router.query[k] === 'string') carried.set(k, router.query[k]);
@@ -271,9 +358,11 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
     const redirectQS = `?redirect=${encodeURIComponent(currentPath)}`;
     return (
       <div style={{ padding:'80px 18px', textAlign:'center' }}>
-        <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 12, fontWeight: 700, letterSpacing: -0.5 }}>{fromGps ? 'One Step Left' : 'Not Logged In'}</div>
+        <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 12, fontWeight: 700, letterSpacing: -0.5 }}>{beat ? `Can you beat ${beatShown}?` : fromGps ? 'One Step Left' : 'Not Logged In'}</div>
         <div style={{ fontFamily:SANS, fontSize:14, color:MUT, marginBottom:24 }}>
-          {fromGps
+          {beat
+            ? `Someone just hit ${beatShown} on Ripping Bombs. Create a free account, submit your longest drive and see where you rank.`
+            : fromGps
             ? "Your GPS-tracked drive is ready. Log in or create a free account to submit it — you'll come right back here."
             : venueParam
             ? "Log in or create a free account to submit your drive — you'll come right back here."
@@ -412,7 +501,42 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                 // waiting for the 10-minute timer. Fire-and-forget: a failure here must
                 // never get in the way of the player seeing their rank.
                 try { fetch('/api/revalidate-leaderboard', { method: 'POST' }).catch(() => {}); } catch {}
-                setRankResult({ ...result, dest: destinationFor(result, form) });
+                // Everything the result screen needs for its share card + caption. Built here,
+                // from this render's form and entries, because both are cleared / updated by
+                // doSubmit() and wouldn't show this drive's values any more.
+                const ydsDriven = Number(form.dist);
+                const metric = unit === 'm';
+                const show = y => (metric ? Math.round(y * M_PER_YD) : Math.round(y));
+                const playerName = isSimulator ? loggedOrg.fullName : form.player;
+                const prior = entries.filter(e => e.orgId === loggedOrg.id && (isSimulator || e.player === form.player));
+                const prevBest = prior.reduce((m, e) => Math.max(m, Number(e.dist) || 0), 0);
+                const first = prior.length === 0;
+                const isPB = !first && ydsDriven > prevBest;
+                let moment = null;
+                if (result.rank === 1 && result.total > 1) moment = 'NEW #1';
+                else if (isPB) moment = 'PERSONAL BEST';
+                else if (result.rank > 0 && result.rank <= 10 && result.total >= 10) moment = 'TOP 10';
+                else if (first) moment = 'FIRST BOMB';
+                const unitWord = metric ? 'm' : 'yds';
+                const rankPart = result.rank > 0 ? ` (#${result.rank} in ${result.view.label})` : '';
+                const link = `${SITE}/submit?beat=${Math.round(ydsDriven)}&ref=share`;
+                const share = {
+                  card: {
+                    dist: show(ydsDriven),
+                    unitLabel: metric ? 'METRES' : 'YARDS',
+                    player: playerName,
+                    categoryLabel: result.view.label,
+                    rank: result.rank,
+                    total: result.total,
+                    moment,
+                  },
+                  caption: `Just hit ${show(ydsDriven)} ${unitWord} on @rippingbombs${rankPart}. Think you can beat it? \u{1F447}\n${link}\n\n#longdrive #golf #rippingbombs`,
+                  link,
+                  gain: isPB ? show(ydsDriven) - show(prevBest) : 0,
+                  challenge: beat ? show(beat) : null,
+                  challengeGap: beat ? show(ydsDriven) - show(beat) : null,
+                };
+                setRankResult({ ...result, dest: destinationFor(result, form), share });
               }
   };
 
@@ -428,6 +552,45 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
       setVideoState('error');
       setVideoMsg(r.error || 'Could not save the link — please try again.');
     }
+  };
+
+  const flashShareMsg = msg => {
+    setShareMsg(msg);
+    setTimeout(() => setShareMsg(m => (m === msg ? '' : m)), 4000);
+  };
+
+  const saveCard = () => {
+    const c = cards[cardFormat];
+    if (!c) return false;
+    downloadUrl(c.url, c.file.name);
+    trackShare('save_image');
+    return true;
+  };
+
+  const copyCaption = async () => {
+    const ok = await copyText(rankResult?.share?.caption || '');
+    trackShare('copy_caption');
+    flashShareMsg(ok ? 'Caption copied. Paste it into your post.' : 'Could not copy. Please try again.');
+  };
+
+  // One tap: native share sheet with the card attached where the device supports it
+  // (phones), otherwise save the card and copy the caption (desktop).
+  const shareDrive = async () => {
+    const c = cards[cardFormat];
+    const s = rankResult?.share;
+    if (!c || !s) return;
+    if (typeof navigator !== 'undefined' && navigator.canShare && navigator.canShare({ files: [c.file] })) {
+      try {
+        await navigator.share({ files: [c.file], text: s.caption, title: 'My Ripping Bombs drive' });
+        trackShare('native');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // player closed the share sheet
+      }
+    }
+    saveCard();
+    const ok = await copyText(s.caption);
+    flashShareMsg(ok ? 'Card saved and caption copied. Paste it into your post.' : 'Card saved. Tap Copy caption for the text.');
   };
 
   if (eventError) {
@@ -483,6 +646,9 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
         @media (max-width: 560px) {
           .submit-grid { grid-template-columns: 1fr !important; }
         }
+        .rb-shock { position:absolute; left:50%; top:50%; width:150px; height:150px; margin:-75px 0 0 -75px; border:2px solid #FF0090; border-radius:50%; opacity:0; pointer-events:none; animation:rbShock 1.5s cubic-bezier(.2,.7,.2,1) forwards; }
+        @keyframes rbShock { 0% { transform:scale(.35); opacity:.85; } 100% { transform:scale(3.6); opacity:0; } }
+        @media (prefers-reduced-motion: reduce) { .rb-shock { display:none; } }
       ` }} />
       <div style={{ maxWidth:560, margin:'0 auto', padding: '40px 24px 96px' }}>
         <div style={{ fontFamily: SANS, fontSize: 28, color: TXT, marginBottom: 4, fontWeight: 700, letterSpacing: -0.5 }}>Submit a Drive</div>
@@ -522,6 +688,14 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             <div style={{ fontSize:12, color:MUT, lineHeight:1.6 }}>
               Fill in the details below — you'll be live on the global leaderboard the moment you submit.
             </div>
+          </div>
+        )}
+
+        {/* Challenge banner — arrived from a shared result card */}
+        {beat && (
+          <div style={{ background: 'rgba(255,0,144,0.06)', border: '1px solid rgba(255,0,144,0.25)', padding: '14px 18px', marginBottom: 20, fontFamily: SANS, borderRadius: 16 }}>
+            <div style={{ fontSize:15, fontWeight:700, color:ORG, marginBottom:2 }}>Challenge: beat {beatShown}</div>
+            <div style={{ fontSize:12, color:MUT, lineHeight:1.6 }}>Submit your longest drive and see how you stack up.</div>
           </div>
         )}
 
@@ -769,79 +943,128 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
         </div>
       )}
 
-      {/* Rank reveal — shown immediately after a successful submission */}
-      {rankResult && (
-        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.8)', zIndex:700, display:'flex', alignItems:'center', justifyContent:'center', padding:20, backdropFilter:'blur(4px)' }}>
-          <div style={{ background: BG3, border: `1px solid ${BDR}`, width: '100%', maxWidth: 440, padding: 30, textAlign: 'center', borderRadius: 8 }}>
-            <div style={{ fontFamily: SANS, fontSize: 24, color: TXT, marginBottom: 10, fontWeight: 700, letterSpacing: -0.5 }}>
-              🔥 You're Live!
-            </div>
-            <div style={{ fontFamily:SANS, fontSize:13, color:MUT, lineHeight:1.7, marginBottom:8 }}>
-              Your drive just hit the global leaderboard.
-            </div>
-            {rankResult.rank > 0 && (
-              <>
-                <div style={{ fontFamily: SANS, fontSize: 42, color: ORG, margin: '14px 0 6px', fontWeight: 800, letterSpacing: -1.5 }}>
-                  #{rankResult.rank}
-                </div>
-                <div style={{ fontFamily: SANS, fontSize: 13, color: MUT, marginBottom: 16 }}>
-                  of {rankResult.total} in {rankResult.view.label} Longest Drive
-                </div>
-              </>
-            )}
-            {rankResult.editToken && (
-              <div style={{ margin:'4px 0 16px', textAlign:'left' }}>
-                {videoState === 'saved' ? (
-                  <div style={{ fontFamily:SANS, fontSize:12, color:ORG, textAlign:'center', lineHeight:1.6 }}>
-                    ▶ Video added. Your drive now shows the Video badge.
+      {/* Result screen — the moment right after a successful submit. The distance is the hero,
+          the share card + caption are one tap away, and the leaderboard is a quiet second step.
+          Order of the flow: result -> share -> profile question (see the Continue button). */}
+      {rankResult && (() => {
+        const s = rankResult.share;
+        const card = cards[cardFormat];
+        const unitShort = unit === 'm' ? 'm' : 'yds';
+        const needsProfilePrompt = isSimulator && loggedOrg.profileConsent === undefined;
+        const dest = rankResult.dest;
+        const canFileShare = !!card && typeof navigator !== 'undefined' && !!navigator.canShare && navigator.canShare({ files: [card.file] });
+        const moment = s && s.card.moment;
+        const celebrate = moment === 'NEW #1' || moment === 'PERSONAL BEST' || moment === 'TOP 10';
+        const headline = moment === 'NEW #1' ? 'New #1!'
+          : moment === 'PERSONAL BEST' ? 'New personal best!'
+          : moment === 'TOP 10' ? 'You\'re in the top 10!'
+          : moment === 'FIRST BOMB' ? 'Your first bomb is on the board'
+          : 'You\'re live!';
+        const ghost = { background:'transparent', border:`1px solid ${BDR}`, color:MUT, fontFamily:SANS, fontSize:13, fontWeight:600, padding:'11px 12px', cursor:'pointer', borderRadius:999 };
+        return (
+          <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.88)', zIndex:700, overflowY:'auto', WebkitOverflowScrolling:'touch', backdropFilter:'blur(4px)' }}>
+            <div style={{ minHeight:'100%', display:'flex', alignItems:'center', justifyContent:'center', padding:'20px 16px' }}>
+              <div style={{ position:'relative', overflow:'hidden', background: BG3, border: `1px solid ${BDR}`, width: '100%', maxWidth: 440, padding: '28px 22px 22px', textAlign: 'center', borderRadius: 12 }}>
+                <div aria-hidden="true" style={{ position:'absolute', left:'50%', top:-60, width:420, height:300, transform:'translateX(-50%)', background:'radial-gradient(closest-side, rgba(255,0,144,0.30), rgba(255,0,144,0))', pointerEvents:'none' }} />
+                <div style={{ position:'relative' }}>
+                  <div style={{ fontFamily: SANS, fontSize: 18, color: TXT, fontWeight: 700, letterSpacing: -0.2 }}>{headline}</div>
+
+                  <div style={{ position: 'relative', fontFamily: DISP, fontSize: 104, lineHeight: 1, color: TXT, margin: '6px 0 2px', textShadow: '0 0 34px rgba(255,0,144,0.6)' }} aria-label={s ? `${s.card.dist} ${unitShort}` : undefined}>
+                    <span aria-hidden="true" className="rb-shock" style={{ animationDelay: '0.9s' }} />
+                    {celebrate && <span aria-hidden="true" className="rb-shock" style={{ animationDelay: '1.35s' }} />}
+                    {s ? shownDist : ''}
+                    <span style={{ fontSize: 30, color: ORG, marginLeft: 8, letterSpacing: 2 }}>{unit === 'm' ? 'M' : 'YDS'}</span>
                   </div>
-                ) : !videoOpen ? (
-                  <button
-                    type="button"
-                    onClick={() => setVideoOpen(true)}
-                    style={{ width:'100%', background:'transparent', border:`1px dashed ${BDR}`, color:MUT, fontFamily:SANS, fontSize:12, padding:'10px 12px', cursor:'pointer' }}
-                  >
-                    🎥 Have a video of this drive? Add the link for a Video badge
-                  </button>
-                ) : (
-                  <div>
-                    <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6, marginBottom:8 }}>
-                      Post it publicly (Instagram, TikTok, YouTube, X or Facebook) and tag <span style={{ color:TXT, fontWeight:600 }}>@rippingbombs</span>, then paste the link:
-                    </div>
-                    <input
-                      type="url"
-                      inputMode="url"
-                      autoFocus
-                      value={videoUrl}
-                      onChange={e => { setVideoUrl(e.target.value); if (videoState === 'error') setVideoState('idle'); }}
-                      placeholder="https://…"
-                      style={{ width:'100%', boxSizing:'border-box', background:'transparent', border:`1px solid ${BDR}`, color:TXT, fontFamily:SANS, fontSize:14, padding:'10px 12px', marginBottom:8 }}
-                    />
-                    {videoState === 'error' && (
-                      <div style={{ fontFamily:SANS, fontSize:12, color:'#ff6b6b', marginBottom:8 }}>{videoMsg}</div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={submitVideo}
-                      disabled={videoState === 'saving' || !videoUrl.trim()}
-                      style={{ width: '100%', background: 'transparent', border: '1px solid rgba(255,255,255,0.14)', color: ORG, fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '10px 12px', cursor: (videoState === 'saving' || !videoUrl.trim()) ? 'default' : 'pointer', opacity: (videoState === 'saving' || !videoUrl.trim()) ? .5 : 1, borderRadius: 999 }}
-                    >
-                      {videoState === 'saving' ? 'Saving…' : 'Save video link'}
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-            {(() => {
-              const needsProfilePrompt = isSimulator && loggedOrg.profileConsent === undefined;
-              const dest = rankResult.dest;
-              return (
-                <>
-                  {dest && !needsProfilePrompt && !videoOpen && (
-                    <div style={{ fontFamily:SANS, fontSize:12, color:DIM, marginBottom:16 }}>
-                      Taking you to the {dest.label} in {redirectIn}…
+
+                  {rankResult.rank > 0 && (
+                    <div style={{ fontFamily: SANS, fontSize: 15, color: TXT, fontWeight: 600 }}>
+                      <span style={{ color: ORG, fontWeight: 800 }}>#{rankResult.rank}</span> of {rankResult.total} in {rankResult.view.label}
                     </div>
                   )}
+                  {s && s.gain > 0 && (
+                    <div style={{ fontFamily: SANS, fontSize: 12, color: MUT, marginTop: 4 }}>+{s.gain} {unitShort} on your previous best</div>
+                  )}
+                  {s && s.challenge && (
+                    <div style={{ fontFamily: SANS, fontSize: 12, color: s.challengeGap >= 0 ? ORG : MUT, marginTop: 4, fontWeight: 600 }}>
+                      {s.challengeGap >= 0
+                        ? `You beat the ${s.challenge} ${unitShort} challenge by ${s.challengeGap} ${unitShort}.`
+                        : `${Math.abs(s.challengeGap)} ${unitShort} short of the ${s.challenge} ${unitShort} challenge.`}
+                    </div>
+                  )}
+
+                  {/* Share card preview */}
+                  <div style={{ margin: '18px auto 10px', display: 'flex', justifyContent: 'center', minHeight: 120 }}>
+                    {card ? (
+                      <img src={card.url} alt="Your shareable result card" style={{ maxWidth: '100%', maxHeight: cardFormat === 'story' ? 360 : 300, borderRadius: 10, border: `1px solid ${BDR}`, boxShadow: '0 10px 40px rgba(255,0,144,0.2)' }} />
+                    ) : (
+                      <div style={{ width: '100%', height: 220, display: 'flex', alignItems: 'center', justifyContent: 'center', border: `1px dashed ${BDR}`, borderRadius: 10, fontFamily: SANS, fontSize: 12, color: DIM }}>
+                        Building your card…
+                      </div>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'center', gap: 6, marginBottom: 14 }}>
+                    {[['story', 'Story 9:16'], ['square', 'Square 1:1']].map(([k, label]) => (
+                      <button key={k} type="button" onClick={() => setCardFormat(k)} aria-pressed={cardFormat === k}
+                        style={{ background: cardFormat === k ? 'rgba(255,0,144,0.14)' : 'transparent', border: `1px solid ${cardFormat === k ? ORG : BDR}`, color: cardFormat === k ? TXT : MUT, fontFamily: SANS, fontSize: 12, fontWeight: 600, padding: '6px 12px', borderRadius: 999, cursor: 'pointer' }}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button type="button" onClick={shareDrive} disabled={!card}
+                    style={{ width: '100%', background: ORG, border: 'none', color: '#000', fontFamily: SANS, fontSize: 15, fontWeight: 800, padding: '14px 16px', borderRadius: 999, cursor: card ? 'pointer' : 'default', opacity: card ? 1 : 0.5 }}>
+                    {canFileShare ? 'Share my drive' : 'Save card & copy caption'}
+                  </button>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginTop: 8 }}>
+                    <button type="button" onClick={() => { if (saveCard()) flashShareMsg('Card saved.'); }} disabled={!card} style={{ ...ghost, opacity: card ? 1 : 0.5 }}>Save image</button>
+                    <button type="button" onClick={copyCaption} style={ghost}>Copy caption</button>
+                  </div>
+                  <div aria-live="polite" style={{ fontFamily: SANS, fontSize: 12, color: ORG, minHeight: 18, marginTop: 8 }}>{shareMsg}</div>
+
+                  {rankResult.editToken && (
+                    <div style={{ margin: '6px 0 14px', textAlign: 'left' }}>
+                      {videoState === 'saved' ? (
+                        <div style={{ fontFamily:SANS, fontSize:12, color:ORG, textAlign:'center', lineHeight:1.6 }}>
+                          ▶ Video added. Your drive now shows the Video badge.
+                        </div>
+                      ) : !videoOpen ? (
+                        <button
+                          type="button"
+                          onClick={() => setVideoOpen(true)}
+                          style={{ width:'100%', background:'transparent', border:`1px dashed ${BDR}`, color:MUT, fontFamily:SANS, fontSize:12, padding:'10px 12px', cursor:'pointer' }}
+                        >
+                          🎥 Posted a video of this drive? Add the link for a Video badge
+                        </button>
+                      ) : (
+                        <div>
+                          <div style={{ fontFamily:SANS, fontSize:12, color:MUT, lineHeight:1.6, marginBottom:8 }}>
+                            Post it publicly (Instagram, TikTok, YouTube, X or Facebook) and tag <span style={{ color:TXT, fontWeight:600 }}>@rippingbombs</span>, then paste the link:
+                          </div>
+                          <input
+                            type="url"
+                            inputMode="url"
+                            autoFocus
+                            value={videoUrl}
+                            onChange={e => { setVideoUrl(e.target.value); if (videoState === 'error') setVideoState('idle'); }}
+                            placeholder="https://…"
+                            style={{ width:'100%', boxSizing:'border-box', background:'transparent', border:`1px solid ${BDR}`, color:TXT, fontFamily:SANS, fontSize:14, padding:'10px 12px', marginBottom:8 }}
+                          />
+                          {videoState === 'error' && (
+                            <div style={{ fontFamily:SANS, fontSize:12, color:'#ff6b6b', marginBottom:8 }}>{videoMsg}</div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={submitVideo}
+                            disabled={videoState === 'saving' || !videoUrl.trim()}
+                            style={{ width: '100%', background: 'transparent', border: '1px solid rgba(255,255,255,0.14)', color: ORG, fontFamily: SANS, fontSize: 13, fontWeight: 600, padding: '10px 12px', cursor: (videoState === 'saving' || !videoUrl.trim()) ? 'default' : 'pointer', opacity: (videoState === 'saving' || !videoUrl.trim()) ? .5 : 1, borderRadius: 999 }}
+                          >
+                            {videoState === 'saving' ? 'Saving…' : 'Save video link'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <Btn
                     full
                     onClick={() => {
@@ -854,15 +1077,16 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                         router.push(d.path);
                       }
                     }}
+                    style={{ background:'transparent', border:`1px solid ${BDR}`, color:MUT }}
                   >
-                    {needsProfilePrompt ? 'Continue' : 'See it now'}
+                    {needsProfilePrompt || !dest ? 'Continue' : `See the ${dest.label}`}
                   </Btn>
-                </>
-              );
-            })()}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Post-submission profile consent prompt — framed as a reward, not a gate */}
       {showProfilePrompt && (
