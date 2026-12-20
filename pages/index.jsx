@@ -648,10 +648,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                 <img className="rb-hero-trophy-img" src={HERO_TROPHY_SRC} width={466} height={979} decoding="async" alt="The 2027 Golf Simulator League trophy"/>
               </Link>
             </div>
-            <div className="rb-hero-badge" style={{display:'inline-flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:'#fff',background:'rgba(255,255,255,0.12)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',borderRadius:999,padding:'6px 14px',marginBottom:18}}>
-              <span style={{width:8,height:8,borderRadius:'50%',background:ORG}}/>
-              2027 Golf Simulator League
-            </div>
             <h1 className="rb-hero-title" style={{fontFamily:SANS,fontSize:'clamp(40px,7vw,76px)',fontWeight:800,color:'#fff',lineHeight:1.02,letterSpacing:-2,margin:'0 0 16px',maxWidth:760}}>
               Long drive leaderboard
             </h1>
@@ -987,11 +983,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-hero-content {
             min-height: 420px !important;
             padding: 20px 20px 32px !important;
-          }
-          .rb-hero-badge {
-            font-size: 12px !important;
-            padding: 5px 12px !important;
-            margin-bottom: 14px !important;
           }
           .rb-hero-title {
             font-size: clamp(36px, 11vw, 48px) !important;
