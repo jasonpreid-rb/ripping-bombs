@@ -103,21 +103,31 @@ export default async function handler(req, res) {
     }
 
     if (!hit) {
-      const { data, error } = await supabaseAdmin
+      // Ask for the small photo_path column first so Storage-backed entries never
+      // pull the (large) legacy base64 text out of the database.
+      const { data: pathRow, error: pathErr } = await supabaseAdmin
         .from('entries')
-        .select('photo, photo_path')
+        .select('photo_path')
         .eq('id', id)
         .maybeSingle();
-      if (error || !data || (!data.photo && !data.photo_path)) return notFound(res);
+      if (pathErr || !pathRow) return notFound(res);
 
-      // New-style entries: image lives in Supabase Storage.
-      const wantThumb = req.query.size === 'thumb';
-      let target = null;
-      if (data.photo_path) target = storageUrl(data.photo_path, wantThumb);
-      else if (typeof data.photo === 'string' && /^https?:\/\//.test(data.photo)) target = data.photo;
-      if (target) {
+      if (pathRow.photo_path) {
         res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=60');
-        return res.redirect(302, target);
+        return res.redirect(302, storageUrl(pathRow.photo_path, req.query.size === 'thumb'));
+      }
+
+      // Legacy entries: base64 (or an http URL) in entries.photo.
+      const { data, error } = await supabaseAdmin
+        .from('entries')
+        .select('photo')
+        .eq('id', id)
+        .maybeSingle();
+      if (error || !data || !data.photo) return notFound(res);
+
+      if (typeof data.photo === 'string' && /^https?:\/\//.test(data.photo)) {
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=60');
+        return res.redirect(302, data.photo);
       }
 
       const decoded = decodeDataUrl(data.photo);

@@ -56,7 +56,7 @@ function DrivePhotoGrid({ items, cvt, unitLbl, bestMap }) {
           {items.map(it => (
             <button key={it.id} type="button" onClick={() => setOpenId(it.id)}
               style={{position:'relative',display:'block',padding:0,border:`1px solid ${BDR}`,borderRadius:R_CARD,background:BG2,cursor:'zoom-in',overflow:'hidden',textAlign:'left',aspectRatio:'4 / 3'}}>
-              <img src={`/api/entry-photo/${it.id}`} loading="lazy" decoding="async"
+              <img src={it.photoUrl || `/api/entry-photo/${it.id}`} loading="lazy" decoding="async"
                 alt={`Photo evidence of a ${cvt(it.dist)} ${unitLbl} drive`}
                 style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>
               <div style={{position:'absolute',left:0,right:0,bottom:0,padding:'36px 16px 14px',background:'linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0))'}}>
@@ -76,7 +76,7 @@ function DrivePhotoGrid({ items, cvt, unitLbl, bestMap }) {
       {open && (
         <div role="dialog" aria-modal="true" aria-label="Proof photo" onClick={() => setOpenId(null)}
           style={{position:'fixed',inset:0,zIndex:500,background:'rgba(0,0,0,0.88)',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:20,cursor:'zoom-out'}}>
-          <img src={`/api/entry-photo/${open.id}`} alt={`Photo evidence of a ${cvt(open.dist)} ${unitLbl} drive`}
+          <img src={open.photoUrl || `/api/entry-photo/${open.id}`} alt={`Photo evidence of a ${cvt(open.dist)} ${unitLbl} drive`}
             style={{maxWidth:'min(94vw,900px)',maxHeight:'80vh',objectFit:'contain',border:`1px solid ${BDR}`}}/>
           <div style={{fontFamily:SANS,fontSize:13,color:'rgba(255,255,255,0.8)',marginTop:12}}>
             {cvt(open.dist)} {unitLbl} · {metaOf(open)}
