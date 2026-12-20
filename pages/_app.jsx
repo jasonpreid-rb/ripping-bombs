@@ -19,6 +19,8 @@ import { ORGS_KEY, ENT_KEY, SANS, ORG, MUT, BG2, BDR, TXT, DIM, DISP } from '../
 import { todayStr } from '../lib/constants';
 import { sendRegistrationNotification, sendPlayerSubmissionNotice } from '../lib/email';
 import { getEventSubmissionInfo } from '../lib/events';
+import { uploadImage } from '../lib/uploadImage';
+import { imageUrl } from '../lib/images';
 import { viewForPlayerEntry, rankInView } from '../lib/categories';
 
 export default function App({ Component, pageProps }) {
@@ -310,6 +312,22 @@ export default function App({ Component, pageProps }) {
 
     const isSimulator = loggedOrg.accountType === 'simulator';
 
+    // Upload the proof photo (or the GPS result card) to Supabase Storage and
+    // save its URL/path on the entry instead of the base64 image itself.
+    let photoUrl = f.photo;
+    let photoPath = null;
+    if (typeof f.photo === 'string' && f.photo.startsWith('data:')) {
+      try {
+        const blob = await (await fetch(f.photo)).blob();
+        photoPath = await uploadImage(blob, { bucket: 'entry-photos', folder: 'entries' });
+        photoUrl = imageUrl('entry-photos', photoPath);
+      } catch (err) {
+        console.error('PHOTO UPLOAD ERROR:', err);
+        toast('Photo upload failed — please try again');
+        return false;
+      }
+    }
+
     const e = {
       id: Date.now().toString(),
       orgId: loggedOrg.id,
@@ -318,7 +336,8 @@ export default function App({ Component, pageProps }) {
       club: f.club,
       hcp: Number(f.hcp),
       age: Number(f.age),
-      photo: f.photo,
+      photo: photoUrl,
+      photo_path: photoPath,
       photo_hash: f.photoHash || null, // null for GPS result cards / unhashed photos (not checked)
       photo_source: f.photoSource === 'gps_card' ? 'gps_card' : 'upload', // 'gps_card' = the tracker's generated result card
       date: f.date,

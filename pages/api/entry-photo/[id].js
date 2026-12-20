@@ -24,6 +24,7 @@ const FEATURED_TTL_MS = 60 * 1000;
 const PHOTO_TTL_MS = 10 * 60 * 1000;
 const PHOTO_CACHE_MAX = 24;
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const STORAGE_BASE = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/entry-photos`;
 
 let featuredCache = { ids: null, at: 0, pending: null };
 const photoCache = new Map(); // id -> { type, buf, at }
@@ -68,6 +69,14 @@ function remember(id, type, buf) {
   photoCache.set(id, { type, buf, at: Date.now() });
 }
 
+// Photos stored in Supabase Storage are redirected to, not proxied. The
+// eligibility check above still runs on every request. ?size=thumb gives the
+// 400px thumbnail.
+function storageUrl(path, thumb) {
+  const p = thumb ? path.replace(/\.(jpg|png)$/, '_t.$1') : path;
+  return `${STORAGE_BASE}/${p}`;
+}
+
 function notFound(res) {
   // Short cache so repeated probing / stale links don't run the function each time.
   res.setHeader('Cache-Control', 'public, s-maxage=60');
@@ -96,10 +105,20 @@ export default async function handler(req, res) {
     if (!hit) {
       const { data, error } = await supabaseAdmin
         .from('entries')
-        .select('photo')
+        .select('photo, photo_path')
         .eq('id', id)
         .maybeSingle();
-      if (error || !data || !data.photo) return notFound(res);
+      if (error || !data || (!data.photo && !data.photo_path)) return notFound(res);
+
+      // New-style entries: image lives in Supabase Storage.
+      const wantThumb = req.query.size === 'thumb';
+      let target = null;
+      if (data.photo_path) target = storageUrl(data.photo_path, wantThumb);
+      else if (typeof data.photo === 'string' && /^https?:\/\//.test(data.photo)) target = data.photo;
+      if (target) {
+        res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=600, stale-while-revalidate=60');
+        return res.redirect(302, target);
+      }
 
       const decoded = decodeDataUrl(data.photo);
       if (!decoded) return notFound(res);
