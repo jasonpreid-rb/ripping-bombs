@@ -13,9 +13,9 @@
 //   text  the label string, e.g. 'Bomb Squad 400+' (non-strings pass through untouched)
 //   dark  render the (pink and white) logo in black, for use on light/orange backgrounds
 const RATIO = 841.89 / 158.584;
-const H = 1.1; // em
+const H = 1.3; // em
 // Drop the image slightly so the letters sit centred on the surrounding text.
-const LIFT = 0.18; // em
+const LIFT = 0.27; // em
 const OVERHANG = Math.max(0, H - LIFT - 0.93);
 const UNDERHANG = Math.max(0, LIFT - 0.24);
 
@@ -28,7 +28,7 @@ export default function BombSquadLabel({ text, dark = false }) {
         /^bomb squad$/i.test(p) ? (
           <img
             key={i}
-            src="/BombSquad-v3.svg"
+            src="/BombSquad-v4.svg"
             alt="Bomb Squad"
             style={{
               height: `${H}em`,
