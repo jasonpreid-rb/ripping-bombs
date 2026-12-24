@@ -2,22 +2,20 @@
 // Anything else in the label ("400+", "300+") stays as normal text, so
 // "Bomb Squad 400+" becomes [logo] 400+.
 //
-// Sizing: the logo is 986:168 (about 5.87:1). At 0.9em tall its lettering matched the
-// cap-height of the surrounding text; H below is set to 1.8x that. Width is set
-// explicitly so nothing shifts while the image loads.
+// Sizing: the logo is 841.89:158.584 (about 5.31:1) and its letters fill almost
+// the whole artwork. Width is set explicitly so nothing shifts while the image
+// loads. Change H to make the logo bigger or smaller.
 //
 // Use for JSX only. Native <option>, <title>, aria-label and SEO strings
 // can't render images, so keep using the plain text label there.
 //
 // Props:
 //   text  the label string, e.g. 'Bomb Squad 400+' (non-strings pass through untouched)
-//   dark  render the (white) logo in black, for use on light/orange backgrounds
-const RATIO = 986.1 / 168;
-const H = 1.62; // em (0.9 x 1.8)
-// The lettering sits ~25% above the bottom of the artwork, so drop the image by that
-// amount to put the letters on the text baseline. The extra height above the line is
-// pulled back with a negative top margin so the bigger logo doesn't push rows down.
-const LIFT = 0.25 * H; // letter bottoms are ~75% down the artwork; the rest is brush streaks
+//   dark  render the (pink and white) logo in black, for use on light/orange backgrounds
+const RATIO = 841.89 / 158.584;
+const H = 1.1; // em
+// Drop the image slightly so the letters sit centred on the surrounding text.
+const LIFT = 0.18; // em
 const OVERHANG = Math.max(0, H - LIFT - 0.93);
 const UNDERHANG = Math.max(0, LIFT - 0.24);
 
@@ -30,7 +28,7 @@ export default function BombSquadLabel({ text, dark = false }) {
         /^bomb squad$/i.test(p) ? (
           <img
             key={i}
-            src="/bomb-squad.svg"
+            src="/BombSquad-v3.svg"
             alt="Bomb Squad"
             style={{
               height: `${H}em`,
