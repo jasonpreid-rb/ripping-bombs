@@ -106,7 +106,7 @@ function trackShare(method) {
   } catch {}
 }
 
-export default function SubmitPage({ loggedOrg, authReady = true, form, setForm, doSubmit, updateProfileConsent, cvt, unitLbl, unit, setUnit, entries=[], approvedOrgs=[] }) {
+export default function SubmitPage({ loggedOrg, authReady = true, form, setForm, doSubmit, updateProfileConsent, cvt, unitLbl, unit, setUnit, entries=[], approvedOrgs=[], setLoggedOrg, setOrgs }) {
   const [consent, setConsent] = useState(false);
   const [showProfilePrompt, setShowProfilePrompt] = useState(false);
   const [rankResult, setRankResult] = useState(null);
@@ -145,6 +145,11 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   // upload / save was still running saved the same drive twice.
   const submittingRef = useRef(false);
   const [submitting, setSubmitting] = useState(false);
+  // True while the picked photo is still being compressed.
+  const [photoBusy, setPhotoBusy] = useState(false);
+  // Google sign-up doesn't collect these, so ask on the form and save to the account.
+  const [dobInput, setDobInput] = useState('');
+  const [genderInput, setGenderInput] = useState('');
   const prefilledRef = useRef(false);
   const prefilledClubRef = useRef(false);
   const router = useRouter();
@@ -467,7 +472,25 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
                 }
               }
               if (!isSimulator && !form.playerEmail) { setFormError("Please enter the player's email so we can notify them."); return; }
-              if (isSimulator && !loggedOrg.dob) { setFormError('Please add your date of birth in your profile before submitting — use the "Complete Profile" button above.'); return; }
+              const dob = loggedOrg.dob || dobInput;
+              const gender = loggedOrg.gender || genderInput;
+              if (isSimulator && !dob) { setFormError('Please enter your date of birth.'); return; }
+              if (isSimulator && !gender) { setFormError('Please choose male or female.'); return; }
+              if (photoBusy) { setFormError('Your photo is still processing. Please wait a moment and tap submit again.'); return; }
+              // Name exactly what is missing, so nobody is left guessing.
+              {
+                const blank = v => v === null || v === undefined || String(v).trim() === '';
+                if (isSimulator && blank(loggedOrg.fullName)) { setFormError('Your account has no name saved. Please add it in your profile, then submit again.'); return; }
+                if (isSimulator && !(calcAge(dob, localToday()) >= 5 && calcAge(dob, localToday()) <= 110)) { setFormError('Please check your date of birth. If it is already saved, correct it in your profile.'); return; }
+                const missing = [];
+                if (!isSimulator && blank(form.player)) missing.push('Player Name');
+                if (!isSimulator && blank(form.gender)) missing.push('Gender');
+                if (blank(form.club)) missing.push('Club Brand & Model');
+                if (blank(form.hcp) || !Number.isFinite(Number(form.hcp))) missing.push('Handicap (a number, e.g. 12.4)');
+                if (!isSimulator && blank(form.age)) missing.push('Age');
+                if (!form.photo) missing.push('Photo');
+                if (missing.length) { setFormError(`Please check: ${missing.join(', ')}.`); return; }
+              }
               if (!consent) { setFormError(isSimulator ? 'Please confirm your consent before submitting.' : 'Please confirm player consent before submitting.'); return; }
               // Handicap changed since the last drive: ask the player to confirm it first.
               if (isSimulator && lastHcp !== null && !hcpConfirmedRef.current && Number(form.hcp) !== lastHcp) {
@@ -482,13 +505,29 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
               // The date is always stamped as today at the moment of submission.
               const today = localToday();
               const overrides = isSimulator
-                ? { player: loggedOrg.fullName, tournament: form.eventId ? form.tournament : 'Simulator', gender: loggedOrg.gender || 'male', age: calcAge(loggedOrg.dob, today), date: today }
+                ? { player: loggedOrg.fullName, tournament: form.eventId ? form.tournament : 'Simulator', gender, age: calcAge(dob, today), date: today }
                 : { date: today };
               // Lock synchronously, before the first await, so a second tap can't slip in.
               submittingRef.current = true;
               setSubmitting(true);
               let result;
               try {
+                // Save newly entered details first, so they are only asked for once.
+                const patch = {};
+                if (isSimulator && !loggedOrg.dob) patch.dob = dob;
+                if (isSimulator && !loggedOrg.gender) patch.gender = gender;
+                if (Object.keys(patch).length) {
+                  let saved = false;
+                  try { saved = await db.updateOrg(loggedOrg.id, patch); } catch {}
+                  if (!saved) { setFormError('Could not save your details. Please try again.'); return; }
+                  setLoggedOrg?.(prev => {
+                    if (!prev) return prev;
+                    const next = { ...prev, ...patch };
+                    try { localStorage.setItem('rb_club', JSON.stringify(next)); } catch {}
+                    return next;
+                  });
+                  setOrgs?.(prev => prev.map(o => o.id === loggedOrg.id ? { ...o, ...patch } : o));
+                }
                 result = await doSubmit(overrides);
               } finally {
                 submittingRef.current = false;
@@ -633,7 +672,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
   // Rendered after Distance for simulator accounts (so the two numbers sit side
   // by side) and in its usual place for club accounts.
   const hcpField = (
-    <Field label="Handicap" type="number" value={form.hcp} onChange={e=>setForm({...form,hcp:e.target.value})} placeholder="5" min="-10" max="54" required/>
+    <Field label="Handicap" type="text" inputMode="decimal" value={form.hcp} onChange={e=>setForm({...form,hcp:e.target.value.replace(',', '.').replace(/^\+/, '-')})} placeholder="5" required/>
   );
 
   return (
@@ -657,19 +696,6 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             ? `${loggedOrg.fullName}${loggedOrg.dob ? ` · ${calcAge(loggedOrg.dob, localToday())} yrs` : ''} · Today, ${new Date().toLocaleDateString('en-GB', { day:'numeric', month:'short' })}`
             : `${loggedOrg.courseName} · ${loggedOrg.location}`}
         </div>
-
-        {/* Missing DOB — shown up front with a real link to fix it, rather than
-            a passive note buried in the form or a surprise alert() at submit
-            time. Most common right after a Google sign-up, which doesn't
-            collect DOB. */}
-        {isSimulator && !loggedOrg.dob && (
-          <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.14)', padding: '16px 18px', marginBottom: 20, fontFamily: SANS, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, borderRadius: 16 }}>
-            <div style={{ fontSize:12, color:TXT, lineHeight:1.6 }}>
-              <span style={{ fontWeight:700 }}>Add your date of birth</span> so we can place you in the right age category before you submit.
-            </div>
-            <Btn onClick={()=>router.push('/dashboard?edit=1')} style={{ whiteSpace:'nowrap' }}>Complete Profile</Btn>
-          </div>
-        )}
 
         {/* Event banner — shown when arriving via an /e/[slug] "Join" link */}
         {eventData && (
@@ -727,6 +753,26 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
 
         <Card>
           <div className="submit-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+
+            {isSimulator && !loggedOrg.dob && (
+              <div style={{ gridColumn:'1/-1' }}>
+                <Field label="Date of Birth" type="date" value={dobInput} max={localToday()} onChange={e=>setDobInput(e.target.value)} required/>
+                <div style={{ fontFamily:SANS, fontSize:11, color:DIM, marginTop:5 }}>Sets your age category. You only need to enter it once.</div>
+              </div>
+            )}
+            {isSimulator && !loggedOrg.gender && (
+              <div style={{ gridColumn:'1/-1' }}>
+                <label style={{ display:'block', fontFamily:SANS, fontSize:13, fontWeight:600, color:MUT, marginBottom:5 }}>Gender <span style={{ color:ORG }}>*</span></label>
+                <div style={{ display:'flex', gap:8 }}>
+                  {['male','female'].map(g => (
+                    <button key={g} type="button" aria-pressed={genderInput === g} onClick={()=>setGenderInput(g)}
+                      style={{ flex:1, padding:'10px', background: genderInput===g?'transparent':BG3, border:`1px solid ${genderInput===g?ORG:BDR}`, color: genderInput===g?ORG:MUT, fontFamily:SANS, fontWeight:600, fontSize:12, cursor:'pointer', borderRadius:8 }}>
+                      {g === 'male' ? '♂ Male' : '♀ Female'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Event name — locked to "Simulator" for simulator accounts.
                 Hidden when the venue came from a QR code (no event involved); tournament is still saved as 'Simulator'. */}
@@ -885,7 +931,23 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
           <PhotoField
             label={fromGps ? "Photo or Screenshot (required)" : isSimulator ? "Simulator Screenshot (required)" : "Photo Evidence (required)"}
             value={form.photo}
-            onChange={async e=>{ const file = e.target.files[0]; if (!file) return; const [photo, photoHash] = await Promise.all([toCompressedB64(file), hashFile(file)]); setForm(f => ({ ...f, photo, photoHash, photoSource: 'upload' })); }}
+            onChange={async e => {
+              const input = e.target;
+              const file = input.files[0];
+              if (!file) return;
+              setFormError('');
+              setPhotoBusy(true);
+              try {
+                const [photo, photoHash] = await Promise.all([toCompressedB64(file), hashFile(file)]);
+                if (!photo) throw new Error('empty photo');
+                setForm(f => ({ ...f, photo, photoHash, photoSource: 'upload' }));
+              } catch {
+                input.value = ''; // lets the same file be picked again
+                setFormError("That photo couldn't be read. Please try a JPG or PNG, or take a screenshot of it and upload that.");
+              } finally {
+                setPhotoBusy(false);
+              }
+            }}
             required
           />
 
@@ -919,7 +981,7 @@ export default function SubmitPage({ loggedOrg, authReady = true, form, setForm,
             onClick={handleSubmit}
             style={{ opacity:(consent && !submissionBlocked && !submitting)?1:0.5, pointerEvents: submitting ? 'none' : undefined }}
           >
-            {submitting ? 'Submitting…' : 'Submit to World Registry'}
+            {submitting ? 'Submitting…' : photoBusy ? 'Processing photo…' : 'Submit to World Registry'}
           </Btn>
         </Card>
       </div>
