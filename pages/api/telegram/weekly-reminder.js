@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   }
 
   const text = [
-    '💣 Weekend reminder, bombers!',
+    'Weekend reminder, bombers!',
     '',
     "Got a drive in you this week? Log it before Sunday night.",
     '',

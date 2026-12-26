@@ -20,6 +20,10 @@
     {
       "path": "/api/telegram/weekly-reminder",
       "schedule": "0 15 * * 5"
+    },
+    {
+      "path": "/api/telegram/new-week",
+      "schedule": "0 7 * * 1"
     }
   ]
 }
