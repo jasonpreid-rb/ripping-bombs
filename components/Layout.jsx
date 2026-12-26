@@ -150,6 +150,8 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
           __html: `
         .desktop-nav{display:flex}
         .bottom-tabbar{display:none}
+        .tg-join{position:fixed;right:20px;bottom:20px;z-index:150;display:flex;align-items:center;justify-content:center;gap:8px;height:52px;min-width:52px;padding:0 18px;border-radius:26px;color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,0.45)}
+        @media(max-width:680px){.tg-join{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));padding:0}.tg-join span{display:none}}
         @media(max-width:680px){
           .desktop-nav{display:none!important}
           .promo-banner{display:none!important}
@@ -196,7 +198,7 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
            content in <main> — no fixed/absolute positioning required. */
         @media print {
           .site-shell { min-height: 0 !important; }
-          .promo-banner, .site-header, .more-panel, .brand-marquee, .bottom-tabbar, footer {
+          .promo-banner, .site-header, .more-panel, .brand-marquee, .bottom-tabbar, .tg-join, footer {
             display: none !important;
           }
           main { margin: 0 !important; padding: 0 !important; }
@@ -285,6 +287,16 @@ export default function Layout({ children, loggedOrg, onLogout, unit, setUnit, o
           <span style={{ fontFamily: SANS, fontSize: 10, fontWeight: 600 }}>More</span>
         </button>
       </nav>
+
+      {/* Telegram group button. Hidden on the GPS tracker so it can't cover its controls. */}
+      {router.pathname !== '/track' && (
+        <a className="tg-join" href="https://t.me/rippingbombs" target="_blank" rel="noopener noreferrer" aria-label="Join the Ripping Bombs chat on Telegram" style={{ background: ORG, fontFamily: SANS }}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 4h16v12H10l-5 4v-4H4z"/>
+          </svg>
+          <span>Join the chat</span>
+        </a>
+      )}
 
       <div className="brand-marquee" style={{ borderTop:'1px solid rgba(255,255,255,0.06)', padding:'32px 16px' }}>
         <Link href="/supported-simulators" style={{ textDecoration: 'none', display: 'block', fontFamily:SANS, fontSize:13, fontWeight:600, color:'rgba(255,255,255,0.45)', textAlign:'center', marginBottom:14, cursor:'pointer' }}>Compatible with</Link>
