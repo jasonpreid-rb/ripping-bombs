@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useState, useRef, useEffect, cloneElement } from 'react';
 import { useRouter } from 'next/router';
 import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
+import { buildChampionships, currentChampionshipIndex, computeStandings, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE } from '../lib/championship';
 import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
@@ -334,7 +335,7 @@ const VIEW_THEME = {
   all_time: { accent: ORG },
 };
 
-export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[] }) {
+export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[], eventEntryIds=[], preview=false, sampleDrives=[] }) {
   const entries = staticEntries.length ? staticEntries : propEntries;
   const orgs = staticOrgs.length ? staticOrgs : propOrgs;
   const router = useRouter();
@@ -358,13 +359,13 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   // Has the league launched? Checked every 30s and only changes state at the moment
   // of launch (React skips the re-render when the value is unchanged), so the page
   // is not re-rendered every second. The ticking itself lives in <HeroCountdown/>.
-  const [leagueLive, setLeagueLive] = useState(false);
+  const [leagueLive, setLeagueLive] = useState(preview);
   useEffect(() => {
-    const check = () => setLeagueLive(Date.now() >= LEAGUE_LAUNCH_MS);
+    const check = () => setLeagueLive(preview || Date.now() >= LEAGUE_LAUNCH_MS);
     check();
     const t = setInterval(check, 30000);
     return () => clearInterval(t);
-  }, []);
+  }, [preview]);
 
   const orgFor = id => orgs.find(o=>o.id===id);
 
@@ -535,30 +536,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     );
   };
 
-  const leaderSection = ({ view, eyebrow, title, items }) => {
-    const theme = VIEW_THEME[view];
-    return (
-      <div className="rb-lb-section" style={{padding:`${SECTION_TOP} 0 0`}}>
-        <div style={WRAP}>
-          <div className="rb-lb-header" style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',marginBottom:24,flexWrap:'wrap',gap:12}}>
-            <div>
-              <div className="rb-lb-eyebrow" style={{display:'flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:8}}>
-                {view === 'weekly' && <span style={{width:8,height:8,borderRadius:'50%',background:theme.accent}}/>}
-                {eyebrow}
-              </div>
-              <h2 className="rb-lb-title" style={H2}>{title}</h2>
-            </div>
-            <button className="rb-lb-more" onClick={()=>{
-              if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_full_leaderboard_click',{event_category:'engagement',section:view});
-              router.push(view === 'weekly' ? '/leaderboard?allTime=0' : '/leaderboard?allTime=1');
-            }} style={{background:'none',border:'none',color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',cursor:'pointer',whiteSpace:'nowrap'}}>View full leaderboard</button>
-          </div>
-          {/* Merch banner — weekly section only: solid brand colour + real product photos */}
-          {view === 'weekly' && SHOW_MERCH_BANNER && (
+  const merchBanner = (section) => SHOW_MERCH_BANNER && (
             <Link
               href="/shop"
               className="rb-merch"
-              onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_merch_banner_click',{event_category:'engagement',section:view});}}
+              onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_merch_banner_click',{event_category:'engagement',section});}}
               style={{background:ORG,borderRadius:R_CARD-4}}
             >
               {merchImages.length > 0 && (
@@ -580,7 +562,91 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
               </span>
             </Link>
-          )}
+  );
+
+  // ── Points race: replaces the weekly leaders once the league is live ──
+  const championships = buildChampionships();
+  const champIndex = currentChampionshipIndex(championships);
+  const champ = championships.find(c => c.index === champIndex);
+  const pointsBoards = leagueLive ? CHAMPIONSHIP_CATEGORIES.map(cat => ({
+    key: cat.id,
+    label: cat.label,
+    rows: computeStandings({
+      entries: [...approved.filter(e => !eventEntryIds.includes(e.id)), ...sampleDrives],
+      clubs: orgs, championships, championshipIndex: champIndex, categoryId: cat.id,
+    }).slice(0,3),
+  })) : [];
+
+  const pointsCard = (cat) => (
+    <div
+      className="rb-lb-card"
+      onClick={()=>{
+        if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_points_card_click',{event_category:'engagement',category:cat.key});
+        router.push('/2027-standings');
+      }}
+      style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD,padding:'18px 18px 8px',display:'flex',flexDirection:'column',width:'100%',minWidth:0,minHeight:236,cursor:'pointer'}}
+    >
+      <span style={{fontFamily:SANS,fontSize:15,color:TXT,fontWeight:700,marginBottom:8}}><BombSquadLabel text={cat.label} /></span>
+      {cat.rows.length === 0 ? (
+        <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',gap:8,paddingBottom:10}}>
+          <div style={{fontFamily:DISP,fontSize:44,lineHeight:1,color:ORG}}>{POINTS_TABLE[0]} PTS</div>
+          <div style={{fontFamily:SANS,fontSize:13,color:MUT}}>Up for grabs. Be first on the board.</div>
+          <Link href="/submit" onClick={e=>e.stopPropagation()} style={{...btnPrimary,fontSize:13,padding:'8px 18px',textDecoration:'none',marginTop:4}}>Submit your drive</Link>
+        </div>
+      ) : cat.rows.map((p, i) => (
+        <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'11px 0',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums'}}>
+          <span style={{width:16,flexShrink:0,fontSize:13,fontWeight:700,color:i===0?ORG:DIM}}>{p.position}</span>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:14,fontWeight:600,color:TXT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.player}</div>
+            <div style={{fontSize:12,color:DIM,marginTop:3}}>{cvt(p.bestDist)} {unitLbl}</div>
+          </div>
+          <div style={{flexShrink:0}}>
+            <span style={{fontSize:20,fontWeight:700,color:i===0?ORG:TXT}}>{p.points}</span>
+            <span style={{fontSize:12,color:DIM,marginLeft:3}}>pts</span>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
+  const pointsSection = () => (
+    <div className="rb-lb-section" style={{padding:`${SECTION_TOP} 0 0`}}>
+      <div style={WRAP}>
+        <div className="rb-lb-header" style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',marginBottom:24,flexWrap:'wrap',gap:12}}>
+          <div>
+            <div className="rb-lb-eyebrow" style={{display:'flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:8}}>
+              <span style={{width:8,height:8,borderRadius:'50%',background:ORG}}/>
+              {champ.name} · {champ.months}
+            </div>
+            <h2 className="rb-lb-title" style={H2}>The 2027 points race</h2>
+          </div>
+          <Link className="rb-lb-more" href="/2027-standings" style={{color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',textDecoration:'none',whiteSpace:'nowrap'}}>View full standings</Link>
+        </div>
+        {merchBanner('points')}
+        <InfiniteScrollRow items={pointsBoards} cardWidth={256} renderItem={pointsCard}/>
+      </div>
+    </div>
+  );
+
+  const leaderSection = ({ view, eyebrow, title, items }) => {
+    const theme = VIEW_THEME[view];
+    return (
+      <div className="rb-lb-section" style={{padding:`${SECTION_TOP} 0 0`}}>
+        <div style={WRAP}>
+          <div className="rb-lb-header" style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',marginBottom:24,flexWrap:'wrap',gap:12}}>
+            <div>
+              <div className="rb-lb-eyebrow" style={{display:'flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:8}}>
+                {view === 'weekly' && <span style={{width:8,height:8,borderRadius:'50%',background:theme.accent}}/>}
+                {eyebrow}
+              </div>
+              <h2 className="rb-lb-title" style={H2}>{title}</h2>
+            </div>
+            <button className="rb-lb-more" onClick={()=>{
+              if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_full_leaderboard_click',{event_category:'engagement',section:view});
+              router.push(view === 'weekly' ? '/leaderboard?allTime=0' : '/leaderboard?allTime=1');
+            }} style={{background:'none',border:'none',color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',cursor:'pointer',whiteSpace:'nowrap'}}>View full leaderboard</button>
+          </div>
+          {view === 'weekly' && merchBanner('weekly')}
           {/* Sponsor banner — all-time section only, between the title row and the category cards */}
           {view === 'all_time' && (
             <div className="rb-sponsor" style={{marginBottom:16}}>
@@ -687,7 +753,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             </h1>
             {leagueLive ? (
               <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:17,color:'rgba(255,255,255,0.78)',maxWidth:480,margin:'0 0 28px',lineHeight:1.6}}>
-                The 2027 season is under way. Submit one drive a week and climb your category.
+                The 2027 season is under way. One drive a week. Win the trophy.
               </p>
             ) : (
               <>
@@ -715,7 +781,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         </div>
 
         {/* WEEKLY LEADERS — set SHOW_WEEKLY_LEADERS to false to hide */}
-        {SHOW_WEEKLY_LEADERS && leaderSection({
+        {leagueLive ? pointsSection() : SHOW_WEEKLY_LEADERS && leaderSection({
           view: 'weekly',
           eyebrow: currentWeekLabel,
           title: 'Category leaders this week',
@@ -1104,8 +1170,16 @@ export async function getStaticProps() {
       console.error('Homepage: could not load merch photos:', e.message);
     }
 
+    // Venue event drives don't score league points.
+    let eventEntryIds = [];
+    try {
+      const { data } = await supabase.from('entries').select('id').not('eventId', 'is', null);
+      eventEntryIds = (data || []).map(e => e.id);
+    } catch {}
+
     return {
       props: {
+        eventEntryIds,
         staticEntries: entries || [],
         staticOrgs: orgs || [],
         drivePhotos,
