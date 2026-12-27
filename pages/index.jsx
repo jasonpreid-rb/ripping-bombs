@@ -632,7 +632,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   const compWeek = Math.max(1, weekOf(Date.now(), champ));
   const liveHero = () => (
     <div id="distance-calculator" className="rb-live" style={{background:ORG}}>
-      <div className="rb-live-in" style={{...WRAP}}>
+      <div className="rb-live-in" style={{...WRAP,padding:'clamp(48px,7vw,88px) 24px'}}>
         <div className="rb-live-copy">
           <div className="rb-live-badge" style={{fontFamily:SANS}}>
             <span className="rb-live-dot" style={{background:ORG}}/>
@@ -640,10 +640,10 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           </div>
           <h1 style={{margin:0,fontWeight:400}}>
             <span className="rb-live-kicker" style={{fontFamily:SANS}}>2027 long drive leaderboard</span>
-            <span className="rb-live-title" style={{fontFamily:DISP}}>THE POINTS<br/>RACE IS ON</span>
+            <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>THE WORLD</span>
           </h1>
           <p className="rb-live-sub" style={{fontFamily:SANS}}>
-            One drive a week. A category win is worth {POINTS_TABLE[0]} points, and every entry earns at least {POINTS_FLOOR}. Winners get a digital trophy on their profile.
+            Week {compWeek} is open. Hit the longest drive in your category and take {POINTS_TABLE[0]} points. Free to enter.
           </p>
           <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
             <button onClick={()=>{
@@ -653,9 +653,22 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <button onClick={()=>router.push('/2027-standings')} style={{...btnGhost,background:'transparent',color:'#fff',border:'2px solid #fff'}}>View standings</button>
           </div>
         </div>
-        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 digital trophy">
-          <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 digital trophy"/>
-        </Link>
+        <div className="rb-live-board" style={{fontFamily:SANS}}>
+          <div className="rb-live-board-head" style={{fontFamily:DISP}}>WHO’S ON TOP?</div>
+          {pointsBoards.map(cat => {
+            const leader = cat.rows[0];
+            return (
+              <Link key={cat.key} href={leader ? '/2027-standings' : '/submit'} className="rb-live-row">
+                <span className="rb-live-cat">{cat.label}</span>
+                {leader ? (
+                  <span className="rb-live-lead">{leader.player} · <b>{cvt(leader.bestDist)} {unitLbl}</b></span>
+                ) : (
+                  <span className="rb-live-open" style={{color:ORG}}>Open. Claim it →</span>
+                )}
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </div>
   );
@@ -1090,7 +1103,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-merch-end { margin-left: -8px; padding: 0 10px 0 22px; }
         }
         .rb-live { overflow: hidden; }
-        .rb-live-in { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: clamp(36px,6vw,72px) 24px; color: #fff; }
+        .rb-live-in { display: flex; align-items: center; justify-content: space-between; gap: 32px; color: #fff; }
         .rb-live-copy { min-width: 0; }
         .rb-live-badge { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0a0a0a; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; margin-bottom: 20px; }
         .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; animation: rbLive 1.4s ease-in-out infinite; }
@@ -1098,9 +1111,17 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .rb-live-kicker { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
         .rb-live-title { display: block; font-size: clamp(64px,13vw,150px); line-height: .9; letter-spacing: 1px; color: #0a0a0a; }
         .rb-live-sub { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 520px; margin: 18px 0 26px; }
-        .rb-live-trophy { display: none; flex-shrink: 0; }
-        .rb-live-trophy img { display: block; height: 440px; width: auto; filter: drop-shadow(0 24px 24px rgba(0,0,0,0.45)); }
-        @media (min-width: 900px) { .rb-live-trophy { display: block; } }
+        .rb-live-board { flex: 0 0 380px; background: #0a0a0a; border-radius: 14px; padding: 20px 20px 8px; box-shadow: 0 24px 48px rgba(0,0,0,0.35); }
+        .rb-live-board-head { font-size: 30px; letter-spacing: 1px; line-height: 1; margin-bottom: 10px; }
+        .rb-live-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 0; border-top: 1px solid rgba(255,255,255,0.12); text-decoration: none; color: #fff; font-size: 14px; }
+        .rb-live-cat { font-weight: 700; white-space: nowrap; }
+        .rb-live-lead { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .rb-live-open { font-weight: 700; white-space: nowrap; }
+        .rb-live-row:hover .rb-live-cat { text-decoration: underline; }
+        @media (max-width: 899px) {
+          .rb-live-in { flex-direction: column; align-items: stretch; }
+          .rb-live-board { flex: none; }
+        }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
