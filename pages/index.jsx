@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, useRef, useEffect, cloneElement } from 'react';
 import { useRouter } from 'next/router';
 import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
-import { buildChampionships, currentChampionshipIndex, computeStandings, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE } from '../lib/championship';
+import { buildChampionships, currentChampionshipIndex, computeStandings, weekOf, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR, WEEKS_PER_CHAMPIONSHIP } from '../lib/championship';
 import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
@@ -628,6 +628,38 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     </div>
   );
 
+  // ── Live hero: a deliberately different look, so returning visitors see the comp has started ──
+  const compWeek = Math.max(1, weekOf(Date.now(), champ));
+  const liveHero = () => (
+    <div id="distance-calculator" className="rb-live" style={{background:ORG}}>
+      <div className="rb-live-in" style={{...WRAP}}>
+        <div className="rb-live-copy">
+          <div className="rb-live-badge" style={{fontFamily:SANS}}>
+            <span className="rb-live-dot" style={{background:ORG}}/>
+            Live now · Week {compWeek} of {WEEKS_PER_CHAMPIONSHIP}
+          </div>
+          <h1 style={{margin:0,fontWeight:400}}>
+            <span className="rb-live-kicker" style={{fontFamily:SANS}}>2027 long drive leaderboard</span>
+            <span className="rb-live-title" style={{fontFamily:DISP}}>THE POINTS<br/>RACE IS ON</span>
+          </h1>
+          <p className="rb-live-sub" style={{fontFamily:SANS}}>
+            One drive a week. A category win is worth {POINTS_TABLE[0]} points, and every entry earns at least {POINTS_FLOOR}. Winners get a digital trophy on their profile.
+          </p>
+          <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+            <button onClick={()=>{
+              if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'hero_live'});
+              router.push('/submit');
+            }} style={{...btnPrimary,background:'#0a0a0a',color:'#fff'}}>Submit your drive</button>
+            <button onClick={()=>router.push('/2027-standings')} style={{...btnGhost,background:'transparent',color:'#fff',border:'2px solid #fff'}}>View standings</button>
+          </div>
+        </div>
+        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 digital trophy">
+          <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 digital trophy"/>
+        </Link>
+      </div>
+    </div>
+  );
+
   const leaderSection = ({ view, eyebrow, title, items }) => {
     const theme = VIEW_THEME[view];
     return (
@@ -729,6 +761,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
                  /hero/hero-drive.mp4
             Same pattern as /public/how-it-works/rip-drive.mp4 — see that
             page's file-header comment for the precedent. */}
+        {leagueLive ? liveHero() : (
         <div id="distance-calculator" className="rb-hero" style={{position:'relative',overflow:'hidden',backgroundImage:'url(https://images.pexels.com/videos/33511561/tee-shot-33511561.jpeg?auto=compress&cs=tinysrgb&h=627&fit=crop&w=1200)',backgroundSize:'cover',backgroundPosition:'center'}}>
           {showHeroVideo && (
             <video autoPlay muted loop playsInline preload="none" poster="https://images.pexels.com/videos/33511561/tee-shot-33511561.jpeg?auto=compress&cs=tinysrgb&h=627&fit=crop&w=1200"
@@ -753,7 +786,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             </h1>
             {leagueLive ? (
               <p className="rb-hero-sub" style={{fontFamily:SANS,fontSize:17,color:'rgba(255,255,255,0.78)',maxWidth:480,margin:'0 0 28px',lineHeight:1.6}}>
-                The 2027 season is under way. One drive a week. Win the trophy.
+                The 2027 season is under way. Submit one drive a week and climb your category.
               </p>
             ) : (
               <>
@@ -779,6 +812,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             </div>
           </div>
         </div>
+        )}
 
         {/* WEEKLY LEADERS — set SHOW_WEEKLY_LEADERS to false to hide */}
         {leagueLive ? pointsSection() : SHOW_WEEKLY_LEADERS && leaderSection({
@@ -1055,6 +1089,18 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-merch-shot:nth-child(3), .rb-merch-end svg { display: none; }
           .rb-merch-end { margin-left: -8px; padding: 0 10px 0 22px; }
         }
+        .rb-live { overflow: hidden; }
+        .rb-live-in { display: flex; align-items: center; justify-content: space-between; gap: 32px; padding: clamp(36px,6vw,72px) 24px; color: #fff; }
+        .rb-live-copy { min-width: 0; }
+        .rb-live-badge { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0a0a0a; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; margin-bottom: 20px; }
+        .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; animation: rbLive 1.4s ease-in-out infinite; }
+        @keyframes rbLive { 50% { opacity: .25; } }
+        .rb-live-kicker { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+        .rb-live-title { display: block; font-size: clamp(64px,13vw,150px); line-height: .9; letter-spacing: 1px; color: #0a0a0a; }
+        .rb-live-sub { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 520px; margin: 18px 0 26px; }
+        .rb-live-trophy { display: none; flex-shrink: 0; }
+        .rb-live-trophy img { display: block; height: 440px; width: auto; filter: drop-shadow(0 24px 24px rgba(0,0,0,0.45)); }
+        @media (min-width: 900px) { .rb-live-trophy { display: block; } }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
