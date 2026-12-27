@@ -334,17 +334,6 @@ function WeekClock({ week, closesAt }) {
   );
 }
 
-// Six trophies (one per category), loosely grouped with one clearly in front. Listed back
-// to front so later ones paint on top. x = offset from centre, y = height off the floor, h = height.
-const TROPHY_FORMATION = [
-  { x: -52,  y: 58, h: 244, dim: 0.68 },
-  { x: 72,   y: 66, h: 236, dim: 0.68 },
-  { x: -122, y: 30, h: 240, dim: 0.78 },
-  { x: 130,  y: 36, h: 248, dim: 0.78 },
-  { x: -72,  y: 16, h: 256, dim: 0.86 },
-  { x: 24,   y: 0,  h: 318, dim: 1 },
-];
-
 // Show the weekly category leaders section on the homepage.
 const SHOW_WEEKLY_LEADERS = true;
 
@@ -769,16 +758,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <button onClick={()=>router.push('/2027-standings')} style={{...btnGhost,background:'transparent',color:'#fff',border:'2px solid #fff'}}>View standings</button>
           </div>
         </div>
-        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophies">
-          <span className="rb-trophies" aria-hidden="true">
-            {TROPHY_FORMATION.map((t, i) => (
-              <img key={i} src={HERO_TROPHY_SRC} width={466} height={979} alt=""
-                style={{
-                  left: `calc(50% + ${t.x}px * var(--s))`, bottom: `calc(${t.y}px * var(--s))`,
-                  height: `calc(${t.h}px * var(--s))`, filter: `brightness(${t.dim}) drop-shadow(0 12px 12px rgba(0,0,0,0.5))`,
-                }}/>
-            ))}
-          </span>
+        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophy">
+          <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 Golf Simulator League trophy"/>
         </Link>
       </div>
     </div>
@@ -1234,14 +1215,12 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-clock-unit { min-width: 40px; }
           .rb-clock-num { font-size: 30px; }
         }
-        .rb-live-trophy { --s: 1; display: none; flex-shrink: 0; }
-        .rb-trophies { position: relative; display: block; width: calc(370px * var(--s)); height: calc(320px * var(--s)); }
-        .rb-trophies img { position: absolute; width: auto; max-width: none; transform: translateX(-50%); }
+        .rb-live-trophy { display: none; flex-shrink: 0; margin-right: clamp(0px,4vw,48px); }
+        .rb-live-trophy img { display: block; height: 360px; width: auto; filter: drop-shadow(0 18px 18px rgba(0,0,0,0.45)); }
         @media (min-width: 900px) {
           .rb-live-trophy { display: block; }
           .rb-live-title br { display: none; }
         }
-        @media (min-width: 900px) and (max-width: 1099px) { .rb-live-trophy { --s: .8; } }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
