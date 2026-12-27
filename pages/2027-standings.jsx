@@ -104,7 +104,7 @@ function Podium({ rows, handleOf, onOpen }) {
   )
 }
 
-export default function Standings2027Page() {
+export default function Standings2027Page({ loggedOrg }) {
   const router = useRouter()
   const preview = router.isReady && router.query.preview === '1'
   const allowed = CHAMPIONSHIP_LIVE || preview
@@ -160,6 +160,12 @@ export default function Standings2027Page() {
     const head = currentHeadRef.current
     box.scrollLeft = head ? Math.max(0, head.offsetLeft + head.offsetWidth - box.clientWidth) : 0
   }, [hasData, tIndex, cat, currentWeek, selectedKey])
+
+  // The signed-in player's row (simulator accounts only: a venue account covers many players)
+  const meId = loggedOrg?.accountType === 'simulator' ? String(loggedOrg.id) : null
+  const isMe = r => meId != null && String(r.orgId) === meId
+  const myRow = rows.find(isMe)
+  const above = myRow ? rows[rows.indexOf(myRow) - 1] : null
 
   const openPlayer = key => router.push({ pathname: router.pathname, query: { ...router.query, p: key } }, undefined, { shallow: true })
   const closePlayer = () => { const q = { ...router.query }; delete q.p; router.push({ pathname: router.pathname, query: q }, undefined, { shallow: true }) }
@@ -307,6 +313,14 @@ export default function Standings2027Page() {
                   <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, marginBottom: 16 }}>The podium is revealed when {tour.name} ends on {fmtDate(tour.end)}.</div>
                 )}
 
+                {data && myRow && (
+                  <button onClick={() => openPlayer(myRow.key)} style={{ display: 'block', width: '100%', textAlign: 'left', cursor: 'pointer', fontFamily: SANS, fontSize: 14, color: TXT, background: 'rgba(255,0,144,0.12)', border: `1px solid ${ORG}`, borderRadius: 8, padding: '12px 14px', marginBottom: 10 }}>
+                    {myRow.zero
+                      ? <b>You’re not on the board yet. Submit this week’s drive.</b>
+                      : <><b>You’re P{myRow.position} with {myRow.points} pts.</b>{above && (above.points > myRow.points ? ` ${above.points - myRow.points} pts behind P${above.position}.` : ` Level on points with P${above.position}.`)}</>}
+                  </button>
+                )}
+
                 {data && (
                   <div style={{ border: `1px solid ${BDR}` }}>
                     <div className="rb-table" ref={scrollRef}>
@@ -342,13 +356,14 @@ export default function Standings2027Page() {
                           }}>
                             {/* Pinned: needs a solid background so weeks scroll underneath */}
                             <div className="rb-fix" style={{
-                              background: leader ? `linear-gradient(rgba(255,0,144,0.08), rgba(255,0,144,0.08)), ${BG2}` : BG2,
-                              borderLeft: `3px solid ${r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
+                              background: isMe(r) ? `linear-gradient(rgba(255,0,144,0.2), rgba(255,0,144,0.2)), ${BG2}` : leader ? `linear-gradient(rgba(255,0,144,0.08), rgba(255,0,144,0.08)), ${BG2}` : BG2,
+                              borderLeft: `3px solid ${isMe(r) ? ORG : r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
                             }}>
                               <div className="rb-pos" style={{ fontFamily: SANS, fontSize: 20, color: posColor(r.position), fontWeight: 700 }}>{r.zero ? '–' : r.position}</div>
                               <div className="rb-flag"><Flag code={r.country} /></div>
                               <div className="rb-name">
                                 <DriverName name={r.player} size={15} />
+                                {isMe(r) && <span style={{marginLeft:6,fontSize:9,fontWeight:800,letterSpacing:1,background:ORG,color:'#000',borderRadius:4,padding:'2px 5px',verticalAlign:'middle'}}>YOU</span>}
                                 {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
                               </div>
                               <div className="rb-total" style={{ fontFamily: SANS, fontSize: 22, color: r.zero ? DIM : leader ? ORG : TXT, fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>

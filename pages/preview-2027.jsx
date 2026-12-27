@@ -33,6 +33,11 @@ const SAMPLE_DRIVES = [
 
 export default function Preview2027(props) {
   const { query } = useRouter();
+  // With ?sample=1 and a signed-in player, add a made-up drive for them to show the highlight
+  const me = props.loggedOrg;
+  const mine = me?.accountType === 'simulator'
+    ? [{ ...sample(99, me.fullName, 205, me.gender || 'male', 30, 2), orgId: me.id }]
+    : [];
   return (
     <>
       <Head>
@@ -43,7 +48,7 @@ export default function Preview2027(props) {
         cvt={props.cvt || (d => d)}
         unitLbl={props.unitLbl || 'yds'}
         preview
-        sampleDrives={query.sample ? SAMPLE_DRIVES : []}
+        sampleDrives={query.sample ? [...SAMPLE_DRIVES, ...mine] : []}
       />
     </>
   );

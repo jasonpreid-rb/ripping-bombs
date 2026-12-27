@@ -367,7 +367,7 @@ const VIEW_THEME = {
   all_time: { accent: ORG },
 };
 
-export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[], eventEntryIds=[], preview=false, sampleDrives=[], builtAt=0 }) {
+export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[], eventEntryIds=[], preview=false, sampleDrives=[], builtAt=0, loggedOrg=null }) {
   const entries = staticEntries.length ? staticEntries : propEntries;
   const orgs = staticOrgs.length ? staticOrgs : propOrgs;
   const router = useRouter();
@@ -623,8 +623,37 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .filter(w => w.week === compWeek)
         .map(w => ({ key: p.key, player: p.player, position: w.rank, points: w.points, bestDist: w.best.dist })))
       .sort((x, y) => x.position - y.position);
-    return { key: cat.id, label: cat.label, rows: rows.slice(0,8) };
+    return { key: cat.id, label: cat.label, all: rows, rows: rows.slice(0,8) };
   }) : [];
+
+  // The signed-in player (simulator accounts only: a venue account covers many players)
+  const meId = loggedOrg?.accountType === 'simulator' ? String(loggedOrg.id) : null;
+  const isMe = p => meId != null && String(p.key).startsWith(`${meId}|`);
+  const onAnyBoard = pointsBoards.some(c => c.all.some(isMe));
+
+  // One row of a points board. Also used for your own row when you're outside the top 8.
+  const pointsRow = (p, i) => (
+    <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 8px',margin:'0 -8px',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums',background:isMe(p)?'rgba(255,0,144,0.14)':'transparent',boxShadow:isMe(p)?`inset 3px 0 0 ${ORG}`:'none'}}>
+      <span style={{width:18,flexShrink:0,fontSize:13,fontWeight:700,color:i===0?ORG:DIM}}>{p.position}</span>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:14,fontWeight:600,color:TXT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.player}{isMe(p) && <span style={{marginLeft:6,fontSize:9,fontWeight:800,letterSpacing:1,background:ORG,color:'#000',borderRadius:4,padding:'2px 5px',verticalAlign:'middle'}}>YOU</span>}</div>
+        <div style={{fontSize:12,color:DIM,marginTop:1}}>{cvt(p.bestDist)} {unitLbl}</div>
+      </div>
+      <div style={{flexShrink:0}}>
+        <span style={{fontSize:20,fontWeight:700,color:i===0?ORG:TXT}}>{p.points}</span>
+        <span style={{fontSize:12,color:DIM,marginLeft:3}}>pts</span>
+      </div>
+    </div>
+  );
+
+  // What it takes to climb one place
+  const chase = (all, me) => {
+    const above = all[all.indexOf(me) - 1];
+    if (!above) return '';
+    if (boardView === 'week') return `Beat ${cvt(above.bestDist)} ${unitLbl} to move up`;
+    const gap = above.points - me.points;
+    return gap > 0 ? `${gap} pts to draw level with the place above` : 'Level on points with the place above';
+  };
 
   const pointsCard = (cat) => (
     <div
@@ -642,19 +671,21 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           <div style={{fontFamily:SANS,fontSize:13,color:MUT}}>Up for grabs. Be first on the board.</div>
           <Link href="/submit" onClick={e=>e.stopPropagation()} style={{...btnPrimary,fontSize:13,padding:'8px 18px',textDecoration:'none',marginTop:4}}>Submit your drive</Link>
         </div>
-      ) : cat.rows.map((p, i) => (
-        <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 0',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums'}}>
-          <span style={{width:16,flexShrink:0,fontSize:13,fontWeight:700,color:i===0?ORG:DIM}}>{p.position}</span>
-          <div style={{flex:1,minWidth:0}}>
-            <div style={{fontSize:14,fontWeight:600,color:TXT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.player}</div>
-            <div style={{fontSize:12,color:DIM,marginTop:1}}>{cvt(p.bestDist)} {unitLbl}</div>
-          </div>
-          <div style={{flexShrink:0}}>
-            <span style={{fontSize:20,fontWeight:700,color:i===0?ORG:TXT}}>{p.points}</span>
-            <span style={{fontSize:12,color:DIM,marginLeft:3}}>pts</span>
-          </div>
-        </div>
-      ))}
+      ) : (
+        <>
+          {cat.rows.map(pointsRow)}
+          {(() => {
+            const me = cat.all.find(isMe);
+            if (!me || cat.rows.includes(me)) return null;
+            return (
+              <div style={{borderTop:`2px dashed ${BDR}`,marginTop:4,paddingTop:4}}>
+                {pointsRow(me, 1)}
+                <div style={{fontFamily:SANS,fontSize:12,color:ORG,fontWeight:600,padding:'4px 0'}}>{chase(cat.all, me)}</div>
+              </div>
+            );
+          })()}
+        </>
+      )}
     </div>
   );
 
@@ -690,6 +721,12 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
               : 'Season totals, including this week so far.'}
           </span>
         </div>
+        {meId && !onAnyBoard && (
+          <div style={{fontFamily:SANS,fontSize:14,color:TXT,border:`1px solid ${ORG}`,borderRadius:R_CARD-4,padding:'12px 14px',marginBottom:16}}>
+            You’re not on {boardView === 'week' ? 'this week’s board' : 'the board'} yet.{' '}
+            <Link href="/submit" style={{color:ORG,fontWeight:700}}>Submit your drive</Link>
+          </div>
+        )}
         {merchBanner('points')}
         <InfiniteScrollRow items={pointsBoards} cardWidth={256} renderItem={pointsCard}/>
       </div>
