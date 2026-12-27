@@ -332,7 +332,7 @@ const VIEW_THEME = {
   all_time: { accent: ORG },
 };
 
-export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[] }) {
+export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[] }) {
   const entries = staticEntries.length ? staticEntries : propEntries;
   const orgs = staticOrgs.length ? staticOrgs : propOrgs;
   const router = useRouter();
@@ -551,25 +551,25 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
               router.push(view === 'weekly' ? '/leaderboard?allTime=0' : '/leaderboard?allTime=1');
             }} style={{background:'none',border:'none',color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',cursor:'pointer',whiteSpace:'nowrap'}}>View full leaderboard</button>
           </div>
-          {/* Merch banner — weekly section only, same slot and shape as the sponsor banner */}
+          {/* Merch banner — weekly section only: solid brand colour + real product photos */}
           {view === 'weekly' && SHOW_MERCH_BANNER && (
-            <div className="rb-merch" style={{marginBottom:16}}>
-              <Link
-                href="/shop"
-                onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_merch_banner_click',{event_category:'engagement',section:view});}}
-                style={{display:'flex',alignItems:'stretch',overflow:'hidden',textDecoration:'none',border:`1px solid ${BDR}`,borderRadius:R_CARD-4,minHeight:48,background:BG2}}
-              >
-                <div style={{flex:'1 1 auto',minWidth:0,display:'flex',alignItems:'center',justifyContent:'center',padding:'6px 28px 6px 14px'}}>
-                  <span style={{fontFamily:SANS,fontSize:'clamp(11px,3.2vw,16px)',fontWeight:500,letterSpacing:.8,color:TXT,textTransform:'uppercase',lineHeight:1.25,textAlign:'center'}}>
-                    Wear <b style={{fontWeight:800}}>Ripping Bombs</b>
-                  </span>
-                </div>
-                {/* Brand-colour side, on the same slanted edge */}
-                <div style={{flex:'0 0 auto',background:ORG,marginLeft:-14,padding:'6px 18px 6px 30px',clipPath:'polygon(14px 0,100% 0,100% 100%,0 100%)',display:'flex',alignItems:'center',gap:'clamp(8px,2.5vw,14px)'}}>
-                  <span style={{fontFamily:DISP,fontSize:'clamp(20px,5.5vw,28px)',color:'#fff',letterSpacing:1,lineHeight:1,whiteSpace:'nowrap'}}>SHOP MERCH</span>
-                </div>
-              </Link>
-            </div>
+            <Link
+              href="/shop"
+              className="rb-merch"
+              onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_merch_banner_click',{event_category:'engagement',section:view});}}
+              style={{background:ORG,borderRadius:R_CARD-4}}
+            >
+              {merchImages.length > 0 && (
+                <span className="rb-merch-shots" aria-hidden="true">
+                  {merchImages.map(src => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)}
+                </span>
+              )}
+              <span className="rb-merch-copy">
+                <span className="rb-merch-title" style={{fontFamily:DISP}}>RIP IT. WEAR IT.</span>
+                <span className="rb-merch-sub" style={{fontFamily:SANS}}>Official Ripping Bombs caps, tees and gear</span>
+              </span>
+              <span className="rb-merch-btn" style={{fontFamily:SANS,borderRadius:R_BTN}}>Shop merch</span>
+            </Link>
           )}
           {/* Sponsor banner — all-time section only, between the title row and the category cards */}
           {view === 'all_time' && (
@@ -962,6 +962,22 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
       <style jsx global>{`
         .rb-feat-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: clamp(32px,6vw,80px); align-items: center; }
         .rb-feat-row.rev .rb-feat-visual { order: -1; }
+        .rb-merch { display: flex; align-items: center; gap: 16px; min-height: 60px; margin-bottom: 16px; padding: 6px 10px 6px 14px; text-decoration: none; color: #fff; }
+        .rb-merch-shots { display: flex; flex-shrink: 0; }
+        .rb-merch-shots img { width: 48px; height: 48px; object-fit: cover; display: block; background: #f2f2f2; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); transform: rotate(-6deg); transition: transform .2s; }
+        .rb-merch-shots img + img { margin-left: -10px; transform: rotate(4deg); }
+        .rb-merch-shots img + img + img { transform: rotate(-3deg); }
+        .rb-merch:hover .rb-merch-shots img { transform: rotate(0deg) translateY(-2px); }
+        .rb-merch-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .rb-merch-title { font-size: clamp(19px, 5vw, 30px); line-height: 1; letter-spacing: 1px; }
+        .rb-merch-sub { font-size: 13px; font-weight: 600; margin-top: 3px; }
+        .rb-merch-btn { flex-shrink: 0; background: #fff; color: #111; font-size: 13px; font-weight: 700; padding: 10px 16px; white-space: nowrap; }
+        @media (max-width: 640px) {
+          .rb-merch { gap: 10px; padding: 6px 8px 6px 10px; }
+          .rb-merch-shots img { width: 38px; height: 38px; }
+          .rb-merch-shots img:nth-child(3), .rb-merch-sub { display: none; }
+          .rb-merch-btn { font-size: 12px; padding: 9px 10px; }
+        }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -1067,11 +1083,22 @@ export async function getStaticProps() {
       drivePhotos = await getHomepagePhotoEntries();
     } catch {}
 
+    // Product photos for the merch banner. A Printful problem must never break the homepage.
+    let merchImages = [];
+    try {
+      const { getShopProducts } = await import('../lib/printful');
+      const products = await getShopProducts();
+      merchImages = [...new Set(products.map(p => p.variants?.[0]?.images?.[0] || p.image).filter(Boolean))].slice(0, 3);
+    } catch (e) {
+      console.error('Homepage: could not load merch photos:', e.message);
+    }
+
     return {
       props: {
         staticEntries: entries || [],
         staticOrgs: orgs || [],
         drivePhotos,
+        merchImages,
       },
       revalidate: 600, // rebuild every 10 minutes
     };
