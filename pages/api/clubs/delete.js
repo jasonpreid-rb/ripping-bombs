@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '../../../lib/supabaseAdmin';
+import { isAdmin } from '../../../lib/adminAuth';
 
 // Place at: pages/api/clubs/delete.js
 // Service-role delete for a clubs row — admin panel "Delete club" action.
@@ -7,15 +8,13 @@ import { supabaseAdmin } from '../../../lib/supabaseAdmin';
 // the clubs row and left that account's drive submissions orphaned in
 // the entries table.
 //
-// TODO: verify the requester is actually an authenticated admin before
-// trusting this. Right now anyone who can reach this endpoint can delete
-// any account, gated only by the client-side admin password prompt in
-// _app.jsx — which is not a real server-side check.
+// Admin only: requires the admin password (see lib/adminAuth.js).
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
+  if (!isAdmin(req)) return res.status(403).json({ error: 'Admin only' });
 
-  const { id } = req.body;
+  const { id } = req.body || {};
   if (!id) return res.status(400).json({ error: 'Missing id' });
 
   try {
@@ -27,6 +26,7 @@ export default async function handler(req, res) {
 
     res.status(200).json({ ok: true });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.error('CLUB DELETE ERROR:', err);
+    res.status(500).json({ error: 'Delete failed' });
   }
 }

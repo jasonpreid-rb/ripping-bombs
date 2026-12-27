@@ -11,6 +11,7 @@ import EntryModal from '../components/EntryModal';
 import ShareModal from '../components/ShareModal';
 import PlayerAvatar from '../components/PlayerAvatar';
 import CVBadge from '../components/CVBadge';
+import { fetchAll } from '../lib/data';
 
 const STICKY = { position:'sticky', zIndex:2 };
 const RANK_W = 52;
@@ -401,9 +402,17 @@ export default function LeaderboardPage(props) {
   }, [staticEntries, propEntries]);
   // staticOrgs is already pre-filtered to status='approved' in getStaticProps,
   // so it can serve directly as both the lookup list and approvedOrgs.
-  const orgs = staticOrgs.length ? staticOrgs : propOrgs;
-  const approvedOrgs = staticOrgs.length ? staticOrgs : propApprovedOrgs;
-  const orgFor = id => orgs.find(o => o.id === id);
+  // Live clubs are merged over the snapshot, so someone who registered since the
+  // last rebuild still shows. Maps keep lookups fast as the board grows.
+  const orgById = useMemo(
+    () => new Map([...propOrgs, ...staticOrgs].map(o => [o.id, o])),
+    [propOrgs, staticOrgs]
+  );
+  const approvedIds = useMemo(
+    () => new Set([...staticOrgs, ...propApprovedOrgs].map(o => o.id)),
+    [propApprovedOrgs, staticOrgs]
+  );
+  const orgFor = id => orgById.get(id);
 
   const currentWeek = week || nowWeek();
   const PAGE_SIZE = 25;
@@ -422,7 +431,7 @@ export default function LeaderboardPage(props) {
   const ageIn=(age,b)=>{if(!b)return true;const c=parseCustomAge(b);if(c){const a=Number(age);return age!=null&&Number.isFinite(a)&&a>=c[0]&&a<=c[1];}if(b==='u25')return age<25;if(b==='25-40')return age>=25&&age<40;if(b==='40-55')return age>=40&&age<55;if(b==='55+')return age>=55;if(b==='u16')return age<16;if(b==='u14')return age<14;if(b==='14-16')return age>=14&&age<=16;return true;};
   // Bomb Squad bands use the player's longest drive on the whole leaderboard (not just the
   // drive shown in a weekly view), so one 308 keeps a man in Bomb Squad 300+ after a 292.
-  const allBest = bestDistByPlayer(entries.filter(e => !e.evidence_required && approvedOrgs.find(o => o.id === e.orgId)));
+  const allBest = bestDistByPlayer(entries.filter(e => !e.evidence_required && approvedIds.has(e.orgId)));
   const bestIn=(e,b)=>{if(!b)return true;const d=allBest.get(playerKeyOf(e));const best=d!=null?d:Number(e.dist);if(b==='400+')return best>=BOMB_SQUAD_ELITE;if(b==='300-399')return best>=BOMB_SQUAD_MIN&&best<BOMB_SQUAD_ELITE;if(b==='u300')return best<BOMB_SQUAD_MIN;return true;};
 
   // Apply the view/filters named in the URL (e.g. arriving from a homepage
@@ -454,7 +463,7 @@ export default function LeaderboardPage(props) {
   // Restrict to approved orgs + the active view (weekly/all-time) before deduping,
   // so a player's weekly-best and all-time-best can differ.
   const baseRows = entries
-    .filter(e=>approvedOrgs.find(o=>o.id===e.orgId))
+    .filter(e=>approvedIds.has(e.orgId))
     .filter(e=>allTime||sameWeek(e.date,currentWeek));
 
   // One rank per player: keep only each player's longest drive.
@@ -677,41 +686,30 @@ export default function LeaderboardPage(props) {
 }
 
 export async function getStaticProps() {
-  try {
-    const { supabase } = await import('../lib/supabaseClient');
+  // No try/catch on purpose: if the database errors during a rebuild, Next.js
+  // keeps serving the last good page instead of caching an empty leaderboard.
+  const { supabase } = await import('../lib/supabaseClient');
 
-    // Capped rather than unlimited — an uncapped fetch here means the
-    // *entire* entries table gets serialized into every page load's
-    // initial HTML/JSON payload (Next embeds getStaticProps' return value
-    // for hydration), regardless of how many rows are actually rendered
-    // on screen. 1000 is deliberately generous rather than tight: filters
-    // for gender/age-bracket/simulator etc. all apply client-side against
-    // this same capped set, so too small a cap risks some filtered views
-    // going sparse or empty. Revisit this number if any specific filter
-    // combination starts looking thin — that's a sign to raise it, or to
-    // do the fuller server-side-paginated-filters rework instead.
-    const { data: entries } = await supabase
-      .from('entries')
-      .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification, compVerified, evidence_required')
-      .order('dist', { ascending: false })
-      .limit(1000);
+  // Top 1000 drives only, because this list is embedded in the page's HTML.
+  // The full set still arrives through the client-side load in _app.jsx.
+  const { data: entries, error } = await supabase
+    .from('entries')
+    .select('id, orgId, player, dist, club, hcp, age, gender, is_simulator, date, tournament, video_url, verification, compVerified, evidence_required')
+    .order('dist', { ascending: false })
+    .limit(1000);
+  if (error) throw error;
 
-    const { data: orgs } = await supabase
-      .from('clubs')
-      .select('id, courseName, fullName, avatarUrl, country, location, status, badge, accountType, is_founding_member, customSlug')
-      .eq('status', 'approved');
+  const orgs = await fetchAll(() => supabase
+    .from('clubs')
+    .select('id, courseName, fullName, avatarUrl, country, location, status, badge, accountType, is_founding_member, customSlug')
+    .eq('status', 'approved')
+    .order('id'));
 
-    return {
-      props: {
-        staticEntries: entries || [],
-        staticOrgs: orgs || [],
-      },
-      revalidate: 600, // rebuild every 10 minutes, matching index.jsx
-    };
-  } catch {
-    return {
-      props: { staticEntries: [], staticOrgs: [] },
-      revalidate: 60,
-    };
-  }
+  return {
+    props: {
+      staticEntries: entries,
+      staticOrgs: orgs,
+    },
+    revalidate: 600, // rebuild every 10 minutes, matching index.jsx
+  };
 }
