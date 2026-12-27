@@ -232,7 +232,7 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
             const isHl = !!highlightKey && playerKeyOf(e)===highlightKey;
             const tdSticky = (left) => ({...STICKY, left, background:isHl?'#2a1220':BG2, borderRight:`1px solid ${BDR}`});
             return (
-              <tr key={e.id} data-hl={isHl?'1':undefined} onClick={()=>onView(e)} style={{cursor:'pointer',borderBottom:`1px solid ${BDR}`,transition:'background .12s ease, box-shadow .12s ease',background:isHl?'rgba(255,0,144,0.14)':'transparent',boxShadow:isHl?`inset 3px 0 0 ${ORG}`:'none'}}
+              <tr key={e.id} className="rb-fade-row" data-hl={isHl?'1':undefined} onClick={()=>onView(e)} style={{cursor:'pointer',borderBottom:`1px solid ${BDR}`,transition:'background .12s ease, box-shadow .12s ease',background:isHl?'rgba(255,0,144,0.14)':'transparent',boxShadow:isHl?`inset 3px 0 0 ${ORG}`:'none'}}
                 onMouseEnter={el=>{
                   el.currentTarget.style.background='rgba(255,255,255,0.05)';
                   [...el.currentTarget.querySelectorAll('td[data-sticky]')].forEach(td=>td.style.background=isHl?'#2a1220':'#2b2b2b');
@@ -296,6 +296,11 @@ function LeaderTable({ rows, orgFor, onView, onShare, cvt, unitLbl, rankOf, high
         50% { opacity: 1; transform: translateX(4px); }
       }
       .rb-lb-cards { display: none; }
+      @keyframes rbFade { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes rbFadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      .rb-fade-row { animation: rbFade .45s ease both; }
+      .rb-lb-row { animation: rbFadeUp .4s ease both; transition: background .2s ease; }
+      .rb-filter-panel { animation: rbFadeUp .25s ease both; }
       @media (max-width: 640px) {
         .rb-lb-table-wrap { display: none !important; }
         .rb-lb-cards { display: block !important; }
@@ -605,7 +610,7 @@ export default function LeaderboardPage(props) {
         </div>
 
         {filtersOpen&&(
-          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:12,marginBottom:20,padding:20,background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD}}>
+          <div className="rb-filter-panel" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:12,marginBottom:20,padding:20,background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD}}>
             {[
               {label:'Search player',val:fPlayer,set:setFPlayer,ph:'Player name'},
               {label:'Category',val:catId,set:()=>{},ph:'All',opts:[['','All / custom'],...CATEGORY_PRESETS.map(c=>[c.id,c.label])],shown:catId,pick:pickCategory},
