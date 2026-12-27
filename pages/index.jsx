@@ -335,7 +335,7 @@ const VIEW_THEME = {
   all_time: { accent: ORG },
 };
 
-export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[], eventEntryIds=[], preview=false, sampleDrives=[] }) {
+export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], setDetEnt, cvt, unitLbl, staticEntries=[], staticOrgs=[], drivePhotos=[], merchImages=[], eventEntryIds=[], preview=false, sampleDrives=[], builtAt=0 }) {
   const entries = staticEntries.length ? staticEntries : propEntries;
   const orgs = staticOrgs.length ? staticOrgs : propOrgs;
   const router = useRouter();
@@ -360,9 +360,16 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   // Has the league launched? Checked every 30s and only changes state at the moment
   // of launch (React skips the re-render when the value is unchanged), so the page
   // is not re-rendered every second. The ticking itself lives in <HeroCountdown/>.
-  const [leagueLive, setLeagueLive] = useState(preview);
+  const [leagueLive, setLeagueLive] = useState(preview || builtAt >= LEAGUE_LAUNCH_MS);
+  // Date used for the comp week. Starts at the build time (so server and browser match), then
+  // moves to the visitor's clock. Only changes once a day, to avoid needless re-renders.
+  const [today, setToday] = useState(builtAt);
   useEffect(() => {
-    const check = () => setLeagueLive(preview || Date.now() >= LEAGUE_LAUNCH_MS);
+    const check = () => {
+      const t = Date.now();
+      setLeagueLive(preview || t >= LEAGUE_LAUNCH_MS);
+      setToday(prev => Math.floor(prev / 86400000) === Math.floor(t / 86400000) ? prev : t);
+    };
     check();
     const t = setInterval(check, 30000);
     return () => clearInterval(t);
@@ -567,9 +574,9 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
 
   // ── Points race: replaces the weekly leaders once the league is live ──
   const championships = buildChampionships();
-  const champIndex = currentChampionshipIndex(championships);
+  const champIndex = currentChampionshipIndex(championships, today);
   const champ = championships.find(c => c.index === champIndex);
-  const compWeek = Math.max(1, weekOf(Date.now(), champ));
+  const compWeek = Math.max(1, weekOf(today, champ));
   const { start: wkStart, end: wkEnd } = weekBounds(compWeek, champ);
   const dayLabel = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   // 'season' = running totals. 'week' = this week's drives only, with the points
@@ -1257,6 +1264,7 @@ export async function getStaticProps() {
     return {
       props: {
         eventEntryIds,
+        builtAt: Date.now(),
         staticEntries: entries || [],
         staticOrgs: orgs || [],
         drivePhotos,

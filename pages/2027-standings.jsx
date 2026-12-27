@@ -1,12 +1,12 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { SeoPage } from '../components/SeoPageLayout'
 import BombSquadLabel from '../components/BombSquadLabel'
-import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS } from '../lib/constants'
+import { ORG, MUT, TXT, BG2, BG3, BDR, DIM, SANS, WRAP } from '../lib/constants'
 import {
   CHAMPIONSHIP_LIVE, SEASON_YEAR, DIST_UNIT, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR,
-  buildChampionships, currentChampionshipIndex,
+  buildChampionships, currentChampionshipIndex, weekOf, WEEKS_PER_CHAMPIONSHIP,
 } from '../lib/championship'
 
 // "@jason", "jason", "instagram.com/jason/" -> "@jason". Anything that doesn't
@@ -39,6 +39,8 @@ function DriverName({ name, size = 16 }) {
 }
 
 const posColor = p => (p == null ? DIM : p === 1 ? ORG : p <= 3 ? TXT : DIM)
+
+const WEEKS = Array.from({ length: WEEKS_PER_CHAMPIONSHIP }, (_, i) => i + 1)
 
 const CARD_CLIP = 'polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%)'
 
@@ -145,6 +147,20 @@ export default function Standings2027Page() {
   const selected = selectedKey ? rows.find(r => r.key === selectedKey) : null
   const tour = champs.find(t => t.index === tIndex)
 
+  // The week in progress (null unless the championship on screen is live)
+  const currentWeek = now != null && tour && now >= tour.start && now <= tour.end ? weekOf(now, tour) : null
+
+  // Bring the current week into view when the table first shows or the selection changes
+  const scrollRef = useRef(null)
+  const currentHeadRef = useRef(null)
+  const hasData = !!data
+  useEffect(() => {
+    const box = scrollRef.current
+    if (!box) return
+    const head = currentHeadRef.current
+    box.scrollLeft = head ? Math.max(0, head.offsetLeft + head.offsetWidth - box.clientWidth) : 0
+  }, [hasData, tIndex, cat, currentWeek, selectedKey])
+
   const openPlayer = key => router.push({ pathname: router.pathname, query: { ...router.query, p: key } }, undefined, { shallow: true })
   const closePlayer = () => { const q = { ...router.query }; delete q.p; router.push({ pathname: router.pathname, query: q }, undefined, { shallow: true }) }
 
@@ -173,8 +189,23 @@ export default function Standings2027Page() {
         .rb-row { animation: rbIn .35s ease-out backwards; }
         .rb-pod { animation: rbIn .5s ease-out backwards; }
         @media (prefers-reduced-motion: reduce) { .rb-row, .rb-pod { animation: none; } }
+        .rb-table { overflow-x: auto; position: relative; }
+        .rb-line { display: flex; align-items: stretch; min-width: 100%; width: max-content; position: relative; }
+        .rb-fix { position: sticky; left: 0; z-index: 2; display: flex; flex-shrink: 0; align-items: center; border-right: 1px solid ${BDR}; }
+        .rb-pos { width: 48px; padding-left: 12px; }
+        .rb-flag { width: 40px; }
+        .rb-name { width: 210px; padding: 10px; min-width: 0; overflow-wrap: anywhere; }
+        .rb-total { width: 68px; padding-right: 12px; text-align: right; }
+        .rb-wk { flex: 1 0 46px; display: flex; align-items: center; justify-content: center; font-family: ${SANS}; font-size: 13px; font-variant-numeric: tabular-nums; }
+        @media (max-width: 640px) {
+          .rb-pos { width: 36px; padding-left: 8px; }
+          .rb-flag { display: none; }
+          .rb-name { width: 124px; padding: 8px 6px; }
+          .rb-total { width: 56px; padding-right: 8px; }
+          .rb-wk { flex-basis: 42px; }
+        }
       `}</style>
-      <div style={{ maxWidth: 760, margin: '0 auto', padding: '40px 0 80px' }}>
+      <div style={selected ? { maxWidth: 760, margin: '0 auto', padding: '40px 0 80px' } : { ...WRAP, paddingTop: 40, paddingBottom: 80 }}>
 
         {router.isReady && !allowed && (
           <div style={{ textAlign: 'center', padding: '80px 20px' }}>
@@ -278,44 +309,79 @@ export default function Standings2027Page() {
 
                 {data && (
                   <div style={{ border: `1px solid ${BDR}` }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', background: BG3, borderBottom: `2px solid ${BDR}` }}>
-                      {['Pos', '', 'Player', 'Pts'].map((h, i) => (
-                        <div key={i} style={{ padding: '10px 14px', fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT, textAlign: i === 3 ? 'right' : 'left' }}>{h}</div>
-                      ))}
-                    </div>
-                    {rows.length === 0 && <div style={{ padding: 24, fontFamily: SANS, fontSize: 13, color: DIM }}>No qualifying drives in this championship and category yet.</div>}
-                    {rows.map((r, i) => {
-                      const handle = handleOf(r)
-                      return (
-                        <Fragment key={`${tIndex}-${cat}-${r.key}`}>
-                        {i === firstZero && (
-                          <div style={{ padding: '9px 14px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: DIM, background: BG2, borderTop: i > 0 ? `1px solid ${BDR}` : 'none', borderBottom: `1px solid ${BDR}` }}>
-                            Registered · no points yet
-                          </div>
-                        )}
-                        <div className="rb-row" onClick={() => openPlayer(r.key)} style={{
-                          animationDelay: `${Math.min(i, 12) * 40}ms`,
-                          display: 'grid', gridTemplateColumns: '56px 44px 1fr 80px', alignItems: 'center', cursor: 'pointer',
-                          borderBottom: i < rows.length - 1 ? `1px solid ${BDR}` : 'none',
-                          borderLeft: `3px solid ${r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
-                          background: !r.zero && r.position === 1 ? 'rgba(255,0,144,0.05)' : 'transparent',
-                        }}>
-                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 22, color: posColor(r.position), fontWeight: 700, letterSpacing: -0.2 }}>{r.zero ? '–' : r.position}</div>
-                          <div style={{ padding: '14px 0' }}><Flag code={r.country} /></div>
-                          <div style={{ padding: '12px 14px', minWidth: 0 }}>
-                            <DriverName name={r.player} />
-                            {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
-                          </div>
-                          <div style={{ padding: '14px', fontFamily: SANS, fontSize: 24, color: r.zero ? DIM : r.position === 1 ? ORG : TXT, textAlign: 'right', fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
+                    <div className="rb-table" ref={scrollRef}>
+                      <div className="rb-line" style={{ background: BG3, borderBottom: `2px solid ${BDR}`, fontFamily: SANS, fontSize: 13, fontWeight: 600, color: MUT }}>
+                        <div className="rb-fix" style={{ background: BG3, borderLeft: '3px solid transparent' }}>
+                          <div className="rb-pos">Pos</div>
+                          <div className="rb-flag" />
+                          <div className="rb-name">Player</div>
+                          <div className="rb-total">Total</div>
                         </div>
-                        </Fragment>
-                      )
-                    })}
+                        {WEEKS.map(w => (
+                          <div key={w} ref={w === currentWeek ? currentHeadRef : null} className="rb-wk"
+                            style={w === currentWeek ? { background: ORG, color: '#000', fontWeight: 800 } : undefined}>
+                            W{w}
+                          </div>
+                        ))}
+                      </div>
+                      {rows.length === 0 && <div style={{ padding: 24, fontFamily: SANS, fontSize: 13, color: DIM }}>No qualifying drives in this championship and category yet.</div>}
+                      {rows.map((r, i) => {
+                        const handle = handleOf(r)
+                        const byWeek = Object.fromEntries((r.weeks || []).map(w => [w.week, w]))
+                        const leader = !r.zero && r.position === 1
+                        return (
+                          <Fragment key={`${tIndex}-${cat}-${r.key}`}>
+                          {i === firstZero && (
+                            <div style={{ padding: '9px 14px', fontFamily: SANS, fontSize: 12, fontWeight: 600, color: DIM, background: BG2, borderTop: i > 0 ? `1px solid ${BDR}` : 'none', borderBottom: `1px solid ${BDR}` }}>
+                              <span style={{ position: 'sticky', left: 14 }}>Registered · no points yet</span>
+                            </div>
+                          )}
+                          <div className="rb-row rb-line" onClick={() => openPlayer(r.key)} style={{
+                            animationDelay: `${Math.min(i, 12) * 40}ms`, cursor: 'pointer',
+                            borderBottom: i < rows.length - 1 ? `1px solid ${BDR}` : 'none',
+                          }}>
+                            {/* Pinned: needs a solid background so weeks scroll underneath */}
+                            <div className="rb-fix" style={{
+                              background: leader ? `linear-gradient(rgba(255,0,144,0.08), rgba(255,0,144,0.08)), ${BG2}` : BG2,
+                              borderLeft: `3px solid ${r.zero ? 'transparent' : r.position === 1 ? ORG : r.position <= 3 ? MUT : 'transparent'}`,
+                            }}>
+                              <div className="rb-pos" style={{ fontFamily: SANS, fontSize: 20, color: posColor(r.position), fontWeight: 700 }}>{r.zero ? '–' : r.position}</div>
+                              <div className="rb-flag"><Flag code={r.country} /></div>
+                              <div className="rb-name">
+                                <DriverName name={r.player} size={15} />
+                                {handle && <div style={{ fontFamily: SANS, fontSize: 11, color: DIM, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{handle}</div>}
+                              </div>
+                              <div className="rb-total" style={{ fontFamily: SANS, fontSize: 22, color: r.zero ? DIM : leader ? ORG : TXT, fontWeight: 700, letterSpacing: -0.5 }}>{r.points}</div>
+                            </div>
+                            {WEEKS.map(w => {
+                              const wk = byWeek[w]
+                              const isNow = w === currentWeek
+                              const upcoming = currentWeek != null && w > currentWeek
+                              return (
+                                <div key={w} className="rb-wk" style={{
+                                  color: !wk ? DIM : wk.rank === 1 ? ORG : TXT,
+                                  fontWeight: wk ? 700 : 400,
+                                  background: isNow ? 'rgba(255,0,144,0.12)' : 'transparent',
+                                }}>
+                                  {wk ? wk.points : upcoming || isNow ? '' : '–'}
+                                </div>
+                              )
+                            })}
+                          </div>
+                          </Fragment>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+                {data && currentWeek != null && (
+                  <div style={{ fontFamily: SANS, fontSize: 12, color: ORG, marginTop: 10 }}>
+                    Week {currentWeek} is in progress. Its points are provisional until the week closes.
                   </div>
                 )}
 
                 <div style={{ fontFamily: SANS, fontSize: 12, color: DIM, lineHeight: 1.7, marginTop: 14 }}>
-                  Weekly points: {POINTS_TABLE.map((p, i) => `${i + 1}${['st', 'nd', 'rd'][i] || 'th'} ${p}`).join(' · ')} · 7th+ {POINTS_FLOOR}. Ties are split by countback (most 1st places, then 2nd places, and so on), then longest drive. Registered players who haven't scored yet are listed on 0 pts. Tap a player for their scoring drives.
+                  Weekly points: {POINTS_TABLE.map((p, i) => `${i + 1}${['st', 'nd', 'rd'][i] || 'th'} ${p}`).join(' · ')} · 7th+ {POINTS_FLOOR}. Ties are split by countback (most 1st places, then 2nd places, and so on), then longest drive. Registered players who haven't scored yet are listed on 0 pts. Pink numbers are weekly wins. Tap a player for the drives and distances behind their points.
                 </div>
               </>
             )}
