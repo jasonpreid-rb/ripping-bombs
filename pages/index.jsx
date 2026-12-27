@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useState, useRef, useEffect, cloneElement } from 'react';
 import { useRouter } from 'next/router';
 import { ORG, MUT, TXT, BG2, BDR, DIM, SANS, DISP, nameToSlug, R_CARD, R_BTN, WRAP, H2, LEAD, SECTION_TOP, btnPrimary, btnGhost, textLink, panel } from '../lib/constants';
-import { buildChampionships, currentChampionshipIndex, computeStandings, weekOf, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR, WEEKS_PER_CHAMPIONSHIP } from '../lib/championship';
+import { buildChampionships, currentChampionshipIndex, computeStandings, weekOf, weekBounds, CHAMPIONSHIP_CATEGORIES, POINTS_TABLE, POINTS_FLOOR, WEEKS_PER_CHAMPIONSHIP } from '../lib/championship';
 import { fmtDate } from '../lib/constants';
 import EmailSignup from '../components/EmailSignup';
 import { countryFlag } from '../components/UI';
@@ -341,6 +341,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   const router = useRouter();
   const approvedOrgs = orgs.filter(o=>o.status==='approved');
   const [openFaq, setOpenFaq] = useState(null);
+  const [boardView, setBoardView] = useState('week'); // points boards: 'week' | 'season'
 
   // Hero video: desktop/tablet only (≥768px) — on mobile it never even
   // mounts, so there's no video request, decode, or battery/data cost at
@@ -568,14 +569,23 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   const championships = buildChampionships();
   const champIndex = currentChampionshipIndex(championships);
   const champ = championships.find(c => c.index === champIndex);
-  const pointsBoards = leagueLive ? CHAMPIONSHIP_CATEGORIES.map(cat => ({
-    key: cat.id,
-    label: cat.label,
-    rows: computeStandings({
+  const compWeek = Math.max(1, weekOf(Date.now(), champ));
+  const { start: wkStart, end: wkEnd } = weekBounds(compWeek, champ);
+  const dayLabel = ts => new Date(ts).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  // 'season' = running totals. 'week' = this week's drives only, with the points
+  // each player would earn if the week closed now.
+  const pointsBoards = leagueLive ? CHAMPIONSHIP_CATEGORIES.map(cat => {
+    const table = computeStandings({
       entries: [...approved.filter(e => !eventEntryIds.includes(e.id)), ...sampleDrives],
       clubs: orgs, championships, championshipIndex: champIndex, categoryId: cat.id,
-    }).slice(0,8),
-  })) : [];
+    });
+    const rows = boardView === 'season' ? table : table
+      .flatMap(p => p.weeks
+        .filter(w => w.week === compWeek)
+        .map(w => ({ key: p.key, player: p.player, position: w.rank, points: w.points, bestDist: w.best.dist })))
+      .sort((x, y) => x.position - y.position);
+    return { key: cat.id, label: cat.label, rows: rows.slice(0,8) };
+  }) : [];
 
   const pointsCard = (cat) => (
     <div
@@ -622,6 +632,25 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           </div>
           <Link className="rb-lb-more" href="/2027-standings" style={{color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',textDecoration:'none',whiteSpace:'nowrap'}}>View full standings</Link>
         </div>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:10,marginBottom:16}}>
+          <div role="group" aria-label="Points view" style={{display:'inline-flex',border:`1px solid ${BDR}`,borderRadius:999,padding:3}}>
+            {[['week','This week'],['season','Live standings']].map(([key,label]) => (
+              <button key={key} type="button" aria-pressed={boardView===key}
+                onClick={()=>{
+                  setBoardView(key);
+                  if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_points_toggle',{event_category:'engagement',view:key});
+                }}
+                style={{fontFamily:SANS,fontSize:13,fontWeight:700,border:'none',borderRadius:999,padding:'8px 16px',cursor:'pointer',background:boardView===key?ORG:'transparent',color:boardView===key?'#fff':MUT}}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <span style={{fontFamily:SANS,fontSize:13,color:MUT}}>
+            {boardView === 'week'
+              ? `Week ${compWeek}: ${dayLabel(wkStart)} – ${dayLabel(wkEnd)}. Points are provisional until it closes.`
+              : 'Season totals, including this week so far.'}
+          </span>
+        </div>
         {merchBanner('points')}
         <InfiniteScrollRow items={pointsBoards} cardWidth={256} renderItem={pointsCard}/>
       </div>
@@ -629,7 +658,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   );
 
   // ── Live hero: a deliberately different look, so returning visitors see the comp has started ──
-  const compWeek = Math.max(1, weekOf(Date.now(), champ));
   const liveHero = () => (
     <div id="distance-calculator" className="rb-live" style={{background:ORG}}>
       <div className="rb-live-in" style={{...WRAP,padding:'clamp(28px,4vw,40px) 24px'}}>
