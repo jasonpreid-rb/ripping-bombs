@@ -747,7 +747,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>{' '}THE WORLD</span>
           </h1>
           <p className="rb-live-sub" style={{fontFamily:SANS}}>
-            Hit the longest drive in your category and take {POINTS_TABLE[0]} points. Free to enter.
+            Hit the longest drive in your category and take {POINTS_TABLE[0]} points each week. Every week you enter earns points. Free to join.
           </p>
           <WeekClock week={compWeek} closesAt={wkEnd + 1}/>
           <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
