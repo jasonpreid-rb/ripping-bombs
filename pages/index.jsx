@@ -323,6 +323,10 @@ const HERO_TROPHY_ON_MOBILE = false;
 
 // Weekly and all-time rows share one look. The accent is only used for the
 // live dot and the #1 rank number — everything else stays neutral.
+// Own merch store banner, shown in the weekly section (the TeeClaw sponsor banner
+// sits in the all-time one). Set to false to hide it.
+const SHOW_MERCH_BANNER = true;
+
 const VIEW_THEME = {
   weekly:   { accent: ORG },
   all_time: { accent: ORG },
@@ -547,6 +551,26 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
               router.push(view === 'weekly' ? '/leaderboard?allTime=0' : '/leaderboard?allTime=1');
             }} style={{background:'none',border:'none',color:ORG,fontFamily:SANS,fontWeight:600,fontSize:15,padding:'8px 0',cursor:'pointer',whiteSpace:'nowrap'}}>View full leaderboard</button>
           </div>
+          {/* Merch banner — weekly section only, same slot and shape as the sponsor banner */}
+          {view === 'weekly' && SHOW_MERCH_BANNER && (
+            <div className="rb-merch" style={{marginBottom:16}}>
+              <Link
+                href="/shop"
+                onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_merch_banner_click',{event_category:'engagement',section:view});}}
+                style={{display:'flex',alignItems:'stretch',overflow:'hidden',textDecoration:'none',border:`1px solid ${BDR}`,borderRadius:R_CARD-4,minHeight:48,background:BG2}}
+              >
+                <div style={{flex:'1 1 auto',minWidth:0,display:'flex',alignItems:'center',justifyContent:'center',padding:'6px 28px 6px 14px'}}>
+                  <span style={{fontFamily:SANS,fontSize:'clamp(11px,3.2vw,16px)',fontWeight:500,letterSpacing:.8,color:TXT,textTransform:'uppercase',lineHeight:1.25,textAlign:'center'}}>
+                    Wear <b style={{fontWeight:800}}>Ripping Bombs</b>
+                  </span>
+                </div>
+                {/* Brand-colour side, on the same slanted edge */}
+                <div style={{flex:'0 0 auto',background:ORG,marginLeft:-14,padding:'6px 18px 6px 30px',clipPath:'polygon(14px 0,100% 0,100% 100%,0 100%)',display:'flex',alignItems:'center',gap:'clamp(8px,2.5vw,14px)'}}>
+                  <span style={{fontFamily:DISP,fontSize:'clamp(20px,5.5vw,28px)',color:'#fff',letterSpacing:1,lineHeight:1,whiteSpace:'nowrap'}}>SHOP MERCH</span>
+                </div>
+              </Link>
+            </div>
+          )}
           {/* Sponsor banner — all-time section only, between the title row and the category cards */}
           {view === 'all_time' && (
             <div className="rb-sponsor" style={{marginBottom:16}}>
