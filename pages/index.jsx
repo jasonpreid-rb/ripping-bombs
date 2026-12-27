@@ -302,6 +302,38 @@ function EmptySlot({ weekly }) {
   );
 }
 
+// Countdown to the close of the comp week, styled as a slanted RB scoreboard plate.
+// Owns its timer so only this re-renders each second.
+function WeekClock({ week, closesAt }) {
+  const [nowMs, setNowMs] = useState(null);
+  useEffect(() => {
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const left = nowMs == null ? null : Math.max(0, closesAt - nowMs);
+  const units = [['Days', 86400000, Infinity], ['Hrs', 3600000, 24], ['Min', 60000, 60], ['Sec', 1000, 60]];
+  const lastDay = left != null && left < 86400000;
+  return (
+    <div className="rb-clock" role="timer" aria-live="off" aria-label={`Time left in week ${week}`}>
+      <div className="rb-clock-label" style={{fontFamily:DISP}}>
+        <span>WEEK {week}</span>
+        <span style={{color:ORG}}>{lastDay ? 'LAST CHANCE' : 'CLOSES IN'}</span>
+      </div>
+      <div className="rb-clock-digits">
+        {units.map(([label, ms, wrap]) => (
+          <div key={label} className="rb-clock-unit">
+            <span className="rb-clock-num" style={{fontFamily:DISP}}>
+              {left == null ? '--' : String(Math.floor(left / ms) % wrap).padStart(2, '0')}
+            </span>
+            <span className="rb-clock-cap" style={{fontFamily:SANS}}>{label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Show the weekly category leaders section on the homepage.
 const SHOW_WEEKLY_LEADERS = true;
 
@@ -678,8 +710,9 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>{' '}THE WORLD</span>
           </h1>
           <p className="rb-live-sub" style={{fontFamily:SANS}}>
-            Week {compWeek} is open. Hit the longest drive in your category and take {POINTS_TABLE[0]} points. Free to enter.
+            Hit the longest drive in your category and take {POINTS_TABLE[0]} points. Free to enter.
           </p>
+          <WeekClock week={compWeek} closesAt={wkEnd + 1}/>
           <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
             <button onClick={()=>{
               if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'hero_live'});
@@ -1133,6 +1166,18 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .rb-live-kicker { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
         .rb-live-title { display: block; font-size: clamp(56px,7.5vw,88px); line-height: .95; letter-spacing: 1px; color: #0a0a0a; }
         .rb-live-sub { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 520px; margin: 10px 0 20px; }
+        .rb-clock { display: inline-flex; align-items: center; gap: 18px; background: #0a0a0a; color: #fff; padding: 10px 34px 10px 18px; margin-bottom: 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
+        .rb-clock-label { display: flex; flex-direction: column; font-size: 22px; line-height: 1; letter-spacing: 1px; white-space: nowrap; }
+        .rb-clock-digits { display: flex; }
+        .rb-clock-unit { display: flex; flex-direction: column; align-items: center; min-width: 52px; border-left: 1px solid rgba(255,255,255,0.18); }
+        .rb-clock-num { font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+        .rb-clock-cap { font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,0.6); }
+        @media (max-width: 640px) {
+          .rb-clock { display: flex; justify-content: space-between; gap: 10px; padding: 10px 26px 10px 12px; }
+          .rb-clock-label { font-size: 18px; }
+          .rb-clock-unit { min-width: 40px; }
+          .rb-clock-num { font-size: 30px; }
+        }
         .rb-live-trophy { display: none; flex-shrink: 0; margin-right: clamp(0px,4vw,48px); }
         .rb-live-trophy img { display: block; height: 320px; width: auto; filter: drop-shadow(0 18px 18px rgba(0,0,0,0.45)); }
         @media (min-width: 900px) {
