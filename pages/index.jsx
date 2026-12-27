@@ -326,6 +326,8 @@ const HERO_TROPHY_ON_MOBILE = false;
 // Own merch store banner, shown in the weekly section (the TeeClaw sponsor banner
 // sits in the all-time one). Set to false to hide it.
 const SHOW_MERCH_BANNER = true;
+// How far the banner's product photos are zoomed in. Raise for a tighter crop.
+const MERCH_ZOOM = 1.35;
 
 const VIEW_THEME = {
   weekly:   { accent: ORG },
@@ -561,14 +563,22 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             >
               {merchImages.length > 0 && (
                 <span className="rb-merch-shots" aria-hidden="true">
-                  {merchImages.map(src => <img key={src} src={src} alt="" loading="lazy" decoding="async" />)}
+                  {merchImages.map(src => (
+                    <span key={src} className="rb-merch-shot">
+                      <img src={src} alt="" loading="lazy" decoding="async" style={{transform:`scale(${MERCH_ZOOM})`}} />
+                    </span>
+                  ))}
                 </span>
               )}
               <span className="rb-merch-copy">
                 <span className="rb-merch-title" style={{fontFamily:DISP}}>RIP IT. WEAR IT.</span>
                 <span className="rb-merch-sub" style={{fontFamily:SANS}}>Official Ripping Bombs caps, tees and gear</span>
               </span>
-              <span className="rb-merch-btn" style={{fontFamily:SANS,borderRadius:R_BTN}}>Shop merch</span>
+              {/* White slanted end, mirroring the TeeClaw banner's offer panel */}
+              <span className="rb-merch-end" style={{fontFamily:DISP}}>
+                SHOP MERCH
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+              </span>
             </Link>
           )}
           {/* Sponsor banner — all-time section only, between the title row and the category cards */}
@@ -962,21 +972,22 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
       <style jsx global>{`
         .rb-feat-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: clamp(32px,6vw,80px); align-items: center; }
         .rb-feat-row.rev .rb-feat-visual { order: -1; }
-        .rb-merch { display: flex; align-items: center; gap: 16px; min-height: 60px; margin-bottom: 16px; padding: 6px 10px 6px 14px; text-decoration: none; color: #fff; }
-        .rb-merch-shots { display: flex; flex-shrink: 0; }
-        .rb-merch-shots img { width: 48px; height: 48px; object-fit: cover; display: block; background: #f2f2f2; border: 2px solid #fff; border-radius: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); transform: rotate(-6deg); transition: transform .2s; }
-        .rb-merch-shots img + img { margin-left: -10px; transform: rotate(4deg); }
-        .rb-merch-shots img + img + img { transform: rotate(-3deg); }
-        .rb-merch:hover .rb-merch-shots img { transform: rotate(0deg) translateY(-2px); }
-        .rb-merch-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-        .rb-merch-title { font-size: clamp(19px, 5vw, 30px); line-height: 1; letter-spacing: 1px; }
-        .rb-merch-sub { font-size: 13px; font-weight: 600; margin-top: 3px; }
-        .rb-merch-btn { flex-shrink: 0; background: #fff; color: #111; font-size: 13px; font-weight: 700; padding: 10px 16px; white-space: nowrap; }
+        .rb-merch { display: flex; align-items: stretch; gap: 14px; height: 50px; overflow: hidden; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.12); text-decoration: none; color: #fff; }
+        .rb-merch-shots { display: flex; flex-shrink: 0; gap: 2px; }
+        .rb-merch-shot { display: block; width: 72px; height: 100%; overflow: hidden; background: #f2f2f2; }
+        .rb-merch-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .rb-merch-copy { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 14px; white-space: nowrap; overflow: hidden; }
+        .rb-merch-title { font-size: clamp(18px, 5vw, 28px); line-height: 1; letter-spacing: 1px; }
+        .rb-merch-sub { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+        .rb-merch-end { flex-shrink: 0; display: flex; align-items: center; gap: 8px; margin-left: -14px; padding: 0 16px 0 28px; background: #fff; color: #111; font-size: clamp(16px, 4.5vw, 22px); letter-spacing: 1px; white-space: nowrap; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+        .rb-merch-end svg { transition: transform .2s; }
+        .rb-merch:hover .rb-merch-end svg { transform: translateX(4px); }
+        @media (max-width: 900px) { .rb-merch-sub { display: none; } }
         @media (max-width: 640px) {
-          .rb-merch { gap: 10px; padding: 6px 8px 6px 10px; }
-          .rb-merch-shots img { width: 38px; height: 38px; }
-          .rb-merch-shots img:nth-child(3), .rb-merch-sub { display: none; }
-          .rb-merch-btn { font-size: 12px; padding: 9px 10px; }
+          .rb-merch { gap: 8px; }
+          .rb-merch-shot { width: 42px; }
+          .rb-merch-shot:nth-child(3), .rb-merch-end svg { display: none; }
+          .rb-merch-end { margin-left: -8px; padding: 0 10px 0 22px; }
         }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
