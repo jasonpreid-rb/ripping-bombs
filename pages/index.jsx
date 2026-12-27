@@ -574,7 +574,7 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     rows: computeStandings({
       entries: [...approved.filter(e => !eventEntryIds.includes(e.id)), ...sampleDrives],
       clubs: orgs, championships, championshipIndex: champIndex, categoryId: cat.id,
-    }).slice(0,3),
+    }).slice(0,8),
   })) : [];
 
   const pointsCard = (cat) => (
@@ -594,11 +594,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           <Link href="/submit" onClick={e=>e.stopPropagation()} style={{...btnPrimary,fontSize:13,padding:'8px 18px',textDecoration:'none',marginTop:4}}>Submit your drive</Link>
         </div>
       ) : cat.rows.map((p, i) => (
-        <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'11px 0',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums'}}>
+        <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 0',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums'}}>
           <span style={{width:16,flexShrink:0,fontSize:13,fontWeight:700,color:i===0?ORG:DIM}}>{p.position}</span>
           <div style={{flex:1,minWidth:0}}>
             <div style={{fontSize:14,fontWeight:600,color:TXT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.player}</div>
-            <div style={{fontSize:12,color:DIM,marginTop:3}}>{cvt(p.bestDist)} {unitLbl}</div>
+            <div style={{fontSize:12,color:DIM,marginTop:1}}>{cvt(p.bestDist)} {unitLbl}</div>
           </div>
           <div style={{flexShrink:0}}>
             <span style={{fontSize:20,fontWeight:700,color:i===0?ORG:TXT}}>{p.points}</span>

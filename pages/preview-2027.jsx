@@ -23,6 +23,12 @@ const SAMPLE_DRIVES = [
   sample(7, 'Sample Mia', 231, 'female', 27, 1),
   sample(8, 'Sample Leo', 189, 'male', 12, 2),
   sample(9, 'Sample Finn', 264, 'male', 15, 2),
+  sample(10, 'Sample Max', 243, 'male', 31, 3),
+  sample(11, 'Sample Luke', 239, 'male', 47, 1),
+  sample(12, 'Sample Ryan', 234, 'male', 26, 2),
+  sample(13, 'Sample Noah', 228, 'male', 55, 3),
+  sample(14, 'Sample Owen', 221, 'male', 39, 1),
+  sample(15, 'Sample Eli', 214, 'male', 61, 2),
 ];
 
 export default function Preview2027(props) {
