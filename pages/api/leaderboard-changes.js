@@ -110,6 +110,7 @@ function topThree(list, cat, orgById) {
         name: String(e.player || '').trim(),
         dist: Number(e.dist),
         instagram: canTag ? cleanHandle(org.instagram) : null,
+        country: org.country || null,
       };
     });
 }
@@ -127,6 +128,7 @@ function overallBoard(list, orgById, limit) {
         dist: Number(e.dist),
         instagram: org.accountType === 'club' ? null : cleanHandle(org.instagram),
         restricted: !(Number(e.age) >= TAG_MIN_AGE),
+        country: org.country || null,
       };
     });
 }
@@ -182,7 +184,7 @@ export default async function handler(req, res) {
       supabase.from('entries').select('id, orgId, player, dist, hcp, age, gender, date, evidence_required').order('id', { ascending: true })
     );
     const orgs = await fetchAll(() =>
-      supabase.from('clubs').select('id, status, accountType, instagram').eq('status', 'approved').order('id', { ascending: true })
+      supabase.from('clubs').select('id, status, accountType, instagram, country').eq('status', 'approved').order('id', { ascending: true })
     );
     const orgById = new Map(orgs.map(o => [o.id, o]));
 

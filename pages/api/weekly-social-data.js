@@ -113,7 +113,7 @@ export default async function handler(req, res) {
     if (orgIds.length) {
       const { data, error: oErr } = await supabase
         .from('clubs')
-        .select('id, status, accountType, instagram')
+        .select('id, status, accountType, instagram, country')
         .in('id', orgIds)
         .eq('status', 'approved');
       if (oErr) throw oErr;
@@ -159,6 +159,7 @@ export default async function handler(req, res) {
             name: String(e.player || '').trim(),
             dist: Number(e.dist),
             instagram: canTag ? cleanHandle(org.instagram) : null,
+            country: org.country || null,
           };
         }),
       };
