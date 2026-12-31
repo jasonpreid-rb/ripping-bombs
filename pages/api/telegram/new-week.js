@@ -21,7 +21,11 @@ export default async function handler(req, res) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: process.env.TELEGRAM_GROUP_ID, text }),
+        body: JSON.stringify({
+          chat_id: process.env.TELEGRAM_GROUP_ID,
+          text,
+          link_preview_options: { is_disabled: true },
+        }),
       }
     );
     const data = await response.json();

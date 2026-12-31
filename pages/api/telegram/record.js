@@ -1,6 +1,6 @@
 // Called by a Supabase Database Webhook when a drive is inserted.
-// Sends possible records to the admin for approval.
-import { recordFor, telegram } from '../../../lib/telegram';
+// Sends possible announcements to the admin for approval.
+import { alertFor, telegram } from '../../../lib/telegram';
 
 export default async function handler(req, res) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -11,7 +11,7 @@ export default async function handler(req, res) {
   if (!id) return res.status(400).json({ error: 'No drive id' });
 
   try {
-    const record = await recordFor(id);
+    const record = await alertFor(id);
     if (!record) return res.status(200).json({ ok: true, record: false });
     const sent = await telegram('sendMessage', {
       chat_id: process.env.TELEGRAM_ADMIN_ID,

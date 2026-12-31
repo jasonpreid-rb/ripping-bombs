@@ -1,5 +1,5 @@
 // Telegram calls this when the admin taps Approve or Reject.
-import { recordFor, telegram } from '../../../lib/telegram';
+import { alertFor, telegram } from '../../../lib/telegram';
 
 export default async function handler(req, res) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   const reply = (text) => telegram('answerCallbackQuery', { callback_query_id: tap.id, text });
 
   try {
-    const record = action === 'ok' ? await recordFor(id) : null;
+    const record = action === 'ok' ? await alertFor(id, { approving: true }) : null;
     // Removing the buttons first stops a second tap posting twice.
     const cleared = await telegram('editMessageReplyMarkup', {
       chat_id: tap.message.chat.id,
@@ -22,7 +22,7 @@ export default async function handler(req, res) {
     });
     if (!cleared.ok) await reply('Already handled');
     else if (action !== 'ok') await reply('Rejected');
-    else if (!record) await reply('No longer a record, not posted');
+    else if (!record) await reply('No longer qualifies, not posted');
     else {
       const sent = await telegram('sendMessage', { chat_id: process.env.TELEGRAM_GROUP_ID, text: record.text });
       await reply(sent.ok ? 'Posted to the group' : 'Posting failed, check Vercel logs');
