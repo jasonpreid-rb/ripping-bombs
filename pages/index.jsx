@@ -671,14 +671,19 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_points_card_click',{event_category:'engagement',category:cat.key});
         router.push('/2027-standings');
       }}
-      style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD,padding:'18px 18px 8px',display:'flex',flexDirection:'column',width:'100%',minWidth:0,minHeight:236,cursor:'pointer'}}
+      style={{background:BG2,border:`1px solid ${BDR}`,borderRadius:R_CARD,padding:'18px 18px 8px',display:'flex',flexDirection:'column',width:'100%',minWidth:0,cursor:'pointer'}}
     >
       <span style={{fontFamily:SANS,fontSize:15,color:TXT,fontWeight:700,marginBottom:8}}><BombSquadLabel text={cat.label} /></span>
       {cat.rows.length === 0 ? (
-        <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',gap:8,paddingBottom:10}}>
-          <div style={{fontFamily:DISP,fontSize:44,lineHeight:1,color:ORG}}>{POINTS_TABLE[0]} PTS</div>
-          <div style={{fontFamily:SANS,fontSize:13,color:MUT}}>Up for grabs. Be first on the board.</div>
-          <Link href="/submit" onClick={e=>e.stopPropagation()} style={{...btnPrimary,fontSize:13,padding:'8px 18px',textDecoration:'none',marginTop:4}}>Submit your drive</Link>
+        <div style={{flex:1,display:'flex',flexDirection:'column',justifyContent:'space-between',gap:14,paddingBottom:10}}>
+          {/* Empty first place, laid out like a real points row */}
+          <div style={{display:'flex',alignItems:'center',gap:10,padding:'12px',border:'1px dashed rgba(255,255,255,0.24)',borderRadius:8,fontFamily:SANS}}>
+            <span style={{fontSize:13,fontWeight:700,color:ORG}}>1</span>
+            <span style={{flex:1,fontSize:14,fontWeight:600,color:MUT}}>Your name here</span>
+            <span style={{fontSize:20,fontWeight:700,color:TXT}}>{POINTS_TABLE[0]}</span>
+            <span style={{fontSize:12,color:DIM,marginLeft:-7}}>pts</span>
+          </div>
+          <Link href="/submit" onClick={e=>e.stopPropagation()} style={{...btnPrimary,fontSize:13,padding:'9px 18px',textDecoration:'none',textAlign:'center'}}>Claim first place</Link>
         </div>
       ) : (
         <>
