@@ -631,20 +631,32 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   const isMe = p => meId != null && String(p.key).startsWith(`${meId}|`);
   const onAnyBoard = pointsBoards.some(c => c.all.some(isMe));
 
+  // Points rows are keyed "orgId|player name", so the player's country comes from that account.
+  const countryOfRow = p => {
+    const orgId = String(p.key).split('|')[0];
+    return orgs.find(o => String(o.id) === orgId)?.country;
+  };
+
   // One row of a points board. Also used for your own row when you're outside the top 8.
-  const pointsRow = (p, i) => (
+  const pointsRow = (p, i) => {
+    const country = countryOfRow(p);
+    return (
     <div key={p.key} style={{display:'flex',alignItems:'center',gap:10,padding:'7px 8px',margin:'0 -8px',borderTop:i===0?'none':`1px solid ${BDR}`,fontFamily:SANS,fontVariantNumeric:'tabular-nums',background:isMe(p)?'rgba(255,0,144,0.14)':'transparent',boxShadow:isMe(p)?`inset 3px 0 0 ${ORG}`:'none'}}>
       <span style={{width:18,flexShrink:0,fontSize:13,fontWeight:700,color:i===0?ORG:DIM}}>{p.position}</span>
       <div style={{flex:1,minWidth:0}}>
         <div style={{fontSize:14,fontWeight:600,color:TXT,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{p.player}{isMe(p) && <span style={{marginLeft:6,fontSize:9,fontWeight:800,letterSpacing:1,background:ORG,color:'#000',borderRadius:4,padding:'2px 5px',verticalAlign:'middle'}}>YOU</span>}</div>
-        <div style={{fontSize:12,color:DIM,marginTop:1}}>{cvt(p.bestDist)} {unitLbl}</div>
+        <div style={{display:'flex',alignItems:'center',gap:6,fontSize:12,color:DIM,marginTop:3}}>
+          {country && <span title={country} style={{flexShrink:0,lineHeight:0}}>{cloneElement(countryFlag(country),{style:{width:18,height:13,objectFit:'cover',borderRadius:2,display:'block'}})}</span>}
+          <span>{cvt(p.bestDist)} {unitLbl}</span>
+        </div>
       </div>
       <div style={{flexShrink:0}}>
         <span style={{fontSize:20,fontWeight:700,color:i===0?ORG:TXT}}>{p.points}</span>
         <span style={{fontSize:12,color:DIM,marginLeft:3}}>pts</span>
       </div>
     </div>
-  );
+    );
+  };
 
   // What it takes to climb one place
   const chase = (all, me) => {
