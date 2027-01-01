@@ -358,7 +358,7 @@ const HERO_TROPHY_ON_MOBILE = false;
 // live dot and the #1 rank number — everything else stays neutral.
 // Own merch store banner, shown in the weekly section (the TeeClaw sponsor banner
 // sits in the all-time one). Set to false to hide it.
-const SHOW_MERCH_BANNER = true;
+const SHOW_MERCH_BANNER = false;
 // How far the banner's product photos are zoomed in. Raise for a tighter crop.
 const MERCH_ZOOM = 1.35;
 
