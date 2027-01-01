@@ -623,8 +623,12 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .filter(w => w.week === compWeek)
         .map(w => ({ key: p.key, player: p.player, position: w.rank, points: w.points, bestDist: w.best.dist })))
       .sort((x, y) => x.position - y.position);
-    return { key: cat.id, label: cat.label, all: rows, rows: rows.slice(0,8) };
+    const openThisWeek = !table.some(p => p.weeks.some(w => w.week === compWeek));
+    return { key: cat.id, label: cat.label, all: rows, rows: rows.slice(0,8), openThisWeek };
   }) : [];
+
+  // Categories nobody has entered this week, shown in the live header.
+  const openCount = pointsBoards.filter(c => c.openThisWeek).length;
 
   // The signed-in player (simulator accounts only: a venue account covers many players)
   const meId = loggedOrg?.accountType === 'simulator' ? String(loggedOrg.id) : null;
@@ -739,8 +743,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <Link href="/submit" style={{color:ORG,fontWeight:700}}>Submit your drive</Link>
           </div>
         )}
-        {merchBanner('points')}
         <InfiniteScrollRow items={pointsBoards} cardWidth={256} renderItem={pointsCard}/>
+        <div style={{marginTop:16}}>{merchBanner('points')}</div>
       </div>
     </div>
   );
@@ -759,8 +763,13 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>{' '}THE WORLD</span>
           </h1>
           <p className="rb-live-sub" style={{fontFamily:SANS}}>
-            Hit the longest drive in your category and take {POINTS_TABLE[0]} points each week. Every week you enter earns points. Free to join.
+            Any distance scores. Enter for at least {POINTS_FLOOR} points, win your category for {POINTS_TABLE[0]}.
           </p>
+          {openCount > 0 && (
+            <p className="rb-live-open" style={{fontFamily:SANS}}>
+              {openCount} of {pointsBoards.length} categories {openCount === 1 ? 'has' : 'have'} no leader yet this week. {POINTS_TABLE[0]} points up for grabs{openCount === 1 ? '' : ' in each'}.
+            </p>
+          )}
           <WeekClock week={compWeek} closesAt={wkEnd + 1}/>
           <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
             <button onClick={()=>{
@@ -769,6 +778,11 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
             }} style={{...btnPrimary,background:'#0a0a0a',color:'#fff'}}>Submit your drive</button>
             <button onClick={()=>router.push('/2027-standings')} style={{...btnGhost,background:'transparent',color:'#fff',border:'2px solid #fff'}}>View standings</button>
           </div>
+          <p className="rb-live-easy" style={{fontFamily:SANS}}>Free to enter. Just a photo of your sim screen showing the distance.</p>
+          <Link href="/trophy" className="rb-live-prize" style={{fontFamily:SANS}}>
+            <img src={HERO_TROPHY_SRC} width={466} height={979} alt=""/>
+            Play for the 2027 trophy
+          </Link>
         </div>
         <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophy">
           <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 Golf Simulator League trophy"/>
@@ -1227,10 +1241,15 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-clock-unit { min-width: 40px; }
           .rb-clock-num { font-size: 30px; }
         }
+        .rb-live-open { display: inline-block; background: #fff; color: #0a0a0a; font-size: 14px; font-weight: 800; line-height: 1.4; padding: 8px 12px; margin: 0 0 16px; max-width: 520px; }
+        .rb-live-easy { font-size: 13px; font-weight: 600; margin: 12px 0 0; }
+        .rb-live-prize { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; color: #fff; font-size: 14px; font-weight: 800; text-decoration: underline; }
+        .rb-live-prize img { height: 56px; width: auto; display: block; }
         .rb-live-trophy { display: none; flex-shrink: 0; margin-right: clamp(0px,4vw,48px); }
         .rb-live-trophy img { display: block; height: 360px; width: auto; filter: drop-shadow(0 18px 18px rgba(0,0,0,0.45)); }
         @media (min-width: 900px) {
           .rb-live-trophy { display: block; }
+          .rb-live-prize { display: none; }
           .rb-live-title br { display: none; }
         }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
