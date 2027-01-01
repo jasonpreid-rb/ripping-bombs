@@ -759,10 +759,9 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         </h1>
         <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'hero_live'});}}>
           <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 Golf Simulator League trophy"/>
-          <span style={{fontFamily:DISP}}>PLAY FOR THIS</span>
         </Link>
+        <p className="rb-live-sub" style={{fontFamily:SANS}}>Free to enter. Every drive scores points.</p>
         <div className="rb-live-actions">
-          <p className="rb-live-sub" style={{fontFamily:SANS}}>Free to enter. Every drive scores points.</p>
           <WeekClock week={compWeek} closesAt={wkEnd + 1}/>
           <div className="rb-live-btns">
             <button onClick={()=>{
@@ -1206,15 +1205,15 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-merch-end { margin-left: -8px; padding: 0 10px 0 22px; }
         }
         .rb-live { overflow: hidden; }
-        .rb-live-in { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "badge badge" "title trophy" "actions actions"; align-items: center; column-gap: 8px; color: #fff; }
+        .rb-live-in { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "badge trophy" "title trophy" "sub trophy" "actions actions"; grid-template-rows: auto auto 1fr auto; align-items: start; column-gap: 8px; color: #fff; }
         .rb-live-badge { grid-area: badge; justify-self: start; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0a0a0a; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; margin-bottom: 14px; }
         .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; animation: rbLive 1.4s ease-in-out infinite; }
         @keyframes rbLive { 50% { opacity: .25; } }
         .rb-live-h1 { grid-area: title; margin: 0; font-weight: 400; }
         .rb-live-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        .rb-live-title { display: block; font-size: clamp(50px,15.5vw,84px); line-height: .92; letter-spacing: 1px; color: #0a0a0a; }
-        .rb-live-actions { grid-area: actions; margin-top: 16px; }
-        .rb-live-sub { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+        .rb-live-title { display: block; font-size: clamp(44px,14vw,84px); line-height: .92; letter-spacing: 1px; color: #0a0a0a; }
+        .rb-live-actions { grid-area: actions; margin-top: 12px; }
+        .rb-live-sub { grid-area: sub; font-size: 15px; font-weight: 700; line-height: 1.35; margin: 10px 0 0; }
         .rb-live-btns { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
         .rb-live-more { color: #fff; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; }
         .rb-clock { display: inline-flex; align-items: center; gap: 18px; background: #0a0a0a; color: #fff; padding: 10px 34px 10px 18px; margin-bottom: 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
@@ -1231,14 +1230,15 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         }
         .rb-live-trophy { grid-area: trophy; display: flex; flex-direction: column; align-items: center; color: #fff; text-decoration: none; background: radial-gradient(closest-side, rgba(0,0,0,0.38), rgba(0,0,0,0)); }
         .rb-live-trophy img { display: block; height: clamp(176px,60vw,270px); width: auto; filter: drop-shadow(0 16px 14px rgba(0,0,0,0.55)); transition: transform .3s; }
-        .rb-live-trophy span { background: #0a0a0a; font-size: 17px; line-height: 1; letter-spacing: 1px; padding: 6px 10px; margin-top: -4px; position: relative; white-space: nowrap; }
         .rb-live-trophy:hover img { transform: translateY(-4px); }
+        @media (max-width: 640px) { .rb-live-badge { font-size: 11px; padding: 6px 10px; } }
         @media (min-width: 900px) {
-          .rb-live-in { grid-template-areas: "badge trophy" "title trophy" "actions trophy"; column-gap: 48px; }
+          .rb-live-in { grid-template-areas: "badge trophy" "title trophy" "sub trophy" "actions trophy"; grid-template-rows: auto; align-content: center; column-gap: 48px; }
+          .rb-live-trophy { align-self: center; }
+          .rb-live-sub { font-size: 17px; }
           .rb-live-title { font-size: clamp(104px,11vw,148px); }
           .rb-live-trophy { margin-right: 4vw; }
           .rb-live-trophy img { height: 460px; }
-          .rb-live-trophy span { font-size: 24px; }
         }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
