@@ -478,9 +478,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
     return { ...cat, top3 };
   });
 
-  // Best drive per player across every category — feeds the top-5 panel in the features section.
-  const topFive = bestPerPlayer(approved).sort((a,b) => Number(b.dist) - Number(a.dist)).slice(0,5);
-
   const faqs = [
     {q:'What is Ripping Bombs?',a:"Ripping Bombs is a global registry of longest drives from golf tournaments, events, and simulator sessions around the world — creating a unified leaderboard of the game's biggest hitters."},
     {q:'Who can register and submit?',a:"Anyone. Golf clubs, tournament organisers, driving ranges, and individual golfers with simulator access can all register for free and submit their longest drives to the global leaderboard."},
@@ -1035,125 +1032,20 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           );
         })()}
 
-        {/* 2027 CHAMPIONSHIP PROMO */}
+        {/* HOW POINTS WORK */}
         <div style={{padding:`${SECTION_TOP} 0 0`}}>
           <div style={WRAP}>
-            <div style={{...panel,padding:'clamp(28px,5vw,56px)',display:'flex',flexWrap:'wrap',alignItems:'center',gap:32}}>
-              <div style={{flex:'1 1 320px',minWidth:0}}>
-                <div style={{display:'flex',alignItems:'center',gap:8,fontFamily:SANS,fontSize:13,fontWeight:600,color:MUT,marginBottom:12}}>
-                  <span style={{width:8,height:8,borderRadius:'50%',background:ORG}}/>
-                  {leagueLive ? 'Live now' : 'Launching January 2027'}
-                </div>
-                <h2 style={{...H2,fontSize:'clamp(28px,4vw,44px)',marginBottom:14}}>The world's biggest drive competition</h2>
-                <p style={{...LEAD,margin:'0 0 22px',maxWidth:560}}>
-                  The Ripping Bombs 2027 Simulator Championship — six categories, one drive per week, points accumulating all season. Open to any registered simulator user, anywhere in the world, completely free. This could be the largest amateur golf competition ever run.
-                </p>
-                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <div style={{...panel,padding:'clamp(24px,4vw,40px) clamp(20px,4vw,48px)'}}>
+              <h2 style={H2}>How points work</h2>
+              <p style={{...LEAD,margin:'10px 0 18px'}}>Six categories, one drive a week. Points add up all season.</p>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   {[['1st',100],['2nd',70],['3rd',50],['4th',40],['5th',30],['6th',20],['Any entry',10]].map(([label,pts],i)=>(
                     <div key={label} style={{fontFamily:SANS,fontSize:13,fontWeight:600,color:TXT,border:`1px solid ${i===0?ORG:BDR}`,borderRadius:999,padding:'6px 12px'}}>
                       {label} <span style={{color:MUT,fontWeight:500}}>{pts} pts</span>
                     </div>
                   ))}
-                </div>
               </div>
-              <div style={{display:'flex',flexDirection:'column',gap:10,flexShrink:0,width:'100%',maxWidth:240}}>
-                <Link href="/trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'2027_promo'});}}
-                  style={{display:'flex',justifyContent:'center',marginBottom:10,padding:'8px 0',background:'radial-gradient(closest-side, rgba(255,255,255,0.10), rgba(255,255,255,0))'}}>
-                  <img src={HERO_TROPHY_SRC} width={466} height={979} loading="lazy" decoding="async" alt="The 2027 Golf Simulator League trophy"
-                    style={{display:'block',height:'clamp(170px,26vw,230px)',width:'auto',filter:'drop-shadow(0 14px 14px rgba(0,0,0,0.6))'}}/>
-                </Link>
-                <button onClick={()=>{
-                  if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_2027_find_out_more_click',{event_category:'engagement'});
-                  router.push('/2027-championship');
-                }} style={btnPrimary}>
-                  Find out more
-                </button>
-                <button onClick={()=>{
-                  if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'2027_promo'});
-                  router.push('/register');
-                }} style={{...btnGhost,background:'transparent',border:`1px solid ${BDR}`}}>
-                  Register free
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* FEATURES — three alternating rows: live product UI beside a short pitch */}
-        <div style={{padding:`clamp(56px,8vw,112px) 0 0`}}>
-          <div style={{...WRAP,display:'flex',flexDirection:'column',gap:'clamp(56px,9vw,112px)'}}>
-
-            {/* 1. Standings — real top five, not a stock photo */}
-            <div className="rb-feat-row">
-              <div>
-                <h2 style={H2}>Global long drive standings</h2>
-                <p style={LEAD}>Compare verified drives from clubs, tournaments, and simulator sessions worldwide on one unified leaderboard.</p>
-                <Link href="/leaderboard?allTime=1" style={textLink}>View the leaderboard</Link>
-              </div>
-              <div className="rb-feat-visual">
-                {topFive.length ? (
-                  <div style={{...panel,padding:'20px 24px 6px'}}>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',marginBottom:6}}>
-                      <span style={{fontFamily:SANS,fontSize:15,fontWeight:700,color:TXT}}>All-time top 5</span>
-                      <span style={{fontFamily:SANS,fontSize:12,color:DIM}}>All categories</span>
-                    </div>
-                    {topFive.map((e, i) => leaderRow(e, i, true))}
-                  </div>
-                ) : (
-                  <img src="https://images.pexels.com/photos/10463463/pexels-photo-10463463.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Golfer taking a drive" loading="lazy" style={{width:'100%',aspectRatio:'4 / 3',objectFit:'cover',display:'block',borderRadius:R_CARD+4}}/>
-                )}
-              </div>
-            </div>
-
-            {/* 2. Who it's for — three ways in */}
-            <div className="rb-feat-row rev">
-              <div>
-                <h2 style={H2}>Free for clubs, events and individuals</h2>
-                <p style={LEAD}>Golf clubs, tournament organisers, driving ranges, and individual simulator golfers can all register and submit for free.</p>
-                <Link href="/register" style={textLink}>Register free</Link>
-              </div>
-              <div className="rb-feat-visual" style={{...panel,overflow:'hidden'}}>
-                {[
-                  {title:'Clubs and driving ranges',body:'Run a leaderboard for your venue.',href:'/for-venues'},
-                  {title:'Tournament organisers',body:'Host an event with live results.',href:'/register?type=venue'},
-                  {title:'Individual golfers',body:'Submit simulator drives and track your rank.',href:'/register'},
-                ].map(({title,body,href},i)=>(
-                  <Link key={title} href={href} className="rb-feat-item" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:16,padding:'22px 24px',textDecoration:'none',borderTop:i===0?'none':`1px solid ${BDR}`}}>
-                    <div style={{minWidth:0}}>
-                      <div style={{fontFamily:SANS,fontSize:17,fontWeight:700,color:TXT}}>{title}</div>
-                      <div style={{fontFamily:SANS,fontSize:14,color:MUT,marginTop:4,lineHeight:1.5}}>{body}</div>
-                    </div>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={MUT} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{flexShrink:0}}><polyline points="9 6 15 12 9 18"/></svg>
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* 3. Recognition */}
-            <div className="rb-feat-row">
-              <div>
-                <h2 style={H2}>Recognition for big hitters</h2>
-                <p style={LEAD}>Give golfers a place to showcase huge drives, earn rankings, and represent their club or themselves on a global platform.</p>
-                <Link href="/submit" style={textLink}>Submit your drive</Link>
-              </div>
-              <div className="rb-feat-visual">
-                <img src="https://images.pexels.com/photos/6572962/pexels-photo-6572962.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Golfer celebrating a long drive" loading="lazy" style={{width:'100%',aspectRatio:'4 / 3',objectFit:'cover',display:'block',borderRadius:R_CARD+4}}/>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        {/* CTA */}
-        <div style={{padding:`clamp(56px,8vw,112px) 0 0`}}>
-          <div style={WRAP}>
-            <div style={{...panel,textAlign:'center',padding:'clamp(40px,7vw,72px) 24px'}}>
-              <h2 style={{...H2,fontSize:'clamp(28px,5vw,44px)'}}>Free to join. Free to submit.</h2>
-              <p style={{...LEAD,margin:'12px auto 28px'}}>Built for golfers who love sending it.</p>
-              <button onClick={()=>{
-                if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'bottom_cta_strip'});
-                router.push('/register');
-              }} style={btnPrimary}>Register free</button>
+              <Link href="/2027-championship" style={textLink} onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_2027_find_out_more_click',{event_category:'engagement'});}}>Read the full rules</Link>
             </div>
           </div>
         </div>
@@ -1185,8 +1077,6 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         {SHOW_EMAIL_SIGNUP && <EmailSignup/>}
       </div>
       <style jsx global>{`
-        .rb-feat-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: clamp(32px,6vw,80px); align-items: center; }
-        .rb-feat-row.rev .rb-feat-visual { order: -1; }
         .rb-merch { display: flex; align-items: stretch; gap: 14px; height: 50px; overflow: hidden; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.12); text-decoration: none; color: #fff; }
         .rb-merch-shots { display: flex; flex-shrink: 0; gap: 2px; }
         .rb-merch-shot { display: block; width: 72px; height: 100%; overflow: hidden; background: #f2f2f2; }
@@ -1240,13 +1130,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-live-trophy { margin-right: 4vw; }
           .rb-live-trophy img { height: 460px; }
         }
-        .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
         .rb-home button:focus-visible, .rb-home a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-        @media (max-width: 820px) {
-          .rb-feat-row { grid-template-columns: minmax(0,1fr); }
-          .rb-feat-row.rev .rb-feat-visual { order: 0; }
-        }
         @media (prefers-reduced-motion: reduce) {
           .rb-home, .rb-home * { animation: none !important; transition: none !important; }
         }
