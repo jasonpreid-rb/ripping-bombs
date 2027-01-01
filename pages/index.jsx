@@ -623,12 +623,8 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
         .filter(w => w.week === compWeek)
         .map(w => ({ key: p.key, player: p.player, position: w.rank, points: w.points, bestDist: w.best.dist })))
       .sort((x, y) => x.position - y.position);
-    const openThisWeek = !table.some(p => p.weeks.some(w => w.week === compWeek));
-    return { key: cat.id, label: cat.label, all: rows, rows: rows.slice(0,8), openThisWeek };
+    return { key: cat.id, label: cat.label, all: rows, rows: rows.slice(0,8) };
   }) : [];
-
-  // Categories nobody has entered this week, shown in the live header.
-  const openCount = pointsBoards.filter(c => c.openThisWeek).length;
 
   // The signed-in player (simulator accounts only: a venue account covers many players)
   const meId = loggedOrg?.accountType === 'simulator' ? String(loggedOrg.id) : null;
@@ -752,41 +748,30 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
   // ── Live hero: a deliberately different look, so returning visitors see the comp has started ──
   const liveHero = () => (
     <div id="distance-calculator" className="rb-live" style={{background:ORG}}>
-      <div className="rb-live-in" style={{...WRAP,padding:'clamp(28px,4vw,40px) 24px'}}>
-        <div className="rb-live-copy">
-          <div className="rb-live-badge" style={{fontFamily:SANS}}>
-            <span className="rb-live-dot" style={{background:ORG}}/>
-            Live now · Week {compWeek} of {WEEKS_PER_CHAMPIONSHIP}
-          </div>
-          <h1 style={{margin:0,fontWeight:400}}>
-            <span className="rb-live-kicker" style={{fontFamily:SANS}}>2027 long drive leaderboard</span>
-            <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>{' '}THE WORLD</span>
-          </h1>
-          <p className="rb-live-sub" style={{fontFamily:SANS}}>
-            Any distance scores. Enter for at least {POINTS_FLOOR} points, win your category for {POINTS_TABLE[0]}.
-          </p>
-          {openCount > 0 && (
-            <p className="rb-live-open" style={{fontFamily:SANS}}>
-              {openCount} of {pointsBoards.length} categories {openCount === 1 ? 'has' : 'have'} no leader yet this week. {POINTS_TABLE[0]} points up for grabs{openCount === 1 ? '' : ' in each'}.
-            </p>
-          )}
+      <div className="rb-live-in" style={{...WRAP,padding:'clamp(24px,4vw,48px) 24px'}}>
+        <div className="rb-live-badge" style={{fontFamily:SANS}}>
+          <span className="rb-live-dot" style={{background:ORG}}/>
+          2027 league is live
+        </div>
+        <h1 className="rb-live-h1">
+          <span className="rb-live-sr">2027 long drive leaderboard: </span>
+          <span className="rb-live-title" style={{fontFamily:DISP}}>OUTDRIVE<br/>{' '}THE WORLD</span>
+        </h1>
+        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophy" onClick={()=>{if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_trophy_click',{event_category:'engagement',location:'hero_live'});}}>
+          <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 Golf Simulator League trophy"/>
+          <span style={{fontFamily:DISP}}>PLAY FOR THIS</span>
+        </Link>
+        <div className="rb-live-actions">
+          <p className="rb-live-sub" style={{fontFamily:SANS}}>Free to enter. Every drive scores points.</p>
           <WeekClock week={compWeek} closesAt={wkEnd + 1}/>
-          <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
+          <div className="rb-live-btns">
             <button onClick={()=>{
               if(typeof window!=='undefined'&&window.gtag) window.gtag('event','homepage_register_click',{event_category:'engagement',location:'hero_live'});
               router.push('/submit');
             }} style={{...btnPrimary,background:'#0a0a0a',color:'#fff'}}>Submit your drive</button>
-            <button onClick={()=>router.push('/2027-standings')} style={{...btnGhost,background:'transparent',color:'#fff',border:'2px solid #fff'}}>View standings</button>
+            <Link href="/2027-standings" className="rb-live-more" style={{fontFamily:SANS}}>View standings</Link>
           </div>
-          <p className="rb-live-easy" style={{fontFamily:SANS}}>Free to enter. Just a photo of your sim screen showing the distance.</p>
-          <Link href="/trophy" className="rb-live-prize" style={{fontFamily:SANS}}>
-            <img src={HERO_TROPHY_SRC} width={466} height={979} alt=""/>
-            Play for the 2027 trophy
-          </Link>
         </div>
-        <Link href="/trophy" className="rb-live-trophy" aria-label="See the 2027 trophy">
-          <img src={HERO_TROPHY_SRC} width={466} height={979} alt="The 2027 Golf Simulator League trophy"/>
-        </Link>
       </div>
     </div>
   );
@@ -1221,14 +1206,17 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-merch-end { margin-left: -8px; padding: 0 10px 0 22px; }
         }
         .rb-live { overflow: hidden; }
-        .rb-live-in { display: flex; align-items: center; justify-content: space-between; gap: 32px; color: #fff; }
-        .rb-live-copy { min-width: 0; }
-        .rb-live-badge { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0a0a0a; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; margin-bottom: 14px; }
+        .rb-live-in { display: grid; grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "badge badge" "title trophy" "actions actions"; align-items: center; column-gap: 8px; color: #fff; }
+        .rb-live-badge { grid-area: badge; justify-self: start; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0a0a0a; font-size: 13px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; padding: 7px 14px; border-radius: 999px; margin-bottom: 14px; }
         .rb-live-dot { width: 9px; height: 9px; border-radius: 50%; animation: rbLive 1.4s ease-in-out infinite; }
         @keyframes rbLive { 50% { opacity: .25; } }
-        .rb-live-kicker { display: block; font-size: 14px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px; }
-        .rb-live-title { display: block; font-size: clamp(56px,7.5vw,88px); line-height: .95; letter-spacing: 1px; color: #0a0a0a; }
-        .rb-live-sub { font-size: 17px; font-weight: 600; line-height: 1.55; max-width: 520px; margin: 10px 0 20px; }
+        .rb-live-h1 { grid-area: title; margin: 0; font-weight: 400; }
+        .rb-live-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        .rb-live-title { display: block; font-size: clamp(50px,15.5vw,84px); line-height: .92; letter-spacing: 1px; color: #0a0a0a; }
+        .rb-live-actions { grid-area: actions; margin-top: 16px; }
+        .rb-live-sub { font-size: 16px; font-weight: 700; margin: 0 0 14px; }
+        .rb-live-btns { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+        .rb-live-more { color: #fff; font-size: 15px; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; padding: 10px 0; }
         .rb-clock { display: inline-flex; align-items: center; gap: 18px; background: #0a0a0a; color: #fff; padding: 10px 34px 10px 18px; margin-bottom: 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); }
         .rb-clock-label { display: flex; flex-direction: column; font-size: 22px; line-height: 1; letter-spacing: 1px; white-space: nowrap; }
         .rb-clock-digits { display: flex; }
@@ -1241,16 +1229,16 @@ export default function HomePage({ entries: propEntries=[], orgs: propOrgs=[], s
           .rb-clock-unit { min-width: 40px; }
           .rb-clock-num { font-size: 30px; }
         }
-        .rb-live-open { display: inline-block; background: #fff; color: #0a0a0a; font-size: 14px; font-weight: 800; line-height: 1.4; padding: 8px 12px; margin: 0 0 16px; max-width: 520px; }
-        .rb-live-easy { font-size: 13px; font-weight: 600; margin: 12px 0 0; }
-        .rb-live-prize { display: inline-flex; align-items: center; gap: 10px; margin-top: 14px; color: #fff; font-size: 14px; font-weight: 800; text-decoration: underline; }
-        .rb-live-prize img { height: 56px; width: auto; display: block; }
-        .rb-live-trophy { display: none; flex-shrink: 0; margin-right: clamp(0px,4vw,48px); }
-        .rb-live-trophy img { display: block; height: 360px; width: auto; filter: drop-shadow(0 18px 18px rgba(0,0,0,0.45)); }
+        .rb-live-trophy { grid-area: trophy; display: flex; flex-direction: column; align-items: center; color: #fff; text-decoration: none; background: radial-gradient(closest-side, rgba(0,0,0,0.38), rgba(0,0,0,0)); }
+        .rb-live-trophy img { display: block; height: clamp(176px,60vw,270px); width: auto; filter: drop-shadow(0 16px 14px rgba(0,0,0,0.55)); transition: transform .3s; }
+        .rb-live-trophy span { background: #0a0a0a; font-size: 17px; line-height: 1; letter-spacing: 1px; padding: 6px 10px; margin-top: -4px; position: relative; white-space: nowrap; }
+        .rb-live-trophy:hover img { transform: translateY(-4px); }
         @media (min-width: 900px) {
-          .rb-live-trophy { display: block; }
-          .rb-live-prize { display: none; }
-          .rb-live-title br { display: none; }
+          .rb-live-in { grid-template-areas: "badge trophy" "title trophy" "actions trophy"; column-gap: 48px; }
+          .rb-live-title { font-size: clamp(104px,11vw,148px); }
+          .rb-live-trophy { margin-right: 4vw; }
+          .rb-live-trophy img { height: 460px; }
+          .rb-live-trophy span { font-size: 24px; }
         }
         .rb-feat-item:hover { background: rgba(255,255,255,0.04); }
         .rb-lb-card:hover { border-color: rgba(255,255,255,0.22) !important; }
